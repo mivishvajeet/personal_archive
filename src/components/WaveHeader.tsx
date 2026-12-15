@@ -4,13 +4,8 @@ interface WaveHeaderProps {
   theme: 'dark' | 'light';
 }
 
-// 4x4 Bayer threshold matrix for crisp pixelated fluid waves
-const BAYER_4X4 = [
-  [0, 8, 2, 10],
-  [12, 4, 14, 6],
-  [3, 11, 1, 9],
-  [15, 7, 13, 5],
-];
+// Rich 15-level architectural ASCII density ramp for crisp topographic wave detail
+const ASCII_RAMP = '  .·,:;-~=+*#%@';
 
 export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -30,46 +25,122 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
     let rafId = 0;
     let t = 0;
 
-    const W = 192;
-    const H = 44;
-    canvas.width = W;
-    canvas.height = H;
+    // Pointer ripple state for subtle interactive flow across the ASCII field
+    let pointerX = -1;
+    let pointerY = -1;
+    let pointerStrength = 0;
 
-    const drawFrame = (time: number) => {
-      const imgData = ctx.createImageData(W, H);
-      const data = imgData.data;
+    let cssW = 768;
+    let cssH = 164;
+    let dpr = 1;
 
-      for (let y = 0; y < H; y++) {
-        const ny = y / H;
-        for (let x = 0; x < W; x++) {
-          const nx = x / W;
-          const w1 = Math.sin(nx * 6.2 + time * 0.9) * 0.17;
-          const w2 = Math.sin(nx * 11.5 - time * 0.65 + ny * 3.1) * 0.11;
-          const w3 = Math.cos((nx - ny * 0.5) * 4.8 + time * 0.45) * 0.12;
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = stage.getBoundingClientRect();
+      cssW = Math.max(300, Math.round(rect.width));
+      cssH = Math.max(136, Math.round(rect.height));
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
 
-          const verticalFade = Math.max(0, 1 - Math.pow(ny, 1.32) * 1.06);
-          const intensity = Math.max(0, Math.min(1, (0.48 + w1 + w2 + w3) * verticalFade));
+    resize();
 
-          const threshold = (BAYER_4X4[y & 3][x & 3] + 0.5) / 16;
-          if (intensity > threshold) {
-            const idx = (y * W + x) * 4;
-            const crest = intensity > 0.62;
-            if (theme === 'dark') {
-              // Warm silver-white & gentle amber gold crests (zero blue overload)
-              data[idx] = crest ? 245 : 212;
-              data[idx + 1] = crest ? 196 : 212;
-              data[idx + 2] = crest ? 120 : 218;
-              data[idx + 3] = crest ? 120 : 88;
-            } else {
-              data[idx] = 18;
-              data[idx + 1] = 18;
-              data[idx + 2] = 22;
-              data[idx + 3] = crest ? 86 : 64;
+    const drawAsciiFrame = (time: number) => {
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const cellW = cssW < 520 ? 7.2 : 8.2;
+      const cellH = cssW < 520 ? 9.5 : 10.2;
+      const cols = Math.ceil(cssW / cellW);
+      const rows = Math.ceil(cssH / cellH);
+
+      const fontSize = cssW < 520 ? 9 : 10;
+      ctx.font = `500 ${fontSize}px "Geist Mono", ui-monospace, SFMono-Regular, monospace`;
+      ctx.textBaseline = 'top';
+
+      const isDark = theme === 'dark';
+      const maxIdx = ASCII_RAMP.length - 1;
+
+      // Smoothly decay pointer ripple when cursor rests or leaves
+      pointerStrength *= 0.94;
+
+      for (let r = 0; r < rows; r++) {
+        const ny = r / rows;
+        // Soft dissolve toward bottom edge so ASCII blends cleanly into the page
+        const verticalFade = Math.max(0, 1 - Math.pow(ny, 1.45) * 1.08);
+        if (verticalFade <= 0.03) continue;
+
+        const y = r * cellH;
+
+        for (let c = 0; c < cols; c++) {
+          const nx = c / cols;
+          const x = c * cellW;
+
+          // Multi-octave topographic wave interference (rich crests, troughs, and diagonal drift)
+          const w1 = Math.sin(nx * 8.4 + time * 0.85 + Math.cos(ny * 3.2 - time * 0.35)) * 0.24;
+          const w2 = Math.cos(nx * 15.6 - time * 0.62 + ny * 5.8) * 0.14;
+          const w3 = Math.sin((nx * 1.35 - ny * 0.7) * 11.2 + time * 0.48) * 0.13;
+          const w4 = Math.cos(nx * 24.0 + ny * 10.5 - time * 1.1) * 0.06;
+
+          // Subtle concentric ripple where pointer glides across the hero ASCII field
+          let ripple = 0;
+          if (pointerStrength > 0.01 && pointerX >= 0) {
+            const dx = nx - pointerX;
+            const dy = (ny - pointerY) * (cssH / cssW);
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 0.24) {
+              ripple =
+                Math.sin(dist * 46 - time * 4.2) *
+                Math.exp(-dist * 10) *
+                0.28 *
+                pointerStrength;
             }
           }
+
+          const raw = (0.48 + w1 + w2 + w3 + w4 + ripple) * verticalFade;
+          const clamped = Math.max(0, Math.min(0.999, raw));
+          const charIdx = Math.floor(clamped * maxIdx);
+          if (charIdx <= 0) continue;
+
+          const ch = ASCII_RAMP[charIdx];
+          const isCrest = clamped > 0.68;
+          const isMid = clamped > 0.44;
+
+          if (isDark) {
+            if (isCrest) {
+              // Warm golden-amber topographic ridges
+              ctx.fillStyle = `rgba(240, 165, 66, ${(0.62 + clamped * 0.34).toFixed(2)})`;
+            } else if (isMid) {
+              ctx.fillStyle = `rgba(218, 222, 232, ${(0.34 + clamped * 0.42).toFixed(2)})`;
+            } else {
+              ctx.fillStyle = `rgba(130, 138, 156, ${(0.22 + clamped * 0.32).toFixed(2)})`;
+            }
+          } else {
+            if (isCrest) {
+              // Crisp cobalt topographic crest accents in light mode
+              ctx.fillStyle = `rgba(20, 71, 230, ${(0.52 + clamped * 0.34).toFixed(2)})`;
+            } else if (isMid) {
+              ctx.fillStyle = `rgba(24, 24, 27, ${(0.3 + clamped * 0.4).toFixed(2)})`;
+            } else {
+              ctx.fillStyle = `rgba(113, 113, 122, ${(0.2 + clamped * 0.3).toFixed(2)})`;
+            }
+          }
+
+          ctx.fillText(ch, x, y);
         }
       }
-      ctx.putImageData(imgData, 0, 0);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = stage.getBoundingClientRect();
+      pointerX = (e.clientX - rect.left) / rect.width;
+      pointerY = (e.clientY - rect.top) / rect.height;
+      pointerStrength = 1;
+    };
+
+    const onPointerLeave = () => {
+      pointerX = -1;
+      pointerY = -1;
     };
 
     const observer =
@@ -83,9 +154,21 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
         : null;
     if (observer) observer.observe(stage);
 
-    drawFrame(0);
+    const onResize = () => {
+      resize();
+      drawAsciiFrame(t);
+    };
+
+    window.addEventListener('resize', onResize, { passive: true });
+    stage.addEventListener('pointermove', onPointerMove, { passive: true });
+    stage.addEventListener('pointerleave', onPointerLeave);
+
+    drawAsciiFrame(0);
     if (reducedMotion) {
       return () => {
+        window.removeEventListener('resize', onResize);
+        stage.removeEventListener('pointermove', onPointerMove);
+        stage.removeEventListener('pointerleave', onPointerLeave);
         if (observer) observer.disconnect();
       };
     }
@@ -93,17 +176,23 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
     let last = performance.now();
     const tick = (now: number) => {
       rafId = window.requestAnimationFrame(tick);
-      if (!isVisible) return;
-      if (now - last < 42) return;
-      const dt = (now - last) / 1000;
+      if (!isVisible || document.hidden) {
+        last = now;
+        return;
+      }
+      if (now - last < 33) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       t += dt;
-      drawFrame(t);
+      drawAsciiFrame(t);
     };
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+      stage.removeEventListener('pointermove', onPointerMove);
+      stage.removeEventListener('pointerleave', onPointerLeave);
       if (observer) observer.disconnect();
     };
   }, [theme]);
@@ -111,17 +200,17 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
   return (
     <div
       ref={stageRef}
-      className="relative isolate w-full h-[136px] sm:h-[164px] overflow-hidden bg-[var(--bg-canvas)] select-none"
+      className="relative isolate w-full h-[148px] sm:h-[178px] overflow-hidden bg-[var(--bg-canvas)] select-none"
       role="img"
-      aria-label="Animated dithered wave header"
+      aria-label="Animated high-detail ASCII topographic wave banner"
     >
-      {/* Existing Nocturne stippled texture subtly layered underneath */}
+      {/* Existing Nocturne stippled texture softly layered underneath for editorial depth */}
       {!imageError && (
         <picture
           className={`pointer-events-none absolute inset-0 block ${
             theme === 'dark'
-              ? 'mix-blend-screen opacity-28'
-              : 'mix-blend-multiply opacity-20'
+              ? 'mix-blend-screen opacity-18'
+              : 'mix-blend-multiply opacity-12'
           }`}
           aria-hidden="true"
         >
@@ -145,17 +234,16 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
         </picture>
       )}
 
-      {/* Pixelated Bayer-dithered fluid wave canvas */}
+      {/* High-DPI Crisp Topographic ASCII Field */}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
         className="relative z-10 block w-full h-full"
-        style={{ imageRendering: 'pixelated' }}
       />
 
       {/* Seamless dissolve into page background at the bottom edge */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-14"
         style={{
           background:
             theme === 'dark'

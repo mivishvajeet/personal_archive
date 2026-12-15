@@ -58,14 +58,14 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/65 backdrop-blur-xs overflow-y-auto"
+      className="ak-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/65 backdrop-blur-xs overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-project-title"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-xl my-auto bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] rounded-[8px] overflow-hidden shadow-lg"
+        className="ak-modal-panel relative w-full max-w-xl my-auto bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] rounded-[8px] overflow-hidden shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-5 border-b border-dashed border-[var(--border-subtle)] bg-[var(--bg-section-bar)]">

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, RefreshCw } from 'lucide-react';
 
 interface ContributionDay {
@@ -49,6 +49,7 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hoveredDay, setHoveredDay] = useState<ContributionDay | null>(null);
+  const cacheRef = useRef<Record<string, { days: ContributionDay[]; total: number }>>({});
 
   // Discover available active contribution years dynamically from live GitHub API
   useEffect(() => {
@@ -76,7 +77,16 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
 
   const fetchContributions = useCallback(
     async (yearParam: string, manualRefresh = false) => {
-      if (manualRefresh) {
+      const cached = !manualRefresh ? cacheRef.current[yearParam] : undefined;
+      if (cached) {
+        setDays(cached.days);
+        setTotalCount(cached.total);
+        setHoveredDay(null);
+        setStatus('ready');
+        return;
+      }
+
+      if (manualRefresh || Object.keys(cacheRef.current).length > 0) {
         setIsRefreshing(true);
       } else {
         setStatus('loading');
@@ -97,12 +107,15 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
             ? data.total[key]
             : list.reduce((sum, d) => sum + (d.count || 0), 0);
 
+        cacheRef.current[yearParam] = { days: list, total };
         setDays(list);
         setTotalCount(total);
         setHoveredDay(null);
         setStatus('ready');
       } catch {
-        setStatus('error');
+        if (Object.keys(cacheRef.current).length === 0) {
+          setStatus('error');
+        }
       } finally {
         setIsRefreshing(false);
       }
@@ -255,7 +268,11 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
           </a>
         </div>
       ) : (
-        <>
+        <div
+          className={`space-y-3 transition-opacity duration-200 ${
+            isRefreshing ? 'opacity-60' : 'opacity-100'
+          }`}
+        >
           <div className="overflow-x-auto pb-1" style={{ scrollbarWidth: 'thin' }}>
             <div className="inline-block min-w-full">
               {/* Month labels */}
@@ -359,7 +376,7 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
               </a>
             </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

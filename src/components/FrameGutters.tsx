@@ -9,14 +9,30 @@ export const FrameGutters: React.FC = () => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!finePointer || reducedMotion) return;
 
-    const updateGutter = (el: HTMLDivElement | null, clientX: number, clientY: number) => {
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
+    let leftRect: DOMRect | null = null;
+    let rightRect: DOMRect | null = null;
+    let pendingX = -9999;
+    let pendingY = -9999;
+    let rafId = 0;
+
+    const measure = () => {
+      leftRect = leftLitRef.current?.getBoundingClientRect() ?? null;
+      rightRect = rightLitRef.current?.getBoundingClientRect() ?? null;
+    };
+
+    const applyPosition = (
+      el: HTMLDivElement | null,
+      rect: DOMRect | null,
+      clientX: number,
+      clientY: number
+    ) => {
+      if (!el || !rect || rect.width === 0) return;
       const near =
         clientX >= rect.left - 80 &&
         clientX <= rect.right + 80 &&
         clientY >= rect.top &&
         clientY <= rect.bottom;
+
       if (near) {
         el.style.setProperty('--gutter-x', `${clientX - rect.left}px`);
         el.style.setProperty('--gutter-y', `${clientY - rect.top}px`);
@@ -26,19 +42,36 @@ export const FrameGutters: React.FC = () => {
       }
     };
 
+    const flush = () => {
+      rafId = 0;
+      applyPosition(leftLitRef.current, leftRect, pendingX, pendingY);
+      applyPosition(rightLitRef.current, rightRect, pendingX, pendingY);
+    };
+
     const onPointerMove = (e: PointerEvent) => {
-      updateGutter(leftLitRef.current, e.clientX, e.clientY);
-      updateGutter(rightLitRef.current, e.clientX, e.clientY);
+      pendingX = e.clientX;
+      pendingY = e.clientY;
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(flush);
+      }
     };
 
     const onPointerLeave = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
       leftLitRef.current?.style.setProperty('--gutter-lit', '0');
       rightLitRef.current?.style.setProperty('--gutter-lit', '0');
     };
 
+    measure();
+    window.addEventListener('resize', measure, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerleave', onPointerLeave);
     return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', measure);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
     };

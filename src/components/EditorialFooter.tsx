@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUp, ArrowUpRight, Check, Copy } from 'lucide-react';
+import { RotatingEarthCanvas } from './RotatingEarthCanvas';
 
 interface EditorialFooterProps {
   personal: {
@@ -142,14 +143,13 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   };
 
   const activeSat = ISRO_SATELLITES[satIndex];
-  const satStroke = theme === 'dark' ? '#f3f4f6' : '#0a0a0a';
-  const satPanelFill = theme === 'dark' ? '#1e3a5f' : '#2563eb';
-  const satGridStroke = theme === 'dark' ? '#93c5fd' : '#dbeafe';
-  const satBodyFill = theme === 'dark' ? '#f4f4f5' : '#ffffff';
-  const starColorClass =
-    theme === 'dark' ? 'text-amber-200/80' : 'text-[#1447e6]/45';
-  const dotColorClass =
-    theme === 'dark' ? 'bg-zinc-200/70' : 'bg-zinc-500/45';
+  const isDark = theme === 'dark';
+  const satStroke = isDark ? '#e5e7eb' : '#18181b';
+  const satMetalLight = isDark ? '#d4d4d8' : '#e4e4e7';
+  const satMetalDark = isDark ? '#71717a' : '#a1a1aa';
+  const satCellGrid = isDark ? 'rgba(147, 197, 253, 0.5)' : 'rgba(219, 234, 254, 0.72)';
+  const starColorClass = isDark ? 'text-amber-200/80' : 'text-[#1447e6]/45';
+  const dotColorClass = isDark ? 'bg-zinc-200/70' : 'bg-zinc-500/45';
 
   return (
     <footer
@@ -299,13 +299,31 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
         </p>
       </div>
 
-      {/* Larger Full-Width Pixelated Earth Horizon + Larger Path-Locked Interactive ISRO Satellite */}
-      <div className="ak-horizon-stage relative z-10 w-full pt-14 sm:pt-20 overflow-hidden select-none">
+      {/* Exact akoder.xyz Bayer-Dithered 3D Rotating Earth + Concentric ISRO Satellite Orbit (unified 1000×330 stage) */}
+      <div
+        className="ak-horizon-stage relative z-10 mx-auto mt-4 w-full max-w-[1060px] aspect-[1000/330] overflow-visible select-none"
+        onPointerMove={(e) => {
+          if (e.pointerType === 'touch') return;
+          const target = e.currentTarget;
+          const rect = target.getBoundingClientRect();
+          const ax = (e.clientX - rect.left) / rect.width - 0.5;
+          const ay = (e.clientY - rect.top) / rect.height - 0.5;
+          target.style.setProperty('--earth-x', `${(14 * ax).toFixed(2)}px`);
+          target.style.setProperty('--earth-y', `${(7 * ay).toFixed(2)}px`);
+          target.style.setProperty('--earth-r', `${(1.0 * ax).toFixed(2)}deg`);
+        }}
+        onPointerLeave={(e) => {
+          const target = e.currentTarget;
+          target.style.setProperty('--earth-x', '0px');
+          target.style.setProperty('--earth-y', '0px');
+          target.style.setProperty('--earth-r', '0deg');
+        }}
+      >
         {/* ISRO Satellite Hover Badge */}
         <div
           role="status"
           aria-live="polite"
-          className={`pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 z-30 inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono-code text-[10px] text-[var(--text-primary)] shadow-md transition-all duration-200 ${
+          className={`pointer-events-none absolute -top-2 sm:top-0 left-1/2 -translate-x-1/2 z-30 inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono-code text-[10px] text-[var(--text-primary)] shadow-md transition-all duration-200 ${
             satHovered
               ? 'opacity-100 translate-y-0'
               : 'opacity-0 translate-y-1'
@@ -317,57 +335,71 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           <span className="text-[var(--text-muted)]">({activeSat.orbit})</span>
         </div>
 
-        {/* Full-Width Responsive Concentric Planetary Orbit Track + Hover Telemetry Trail */}
+        {/* Exact Concentric Orbital Track (center=(500,790.87), R_orbit=742 vs R_earth=680 => constant 62-unit clearance everywhere) */}
         <svg
           ref={orbitSvgRef}
-          viewBox="0 0 640 195"
+          viewBox="0 0 1000 330"
           fill="none"
-          className="pointer-events-none absolute inset-x-0 top-1 sm:top-2 z-20 w-full h-auto overflow-visible"
+          className="pointer-events-none absolute inset-0 z-20 h-full w-full overflow-visible"
         >
           <defs>
-            {/* Gradient for the glowing orbital telemetry stream along the arc */}
+            {/* Glowing orbital telemetry stream gradient */}
             <linearGradient id="orbit-telemetry-grad" x1="0%" y1="50%" x2="100%" y2="50%">
-              <stop offset="0%" stopColor={theme === 'dark' ? '#34d399' : '#059669'} stopOpacity="0" />
-              <stop offset="28%" stopColor={theme === 'dark' ? '#34d399' : '#1447e6'} stopOpacity="0.85" />
-              <stop offset="50%" stopColor={theme === 'dark' ? '#f0a542' : '#1447e6'} stopOpacity="0.95" />
-              <stop offset="72%" stopColor={theme === 'dark' ? '#34d399' : '#059669'} stopOpacity="0.85" />
-              <stop offset="100%" stopColor={theme === 'dark' ? '#34d399' : '#059669'} stopOpacity="0" />
+              <stop offset="0%" stopColor={isDark ? '#34d399' : '#059669'} stopOpacity="0" />
+              <stop offset="28%" stopColor={isDark ? '#34d399' : '#1447e6'} stopOpacity="0.85" />
+              <stop offset="50%" stopColor={isDark ? '#f0a542' : '#1447e6'} stopOpacity="0.95" />
+              <stop offset="72%" stopColor={isDark ? '#34d399' : '#059669'} stopOpacity="0.85" />
+              <stop offset="100%" stopColor={isDark ? '#34d399' : '#059669'} stopOpacity="0" />
             </linearGradient>
 
-            {/* Tapered wake trail behind the moving satellite */}
+            {/* Tapered wake trail behind the moving spacecraft */}
             <linearGradient id="sat-wake-grad" x1="0%" y1="50%" x2="100%" y2="50%">
-              <stop offset="0%" stopColor={theme === 'dark' ? '#34d399' : '#1447e6'} stopOpacity="0" />
-              <stop offset="55%" stopColor={theme === 'dark' ? '#34d399' : '#1447e6'} stopOpacity="0.45" />
-              <stop offset="100%" stopColor={theme === 'dark' ? '#fbbf24' : '#059669'} stopOpacity="0.9" />
+              <stop offset="0%" stopColor={isDark ? '#34d399' : '#1447e6'} stopOpacity="0" />
+              <stop offset="55%" stopColor={isDark ? '#34d399' : '#1447e6'} stopOpacity="0.45" />
+              <stop offset="100%" stopColor={isDark ? '#fbbf24' : '#059669'} stopOpacity="0.9" />
+            </linearGradient>
+
+            {/* Realistic metallic photovoltaic solar array gradient */}
+            <linearGradient id="solar-array-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor={isDark ? '#1e3a8a' : '#2563eb'} />
+              <stop offset="52%" stopColor={isDark ? '#172554' : '#1d4ed8'} />
+              <stop offset="100%" stopColor={isDark ? '#0f172a' : '#1e3a8a'} />
+            </linearGradient>
+
+            {/* Gold Kapton MLI thermal blanket shading for spacecraft bus */}
+            <linearGradient id="mli-gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fde68a" />
+              <stop offset="48%" stopColor="#f59e0b" />
+              <stop offset="100%" stopColor="#92400e" />
             </linearGradient>
           </defs>
 
-          {/* Smooth cubic-bezier planetary arc concentric with the pixelated Earth curvature */}
+          {/* True circular arc concentric with the Earth sphere — never touches Earth on desktop or mobile */}
           <path
             id="earth-orbit-arc"
-            d="M 6 164 C 170 46, 470 46, 634 164"
+            d="M 36 211.9 A 742 742 0 0 1 964 211.9"
             stroke="currentColor"
-            strokeWidth="1.1"
-            strokeDasharray="4 6"
+            strokeWidth="1.2"
+            strokeDasharray="5 7"
             className={`transition-opacity duration-300 ${
               satHovered ? 'text-[var(--text-muted)] opacity-60' : 'text-[var(--text-faint)] opacity-35'
             }`}
           />
 
-          {/* Subtle flowing orbital telemetry stream revealed on satellite hover */}
+          {/* Flowing orbital telemetry stream revealed on spacecraft hover */}
           <path
-            d="M 6 164 C 170 46, 470 46, 634 164"
+            d="M 36 211.9 A 742 742 0 0 1 964 211.9"
             stroke="url(#orbit-telemetry-grad)"
-            strokeWidth="1.8"
+            strokeWidth="2"
             strokeLinecap="round"
-            strokeDasharray="10 14"
+            strokeDasharray="11 15"
             className={`telemetry-flow-anim transition-opacity duration-300 ${
               satHovered ? 'opacity-90' : 'opacity-0'
             }`}
           />
 
           <g
-            transform={reducedMotion ? 'translate(320, 76)' : undefined}
+            transform={reducedMotion ? 'translate(500, 48.9)' : undefined}
             role="button"
             tabIndex={0}
             aria-label={`ISRO ${activeSat.name} satellite (${activeSat.orbit}). Click to cycle ISRO satellites.`}
@@ -382,13 +414,13 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                 handleSatCycle();
               }
             }}
-            className="pointer-events-auto cursor-pointer drop-shadow-[0_3px_8px_rgba(0,0,0,0.35)] focus:outline-none"
+            className="pointer-events-auto cursor-pointer drop-shadow-[0_4px_12px_rgba(0,0,0,0.45)] focus:outline-none"
           >
             <title>{`ISRO · ${activeSat.name} (${activeSat.orbit})`}</title>
             {!reducedMotion && (
               <>
                 <animateMotion
-                  dur="24s"
+                  dur="26s"
                   repeatCount="indefinite"
                   rotate="auto"
                 >
@@ -398,155 +430,133 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                   attributeName="opacity"
                   values="0;1;1;1;0"
                   keyTimes="0;0.08;0.5;0.92;1"
-                  dur="24s"
+                  dur="26s"
                   repeatCount="indefinite"
                 />
               </>
             )}
 
             {/* Generous transparent hit target for effortless hovering */}
-            <circle cx="0" cy="0" r="36" fill="transparent" />
+            <circle cx="0" cy="0" r="46" fill="transparent" />
 
-            {/* Subtle tapered telemetry contrail + signal dots trailing behind the satellite on hover */}
+            {/* Subtle tapered telemetry contrail + downlink signal waves on hover */}
             <g
               className={`pointer-events-none transition-opacity duration-300 ${
                 satHovered ? 'opacity-100' : 'opacity-0'
               }`}
               aria-hidden="true"
             >
-              {/* Soft tapered telemetry wake */}
               <path
-                d="M -86 -1 L -26 -3.2 L -26 2.8 L -86 1 Z"
+                d="M -112 -1.4 L -44 -3.6 L -44 3.2 L -112 1.4 Z"
                 fill="url(#sat-wake-grad)"
-                opacity="0.42"
+                opacity="0.38"
               />
               <line
-                x1="-82"
+                x1="-106"
                 y1="0"
-                x2="-26"
+                x2="-44"
                 y2="0"
                 stroke="url(#sat-wake-grad)"
                 strokeWidth="1.5"
                 strokeLinecap="round"
                 strokeDasharray="4 4"
               />
-              {/* Trailing telemetry packet dots */}
-              <circle cx="-36" cy="0" r="1.7" fill={theme === 'dark' ? '#fbbf24' : '#1447e6'} opacity="0.9" />
-              <circle cx="-50" cy="0" r="1.35" fill={theme === 'dark' ? '#34d399' : '#059669'} opacity="0.68" />
-              <circle cx="-64" cy="0" r="1.0" fill={theme === 'dark' ? '#34d399' : '#059669'} opacity="0.42" />
+              <circle cx="-54" cy="0" r="1.8" fill={isDark ? '#fbbf24' : '#1447e6'} opacity="0.9" />
+              <circle cx="-70" cy="0" r="1.4" fill={isDark ? '#34d399' : '#059669'} opacity="0.68" />
+              <circle cx="-86" cy="0" r="1.05" fill={isDark ? '#34d399' : '#059669'} opacity="0.42" />
 
-              {/* Downlink telemetry wave arcs radiating from the dish toward Earth */}
+              {/* Downlink telemetry wave arcs radiating from the parabolic dish toward Earth */}
               <path
-                d="M -5 16 C -1.5 19.5 1.5 19.5 5 16"
-                stroke={theme === 'dark' ? '#34d399' : '#059669'}
-                strokeWidth="1.2"
+                d="M -6 22 C -2 26 2 26 6 22"
+                stroke={isDark ? '#34d399' : '#059669'}
+                strokeWidth="1.35"
                 strokeLinecap="round"
                 className="telemetry-ping-anim"
               />
               <path
-                d="M -9 21 C -3 26.5 3 26.5 9 21"
-                stroke={theme === 'dark' ? '#f0a542' : '#1447e6'}
-                strokeWidth="1.1"
+                d="M -11 28 C -3.5 34 3.5 34 11 28"
+                stroke={isDark ? '#f0a542' : '#1447e6'}
+                strokeWidth="1.25"
                 strokeLinecap="round"
                 className="telemetry-ping-anim"
                 style={{ animationDelay: '0.45s' }}
               />
             </g>
 
-            {/* Scaled-up crisp ISRO satellite (1.48x) centered cleanly on the orbital arc */}
-            <g transform="scale(1.48) translate(-19, -11)">
-              {/* Left Solar Panel Wing */}
-              <rect
-                x="1"
-                y="6.2"
-                width="10.8"
-                height="7.6"
-                rx="1.1"
-                fill={satPanelFill}
+            {/* Detailed Aerospace-Grade ISRO Earth-Observation Spacecraft (centered cleanly at 0,0) */}
+            <g transform="scale(1.12) translate(-44, -20)">
+              {/* === LEFT MULTI-PANEL DEPLOYABLE SOLAR ARRAY (3 hinged segments) === */}
+              <rect x="2" y="13" width="9.5" height="12" rx="0.8" fill="url(#solar-array-grad)" stroke={satStroke} strokeWidth="0.9" />
+              <path d="M5.2 13V25M8.4 13V25M2 16H11.5M2 19H11.5M2 22H11.5" stroke={satCellGrid} strokeWidth="0.55" />
+              <rect x="13" y="13" width="9.5" height="12" rx="0.8" fill="url(#solar-array-grad)" stroke={satStroke} strokeWidth="0.9" />
+              <path d="M16.2 13V25M19.4 13V25M13 16H22.5M13 19H22.5M13 22H22.5" stroke={satCellGrid} strokeWidth="0.55" />
+              <rect x="24" y="13" width="9" height="12" rx="0.8" fill="url(#solar-array-grad)" stroke={satStroke} strokeWidth="0.9" />
+              <path d="M27 13V25M30 13V25M24 16H33M24 19H33M24 22H33" stroke={satCellGrid} strokeWidth="0.55" />
+              <path d="M11.5 16H13M11.5 22H13M22.5 16H24M22.5 22H24" stroke={satStroke} strokeWidth="1.1" />
+              <path d="M33 15.5L36.5 18.2L33 22.5M33 19H37" stroke={satStroke} strokeWidth="0.95" strokeLinejoin="round" />
+
+              {/* === RIGHT MULTI-PANEL DEPLOYABLE SOLAR ARRAY (3 hinged segments) === */}
+              <rect x="55" y="13" width="9" height="12" rx="0.8" fill="url(#solar-array-grad)" stroke={satStroke} strokeWidth="0.9" />
+              <path d="M58 13V25M61 13V25M55 16H64M55 19H64M55 22H64" stroke={satCellGrid} strokeWidth="0.55" />
+              <rect x="65.5" y="13" width="9.5" height="12" rx="0.8" fill="url(#solar-array-grad)" stroke={satStroke} strokeWidth="0.9" />
+              <path d="M68.7 13V25M71.9 13V25M65.5 16H75M65.5 19H75M65.5 22H75" stroke={satCellGrid} strokeWidth="0.55" />
+              <rect x="76.5" y="13" width="9.5" height="12" rx="0.8" fill="url(#solar-array-grad)" stroke={satStroke} strokeWidth="0.9" />
+              <path d="M79.7 13V25M82.9 13V25M76.5 16H86M76.5 19H86M76.5 22H86" stroke={satCellGrid} strokeWidth="0.55" />
+              <path d="M64 16H65.5M64 22H65.5M75 16H76.5M75 22H76.5" stroke={satStroke} strokeWidth="1.1" />
+              <path d="M55 15.5L51.5 18.2L55 22.5M55 19H51" stroke={satStroke} strokeWidth="0.95" strokeLinejoin="round" />
+
+              {/* === CENTRAL OCTAGONAL SPACECRAFT BUS & PAYLOAD MODULE === */}
+              <rect x="35.8" y="17.2" width="2" height="3.6" rx="0.5" fill={satMetalDark} stroke={satStroke} strokeWidth="0.7" />
+              <rect x="50.2" y="17.2" width="2" height="3.6" rx="0.5" fill={satMetalDark} stroke={satStroke} strokeWidth="0.7" />
+
+              <polygon
+                points="39.5,10 48.5,10 50.5,12.5 37.5,12.5"
+                fill={satMetalLight}
                 stroke={satStroke}
-                strokeWidth="1.15"
+                strokeWidth="0.85"
+                strokeLinejoin="round"
               />
+              <path d="M40.5 10L39.2 6.8H42.2L42.6 10" fill={satMetalDark} stroke={satStroke} strokeWidth="0.75" strokeLinejoin="round" />
+              <path d="M46.5 10V5.2" stroke={satStroke} strokeWidth="0.85" strokeLinecap="round" />
+              <circle cx="46.5" cy="4.4" r="1.45" fill="#34d399" className="satellite-beacon-anim" />
+
+              <polygon
+                points="37.5,12.5 50.5,12.5 51,24.2 48.5,26.2 39.5,26.2 37,24.2"
+                fill="url(#mli-gold-grad)"
+                stroke={satStroke}
+                strokeWidth="0.95"
+                strokeLinejoin="round"
+              />
+              <path d="M40.5 12.5V26.2M47.5 12.5V26.2" stroke="rgba(120,53,15,0.45)" strokeWidth="0.75" />
+              <rect x="41.4" y="14.5" width="5.2" height="6.2" rx="0.6" fill={satMetalLight} stroke={satStroke} strokeWidth="0.7" />
+              <path d="M41.8 16.5H46.2M41.8 18.6H46.2" stroke={satStroke} strokeWidth="0.55" opacity="0.7" />
+              <circle cx="44" cy="23.2" r="1.8" fill="#0f172a" stroke={satStroke} strokeWidth="0.75" />
+              <circle cx="43.5" cy="22.7" r="0.55" fill="#7dd3fc" />
+
+              {/* === EARTH-FACING HIGH-GAIN PARABOLIC DISH + FEED HORN === */}
+              <path d="M44 26.2V29.2" stroke={satStroke} strokeWidth="1.0" />
               <path
-                d="M4.6 6.2V13.8M8.2 6.2V13.8M1 10H11.8"
-                stroke={satGridStroke}
-                strokeWidth="0.65"
-              />
-              {/* Right Solar Panel Wing */}
-              <rect
-                x="26.2"
-                y="6.2"
-                width="10.8"
-                height="7.6"
-                rx="1.1"
-                fill={satPanelFill}
+                d="M38.8 29.2 C 41.2 32.4, 46.8 32.4, 49.2 29.2"
+                fill={satMetalLight}
                 stroke={satStroke}
-                strokeWidth="1.15"
-              />
-              <path
-                d="M29.8 6.2V13.8M33.4 6.2V13.8M26.2 10H37"
-                stroke={satGridStroke}
-                strokeWidth="0.65"
-              />
-              {/* Struts */}
-              <path d="M11.8 10H14.4M23.6 10H26.2" stroke={satStroke} strokeWidth="1.25" />
-              {/* Central Satellite Bus */}
-              <rect
-                x="14.4"
-                y="4.8"
-                width="9.2"
-                height="10.4"
-                rx="1.6"
-                fill={satBodyFill}
-                stroke={satStroke}
-                strokeWidth="1.2"
-              />
-              {/* Gold Foil Thermal Detail */}
-              <rect x="16.4" y="6.8" width="5.2" height="6.4" rx="0.7" fill="#f59e0b" />
-              {/* Lower Dish Antenna pointing toward Earth */}
-              <path
-                d="M19 15.2V18.2M16.2 18.8C17.6 20 20.4 20 21.8 18.8"
-                stroke={satStroke}
-                strokeWidth="1.15"
+                strokeWidth="0.95"
                 strokeLinecap="round"
               />
-              {/* Blinking Emerald Telemetry Beacon */}
-              <circle
-                cx="19"
-                cy="2.9"
-                r="1.7"
-                fill="#34d399"
-                className="satellite-beacon-anim"
-              />
+              <path d="M41 30.6L44 33.4L47 30.6" stroke={satStroke} strokeWidth="0.7" strokeLinejoin="round" />
+              <circle cx="44" cy="33.5" r="0.9" fill="#f59e0b" stroke={satStroke} strokeWidth="0.55" />
             </g>
           </g>
         </svg>
 
-        {/* Richer atmospheric rim glow behind the larger Earth curve */}
+        {/* Smooth parallax wrapper matching akoder.xyz cursor hover tilt */}
         <div
-          className="earth-glow-anim pointer-events-none absolute inset-x-0 bottom-0 h-32 sm:h-44"
-          aria-hidden="true"
+          className="absolute inset-0 z-10 origin-bottom transition-transform duration-300 ease-out"
           style={{
-            background:
-              theme === 'dark'
-                ? 'radial-gradient(ellipse 75% 88% at 50% 100%, rgba(125, 211, 252, 0.24) 0%, transparent 74%)'
-                : 'radial-gradient(ellipse 75% 88% at 50% 100%, rgba(59, 130, 246, 0.16) 0%, transparent 74%)',
+            transform:
+              'translate3d(var(--earth-x, 0px), var(--earth-y, 0px), 0) rotate(var(--earth-r, 0deg))',
           }}
-        />
-
-        {/* Full-Bleed Enlarged Pixelated Blue Earth Dome spanning edge-to-edge */}
-        <div className="relative z-10 flex justify-center overflow-hidden" aria-hidden="true">
-          <img
-            src="/assets/aistudio/image_a38a109b.png"
-            alt=""
-            width={395}
-            height={104}
-            loading="lazy"
-            decoding="async"
-            className={`earth-dome-anim block w-[114%] max-w-none -mx-[7%] sm:w-[108%] sm:-mx-[4%] h-auto object-cover object-top ${
-              theme === 'dark' ? 'brightness-105' : 'contrast-105'
-            }`}
-            style={{ imageRendering: 'pixelated' }}
-          />
+        >
+          <RotatingEarthCanvas theme={theme} />
         </div>
       </div>
     </footer>

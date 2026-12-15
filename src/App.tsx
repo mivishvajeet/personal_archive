@@ -93,9 +93,11 @@ export function App() {
   const [indiaTime, setIndiaTime] = useState(getIndiaTimeLabel);
   const [dynamicGreeting, setDynamicGreeting] = useState(getDynamicTimeGreeting);
   const [navVisible, setNavVisible] = useState(true);
+  const navVisibleRef = useRef(true);
   const lastScrollYRef = useRef(0);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
   const [activeSection, setActiveSection] = useState<string>('about');
+  const activeSectionRef = useRef<string>('about');
   const [aboutExpanded, setAboutExpanded] = useState(false);
 
   // Work filters & collapsible year folders
@@ -166,26 +168,37 @@ export function App() {
     return () => window.clearInterval(id);
   }, [showLocalTime]);
 
-  // Scroll-direction auto-hide/reveal header (hides on scroll down, reappears on scroll up)
+  // Zero-jank rAF scroll handler: GPU progress bar via ref, state updates only on discrete changes
   useEffect(() => {
     lastScrollYRef.current = window.scrollY;
+    let rafId = 0;
 
-    const onScroll = () => {
+    const updateOnFrame = () => {
+      rafId = 0;
       const y = window.scrollY;
       const lastY = lastScrollYRef.current;
 
+      let nextVisible = navVisibleRef.current;
       if (y <= 72) {
-        setNavVisible(true);
-      } else if (y > lastY + 6) {
-        setNavVisible(false);
-        setMobileMenuOpen(false);
-      } else if (y < lastY - 4) {
-        setNavVisible(true);
+        nextVisible = true;
+      } else if (y > lastY + 8) {
+        nextVisible = false;
+      } else if (y < lastY - 6) {
+        nextVisible = true;
       }
       lastScrollYRef.current = y;
 
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      setScrollProgress(docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0);
+      if (nextVisible !== navVisibleRef.current) {
+        navVisibleRef.current = nextVisible;
+        setNavVisible(nextVisible);
+        if (!nextVisible) setMobileMenuOpen(false);
+      }
+
+      if (progressBarRef.current) {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0;
+        progressBarRef.current.style.transform = `scaleX(${ratio})`;
+      }
 
       const triggerY = y + 140;
       let current = NAV_ITEMS[0].id;
@@ -195,12 +208,24 @@ export function App() {
           current = item.id;
         }
       }
-      setActiveSection(current);
+      if (current !== activeSectionRef.current) {
+        activeSectionRef.current = current;
+        setActiveSection(current);
+      }
     };
 
-    onScroll();
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateOnFrame);
+      }
+    };
+
+    updateOnFrame();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
   // Global Cmd/Ctrl + K shortcut for Command Palette
@@ -449,41 +474,50 @@ export function App() {
             </button>
           </div>
 
-          {/* Hairline reading progress bar along bottom edge of header */}
+          {/* Hairline GPU reading progress bar along bottom edge of header */}
           <div
+            ref={progressBarRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] bg-[var(--accent)] origin-left transition-transform duration-100"
-            style={{ transform: `scaleX(${scrollProgress})` }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] bg-[var(--accent)] origin-left will-change-transform"
+            style={{ transform: 'scaleX(0)' }}
           />
         </div>
 
-        {/* Mobile Drawer */}
-        {mobileMenuOpen && (
-          <nav
-            aria-label="Mobile navigation"
-            className="md:hidden mx-auto max-w-[48rem] border-x border-t border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-5 py-3"
-          >
-            <div className="grid grid-cols-2 gap-1.5">
-              {NAV_ITEMS.map((item) => (
+        {/* Smooth Accordion Mobile Drawer */}
+        <div
+          className={`ak-accordion md:hidden ${mobileMenuOpen ? '' : 'pointer-events-none'}`}
+          data-open={mobileMenuOpen ? 'true' : 'false'}
+          aria-hidden={!mobileMenuOpen}
+        >
+          <div className="ak-accordion-inner">
+            <nav
+              aria-label="Mobile navigation"
+              className="mx-auto max-w-[48rem] border-x border-t border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-5 py-3"
+            >
+              <div className="grid grid-cols-2 gap-1.5">
+                {NAV_ITEMS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    tabIndex={mobileMenuOpen ? 0 : -1}
+                    onClick={() => jumpToSection(item.id)}
+                    className="min-h-[40px] px-3 py-2 rounded-[4px] text-left font-mono-code text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors cursor-pointer"
+                  >
+                    {item.label}
+                  </button>
+                ))}
                 <button
-                  key={item.id}
                   type="button"
-                  onClick={() => jumpToSection(item.id)}
+                  tabIndex={mobileMenuOpen ? 0 : -1}
+                  onClick={() => jumpToSection('socials')}
                   className="min-h-[40px] px-3 py-2 rounded-[4px] text-left font-mono-code text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors cursor-pointer"
                 >
-                  {item.label}
+                  Socials
                 </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => jumpToSection('socials')}
-                className="min-h-[40px] px-3 py-2 rounded-[4px] text-left font-mono-code text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors cursor-pointer"
-              >
-                Socials
-              </button>
-            </div>
-          </nav>
-        )}
+              </div>
+            </nav>
+          </div>
+        </div>
       </header>
 
       {/* Main 48rem (768px) Solid-Bordered Editorial Column */}
@@ -615,13 +649,19 @@ export function App() {
                 <p key={`lead-${idx}`}>{para}</p>
               ))}
 
-              {aboutExpanded && (
-                <div className="pt-2 space-y-3 border-t border-dashed border-[var(--border-subtle)]">
-                  {about.paragraphs.map((para, idx) => (
-                    <p key={`body-${idx}`}>{para}</p>
-                  ))}
+              <div
+                className="ak-accordion"
+                data-open={aboutExpanded ? 'true' : 'false'}
+                aria-hidden={!aboutExpanded}
+              >
+                <div className="ak-accordion-inner">
+                  <div className="pt-2 space-y-3 border-t border-dashed border-[var(--border-subtle)]">
+                    {about.paragraphs.map((para, idx) => (
+                      <p key={`body-${idx}`}>{para}</p>
+                    ))}
+                  </div>
                 </div>
-              )}
+              </div>
 
               <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
                 <p className="font-hand text-[22px] leading-snug text-[var(--accent-warm)]">
@@ -761,8 +801,13 @@ export function App() {
                       />
                     </button>
 
-                    {isOpen && (
-                      <ul className="space-y-1 pl-1">
+                    <div
+                      className={`ak-accordion ${isOpen ? '' : 'pointer-events-none'}`}
+                      data-open={isOpen ? 'true' : 'false'}
+                      aria-hidden={!isOpen}
+                    >
+                      <div className="ak-accordion-inner">
+                        <ul className="space-y-1 pl-1 pt-0.5">
                         {yearProjects.map((project, idx) => (
                           <li
                             key={project.id}
@@ -877,8 +922,9 @@ export function App() {
                             )}
                           </li>
                         ))}
-                      </ul>
-                    )}
+                        </ul>
+                      </div>
+                    </div>
                   </div>
                 );
               })}
@@ -905,45 +951,53 @@ export function App() {
                     />
                   </button>
 
-                  {showEarlier && (
-                    <ul className="mt-2 space-y-0.5 pl-1">
-                      {earlierProjects.map((project) => (
-                        <li key={project.id}>
-                          <div className="group flex items-center justify-between gap-2 rounded-[4px] hover:bg-[var(--bg-muted)] transition-colors">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedProject(project)}
-                              className="flex min-h-11 flex-1 min-w-0 items-center justify-between gap-3 px-2.5 py-2 text-left cursor-pointer"
-                            >
-                              <div className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
-                                <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
-                                  {project.title}
-                                </span>
-                                <span className="font-mono-code text-xs text-[var(--text-muted)] truncate">
-                                  {project.subtitle}
-                                </span>
-                              </div>
-                              <ArrowUpRight
-                                className="w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
-                                aria-hidden="true"
-                              />
-                            </button>
-                            {project.githubUrl && (
-                              <a
-                                href={project.githubUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label={`Open ${project.title} on GitHub`}
-                                className="mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] text-[var(--text-faint)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+                  <div
+                    className={`ak-accordion ${showEarlier ? '' : 'pointer-events-none'}`}
+                    data-open={showEarlier ? 'true' : 'false'}
+                    aria-hidden={!showEarlier}
+                  >
+                    <div className="ak-accordion-inner">
+                      <ul className="mt-2 space-y-0.5 pl-1">
+                        {earlierProjects.map((project) => (
+                          <li key={project.id}>
+                            <div className="group flex items-center justify-between gap-2 rounded-[4px] hover:bg-[var(--bg-muted)] transition-colors">
+                              <button
+                                type="button"
+                                tabIndex={showEarlier ? 0 : -1}
+                                onClick={() => setSelectedProject(project)}
+                                className="flex min-h-11 flex-1 min-w-0 items-center justify-between gap-3 px-2.5 py-2 text-left cursor-pointer"
                               >
-                                <Github className="w-3.5 h-3.5" aria-hidden="true" />
-                              </a>
-                            )}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                                <div className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
+                                  <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
+                                    {project.title}
+                                  </span>
+                                  <span className="font-mono-code text-xs text-[var(--text-muted)] truncate">
+                                    {project.subtitle}
+                                  </span>
+                                </div>
+                                <ArrowUpRight
+                                  className="w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
+                                  aria-hidden="true"
+                                />
+                              </button>
+                              {project.githubUrl && (
+                                <a
+                                  href={project.githubUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  tabIndex={showEarlier ? 0 : -1}
+                                  aria-label={`Open ${project.title} on GitHub`}
+                                  className="mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] text-[var(--text-faint)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+                                >
+                                  <Github className="w-3.5 h-3.5" aria-hidden="true" />
+                                </a>
+                              )}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -1114,32 +1168,39 @@ export function App() {
                       )}
                     </div>
 
-                    {isExpanded && (
-                      <div className="pb-3.5 pl-8.5 pr-2 space-y-2">
-                        <p className="font-mono-code text-xs leading-relaxed text-[var(--text-secondary)]">
-                          {item.detail}
-                        </p>
-                        {item.highlights && item.highlights.length > 0 && (
-                          <p className="font-mono-code text-[11px] text-[var(--text-muted)]">
-                            {item.highlightsLabel && (
-                              <span className="text-[var(--accent)]">{item.highlightsLabel}: </span>
-                            )}
-                            {item.highlights.join(' · ')}
+                    <div
+                      className={`ak-accordion ${isExpanded ? '' : 'pointer-events-none'}`}
+                      data-open={isExpanded ? 'true' : 'false'}
+                      aria-hidden={!isExpanded}
+                    >
+                      <div className="ak-accordion-inner">
+                        <div className="pb-3.5 pl-8.5 pr-2 space-y-2">
+                          <p className="font-mono-code text-xs leading-relaxed text-[var(--text-secondary)]">
+                            {item.detail}
                           </p>
-                        )}
-                        {item.actionLabel && item.actionHref && (
-                          <a
-                            href={item.actionHref}
-                            target={item.actionExternal ? '_blank' : undefined}
-                            rel={item.actionExternal ? 'noopener noreferrer' : undefined}
-                            className="inline-flex items-center gap-1 font-mono-code text-[11px] text-[var(--accent)] hover:underline"
-                          >
-                            <span>{item.actionLabel}</span>
-                            <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-                          </a>
-                        )}
+                          {item.highlights && item.highlights.length > 0 && (
+                            <p className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                              {item.highlightsLabel && (
+                                <span className="text-[var(--accent)]">{item.highlightsLabel}: </span>
+                              )}
+                              {item.highlights.join(' · ')}
+                            </p>
+                          )}
+                          {item.actionLabel && item.actionHref && (
+                            <a
+                              href={item.actionHref}
+                              target={item.actionExternal ? '_blank' : undefined}
+                              rel={item.actionExternal ? 'noopener noreferrer' : undefined}
+                              tabIndex={isExpanded ? 0 : -1}
+                              className="inline-flex items-center gap-1 font-mono-code text-[11px] text-[var(--accent)] hover:underline"
+                            >
+                              <span>{item.actionLabel}</span>
+                              <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                            </a>
+                          )}
+                        </div>
                       </div>
-                    )}
+                    </div>
                   </div>
                 );
               })}
