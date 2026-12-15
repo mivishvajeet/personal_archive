@@ -1,0 +1,456 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-serif: 'Instrument Serif', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    letter-spacing: -0.01em;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-serif-italic {
+    font-family: var(--font-serif);
+    font-style: italic;
+  }
+
+  code, pre, .font-mono-code {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Whisper-quiet architectural grid background pattern */
+.studio-grid-bg {
+  background-size: 64px 64px;
+  background-image: 
+    linear-gradient(to right, rgba(160, 128, 90, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(160, 128, 90, 0.032) 1px, transparent 1px);
+}
+
+.dark .studio-grid-bg {
+  background-image: 
+    linear-gradient(to right, rgba(45, 212, 191, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(45, 212, 191, 0.025) 1px, transparent 1px);
+}
+
+/* Signature Sunset-to-Teal Stepped Horizon Ribbon (Matching Footer Layer A) */
+.mistral-horizon-bar {
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    #F59E0B 0%,
+    #EA580C 24%,
+    #14B8A6 62%,
+    rgba(20, 184, 166, 0.06) 100%
+  );
+}
+
+/* Ultra-subtle top hairline accent on interactive sections */
+.observatory-card-rim {
+  position: relative;
+}
+
+.observatory-card-rim::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 64px;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    rgba(245, 158, 11, 0.65) 0%,
+    rgba(45, 212, 191, 0.65) 100%
+  );
+  opacity: 0.7;
+  transition: width 320ms cubic-bezier(0.16, 1, 0.3, 1), opacity 320ms ease;
+  pointer-events: none;
+}
+
+.observatory-card-rim:hover::before {
+  width: 128px;
+  opacity: 1;
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(45, 212, 191, 0.45);
+}
+
+/* Editorial Cross-Fade for Theme Switching (View Transitions API) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 480ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  mix-blend-mode: normal;
+}
+
+/* CSS Fallback for Smooth Theme Cross-Fade */
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow !important;
+  transition-duration: 450ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* =========================================================================
+   ILLUSTRATED LANDSCAPE FOOTER ORGANIC ANIMATIONS
+   ========================================================================= */
+
+@keyframes grass-sway-1 {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(6.5deg);
+  }
+}
+
+@keyframes grass-sway-2 {
+  0%, 100% {
+    transform: rotate(3.5deg);
+  }
+  45% {
+    transform: rotate(-5.5deg);
+  }
+}
+
+@keyframes grass-sway-3 {
+  0%, 100% {
+    transform: rotate(-2.5deg);
+  }
+  55% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes celestial-float {
+  0%, 100% {
+    transform: translate(1015px, 112px);
+  }
+  50% {
+    transform: translate(1015px, 105px);
+  }
+}
+
+@keyframes halo-breathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.07);
+  }
+}
+
+@keyframes cat-tail-sway {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes cat-ear-twitch {
+  0%, 84%, 92%, 100% {
+    transform: rotate(0deg);
+  }
+  88% {
+    transform: rotate(11deg);
+  }
+}
+
+@keyframes cat-breathe {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.025);
+  }
+}
+
+/* Feline Quadruped Walking Cycle Keyframes */
+@keyframes cat-leg-stride-a {
+  0%, 100% {
+    transform: rotate(-22deg) translateY(0px);
+  }
+  25% {
+    transform: rotate(0deg) translateY(-2.5px);
+  }
+  50% {
+    transform: rotate(22deg) translateY(0px);
+  }
+  75% {
+    transform: rotate(0deg) translateY(0.5px);
+  }
+}
+
+@keyframes cat-leg-stride-b {
+  0%, 100% {
+    transform: rotate(22deg) translateY(0px);
+  }
+  25% {
+    transform: rotate(0deg) translateY(0.5px);
+  }
+  50% {
+    transform: rotate(-22deg) translateY(0px);
+  }
+  75% {
+    transform: rotate(0deg) translateY(-2.5px);
+  }
+}
+
+@keyframes cat-walk-bob {
+  0%, 50%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-1.6px) rotate(0.8deg);
+  }
+  75% {
+    transform: translateY(-1.6px) rotate(-0.8deg);
+  }
+}
+
+@keyframes cat-head-walk {
+  0%, 50%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  25%, 75% {
+    transform: translateY(1.1px) rotate(2.5deg);
+  }
+}
+
+@keyframes cat-tail-walk {
+  0%, 100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes firefly-drift {
+  0%, 100% {
+    transform: translate(885px, 134px);
+    opacity: 0.7;
+  }
+  35% {
+    transform: translate(892px, 126px);
+    opacity: 1;
+  }
+  70% {
+    transform: translate(879px, 129px);
+    opacity: 0.55;
+  }
+}
+
+@keyframes star-twinkle {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.footer-grass-blade-1 {
+  animation: grass-sway-1 4.1s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+}
+
+.footer-grass-blade-2 {
+  animation: grass-sway-2 5.3s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+  animation-delay: -1.4s;
+}
+
+.footer-grass-blade-3 {
+  animation: grass-sway-3 3.6s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+  animation-delay: -2.7s;
+}
+
+.footer-celestial-orb {
+  animation: celestial-float 9s ease-in-out infinite;
+}
+
+.footer-halo-breathe {
+  animation: halo-breathe 6.5s ease-in-out infinite;
+}
+
+.footer-cat-tail {
+  animation: cat-tail-sway 4.4s ease-in-out infinite;
+}
+
+.footer-cat-tail-walking {
+  animation: cat-tail-walk 0.9s ease-in-out infinite;
+}
+
+.footer-cat-ear {
+  animation: cat-ear-twitch 7.5s ease-in-out infinite;
+}
+
+.footer-cat-body {
+  animation: cat-breathe 4.8s ease-in-out infinite;
+}
+
+.footer-cat-body-walking {
+  animation: cat-walk-bob 0.72s ease-in-out infinite;
+}
+
+.footer-cat-head-walking {
+  animation: cat-head-walk 0.72s ease-in-out infinite;
+}
+
+.footer-cat-leg-a {
+  animation: cat-leg-stride-a 0.72s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.footer-cat-leg-b {
+  animation: cat-leg-stride-b 0.72s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.footer-firefly {
+  animation: firefly-drift 6.2s ease-in-out infinite;
+}
+
+.footer-star-1 {
+  animation: star-twinkle 4.5s ease-in-out infinite;
+}
+
+.footer-star-2 {
+  animation: star-twinkle 5.8s ease-in-out infinite;
+  animation-delay: -2.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  html.theme-transitioning,
+  html.theme-transitioning *,
+  html.theme-transitioning *::before,
+  html.theme-transitioning *::after,
+  .footer-cat-body-walking,
+  .footer-cat-head-walking,
+  .footer-cat-tail-walking,
+  .footer-cat-leg-a,
+  .footer-cat-leg-b,
+  .footer-grass-blade-1,
+  .footer-grass-blade-2,
+  .footer-grass-blade-3,
+  .footer-celestial-orb,
+  .footer-halo-breathe,
+  .footer-cat-tail,
+  .footer-cat-ear,
+  .footer-cat-body,
+  .footer-firefly,
+  .footer-star-1,
+  .footer-star-2 {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Editorial Print Media Query */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 15mm 18mm;
+  }
+
+  html,
+  body,
+  #root,
+  #root > div {
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #111827 !important;
+    font-size: 10.5pt !important;
+    line-height: 1.5 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  header,
+  nav,
+  [role="dialog"],
+  button,
+  .no-print {
+    display: none !important;
+  }
+
+  main > section {
+    margin-top: 0 !important;
+    margin-bottom: 22pt !important;
+    padding-bottom: 0 !important;
+    page-break-inside: auto;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  dt,
+  dd,
+  blockquote,
+  p,
+  li,
+  span,
+  a {
+    color: #111827 !important;
+    text-shadow: none !important;
+  }
+
+  .font-mono-code {
+    color: #374151 !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    border-color: #d1d5db !important;
+    box-shadow: none !important;
+  }
+
+  article,
+  dl,
+  blockquote,
+  ul > li {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+}
