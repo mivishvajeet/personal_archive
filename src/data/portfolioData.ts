@@ -1,3 +1,8 @@
+export interface PipelineStep {
+  label: string;
+  sublabel: string;
+}
+
 export interface ProjectItem {
   id: string;
   index: string;
@@ -6,6 +11,8 @@ export interface ProjectItem {
   subtitle: string;
   category: 'Data Engineering' | 'Data Reliability' | 'Product & Web' | 'Analytics & AI';
   primary: boolean;
+  flagship?: boolean;
+  pipelineSteps?: PipelineStep[];
   description: string;
   problemStatement: string;
   technicalApproach: string;
@@ -30,17 +37,22 @@ export interface StackGroup {
 export interface InterestItem {
   id: 'cinema' | 'music' | 'books' | 'philosophy' | 'football';
   index: string;
+  emoji: string;
   title: string;
   kicker: string;
   description: string;
   detail: string;
+  highlightsLabel?: string;
+  highlights?: string[];
   actionLabel?: string;
   actionHref?: string;
+  actionExternal?: boolean;
 }
 
 export interface ReadingShelfItem {
   id: string;
   title: string;
+  nativeTitle?: string;
   author: string;
   shelf: string;
   note: string;
@@ -70,7 +82,7 @@ export const PORTFOLIO_CONFIG = {
       'I work across data engineering, analytics, and software development—building practical pipelines, tools, and small web products from curiosity outward.',
     secondaryIntro:
       'Outside spreadsheets, queries, and code, this space collects the films, music, football, books, and unfinished thoughts I keep coming back to.',
-    location: 'India',
+    location: 'Nanded, India',
     statusNote: 'Building & exploring',
     email: 'mivishvajeet@hotmail.com',
     github: 'https://github.com/mivishvajeet',
@@ -78,8 +90,7 @@ export const PORTFOLIO_CONFIG = {
     githubDisplay: '@mivishvajeet',
     linkedin: 'https://www.linkedin.com/in/mivishvajeet',
     linkedinDisplay: 'in/mivishvajeet',
-    goodreads: 'https://www.goodreads.com/mivishvajeet',
-    goodreadsDisplay: '111 books',
+    letterboxd: 'https://letterboxd.com/mivishvajeet/',
   },
 
   socials: [
@@ -95,13 +106,6 @@ export const PORTFOLIO_CONFIG = {
       label: 'LinkedIn',
       handle: 'in/mivishvajeet',
       href: 'https://www.linkedin.com/in/mivishvajeet',
-      external: true,
-    },
-    {
-      id: 'goodreads',
-      label: 'Goodreads',
-      handle: '111 books',
-      href: 'https://www.goodreads.com/mivishvajeet',
       external: true,
     },
     {
@@ -122,8 +126,15 @@ export const PORTFOLIO_CONFIG = {
       subtitle: 'Real-Time Flight Tracking & Airspace Analytics',
       category: 'Data Engineering',
       primary: true,
+      flagship: true,
+      pipelineSteps: [
+        { label: 'OpenSky API', sublabel: 'Live ADS-B' },
+        { label: 'Python Ingest', sublabel: 'Normalize' },
+        { label: 'PostgreSQL', sublabel: 'Snapshots' },
+        { label: 'Delta Queries', sublabel: 'Trajectories' },
+      ],
       description:
-        'Ingests live aircraft state vectors via the OpenSky API, stores structured snapshots in PostgreSQL, and surfaces movement, altitude, and airspace deltas.',
+        'Ingests live aircraft state vectors via the OpenSky API, stores structured snapshots in PostgreSQL, and surfaces movement, altitude, and airspace deltas across time intervals.',
       problemStatement:
         'Live aviation transponder feeds produce noisy, high-frequency state vectors that are difficult to compare across time intervals without structured snapshot storage and delta computation.',
       technicalApproach:
@@ -325,9 +336,8 @@ export const PORTFOLIO_CONFIG = {
   },
 
   about: {
-    heading: 'Hello there !',
-    greeting: 'Hello, internet.',
-    introLine: "Hi, I'm Vishvajeet.",
+    heading: 'Hello, internet.',
+    introLine: "I'm Vishvajeet.",
     leadParagraphs: [
       "I'm someone who thinks a little too much, feels things a little too deeply and gets curious about the most random things.",
       "I love films, music, football, books, long conversations and discovering things I didn't know I was interested in.",
@@ -347,35 +357,47 @@ export const PORTFOLIO_CONFIG = {
     {
       id: 'cinema',
       index: '01',
+      emoji: '🎞️',
       title: 'Cinema',
-      kicker: 'Storytelling & Frame',
+      kicker: 'Letterboxd',
       description: 'Unforgettable scenes, lingering soundtracks, and endings that stay.',
       detail:
         'Drawn to patient pacing, visual storytelling, and the way a single lingering frame or score cue can anchor an entire memory.',
+      highlightsLabel: 'Drawn to',
+      highlights: ['Patient storytelling', 'Lingering scores', 'World cinema', 'Late-night rewatches'],
+      actionLabel: 'Letterboxd',
+      actionHref: 'https://letterboxd.com/mivishvajeet/',
+      actionExternal: true,
     },
     {
       id: 'music',
       index: '02',
+      emoji: '🎧',
       title: 'Music',
       kicker: 'On Repeat',
       description: 'Desi Hip Hop, Kendrick Lamar, Kanye West, old Hindi & Marathi classics.',
       detail:
         'Usually the same track on repeat all week until another verse, sample, or nostalgic melody takes over.',
+      highlightsLabel: 'In rotation',
+      highlights: ['Desi Hip Hop', 'Kendrick Lamar', 'Kanye West', 'Old Hindi & Marathi classics'],
     },
     {
       id: 'books',
       index: '03',
+      emoji: '📖',
       title: 'Books',
-      kicker: '111 on Goodreads',
-      description: 'Philosophy, human behaviour, Indian digital culture, and quiet essays.',
+      kicker: 'Reading Room',
+      description: 'Literature, philosophy, essays, human behaviour, and Hindi classics.',
       detail:
-        'Reading slowly, underlining passages that stop me mid-paragraph, and keeping a running log of books that shifted how I look at ordinary days.',
+        'Reading slowly, underlining passages that stop me mid-paragraph, and keeping a shelf of books that shifted how I look at ordinary days.',
       actionLabel: 'Open shelf',
       actionHref: '#reading-room',
+      actionExternal: false,
     },
     {
       id: 'philosophy',
       index: '04',
+      emoji: '🕯️',
       title: 'Philosophy',
       kicker: 'Stoicism & Perspective',
       description: 'Stoic reflections, human behaviour, and noticing ordinary days.',
@@ -385,6 +407,7 @@ export const PORTFOLIO_CONFIG = {
     {
       id: 'football',
       index: '05',
+      emoji: '⚽',
       title: 'Football',
       kicker: 'Tactics & Emotion',
       description: 'FC Barcelona, Lionel Messi, tactics, stats, and late Champions League nights.',
@@ -395,8 +418,6 @@ export const PORTFOLIO_CONFIG = {
 
   readingRoom: {
     heading: 'Reading Room',
-    totalCount: 111,
-    goodreadsUrl: 'https://www.goodreads.com/mivishvajeet',
     books: [
       {
         id: 'is-this-anything',
@@ -404,7 +425,7 @@ export const PORTFOLIO_CONFIG = {
         author: 'Jerry Seinfeld',
         shelf: 'Comedy & Craft',
         note: 'Five decades of observational stand-up notes and the discipline behind noticing small absurdities.',
-        coverUrl: 'https://covers.openlibrary.org/b/id/10439476-M.jpg',
+        coverUrl: 'https://covers.openlibrary.org/b/id/10439476-L.jpg',
         spineBg: '#1c1917',
         spineText: '#fafaf9',
         height: 214,
@@ -416,7 +437,7 @@ export const PORTFOLIO_CONFIG = {
         author: 'Haruki Murakami',
         shelf: 'Literature',
         note: 'Nostalgia, loss, quiet music, and the strange weight of growing up.',
-        coverUrl: 'https://covers.openlibrary.org/b/id/2237620-M.jpg',
+        coverUrl: 'https://covers.openlibrary.org/b/id/2237620-L.jpg',
         spineBg: '#7f1d1d',
         spineText: '#fef2f2',
         height: 206,
@@ -428,7 +449,7 @@ export const PORTFOLIO_CONFIG = {
         author: 'Fyodor Dostoevsky',
         shelf: 'Literature',
         note: 'Four luminous nights in St. Petersburg—loneliness, longing, and an unforgettable daydreamer.',
-        coverUrl: 'https://covers.openlibrary.org/b/isbn/9780241252086-M.jpg',
+        coverUrl: 'https://covers.openlibrary.org/b/isbn/9780241252086-L.jpg',
         spineBg: '#18181b',
         spineText: '#e4e4e7',
         height: 196,
@@ -440,7 +461,7 @@ export const PORTFOLIO_CONFIG = {
         author: 'Nassim Nicholas Taleb',
         shelf: 'Philosophy & Probability',
         note: 'On extreme uncertainty, narrative fallacies, and why rare events shape everything.',
-        coverUrl: 'https://covers.openlibrary.org/b/id/5721840-M.jpg',
+        coverUrl: 'https://covers.openlibrary.org/b/isbn/9780812973815-L.jpg',
         spineBg: '#27272a',
         spineText: '#fafafa',
         height: 222,
@@ -452,7 +473,7 @@ export const PORTFOLIO_CONFIG = {
         author: 'B. R. Ambedkar',
         shelf: 'Society & Thought',
         note: 'An essential, unflinching moral and intellectual critique of social hierarchy in India.',
-        coverUrl: 'https://covers.openlibrary.org/b/id/9396071-M.jpg',
+        coverUrl: 'https://covers.openlibrary.org/b/id/9396071-L.jpg',
         spineBg: '#1e3a5f',
         spineText: '#f8fafc',
         height: 208,
@@ -464,7 +485,7 @@ export const PORTFOLIO_CONFIG = {
         author: 'Austin Kleon',
         shelf: 'Creativity',
         note: 'Ten honest reminders on making things, borrowing influences, and keeping creative momentum.',
-        coverUrl: 'https://covers.openlibrary.org/b/id/7244512-M.jpg',
+        coverUrl: 'https://covers.openlibrary.org/b/id/7244512-L.jpg',
         spineBg: '#f4f4f5',
         spineText: '#18181b',
         height: 198,
@@ -476,7 +497,7 @@ export const PORTFOLIO_CONFIG = {
         author: 'Arundhati Roy',
         shelf: 'Essays & Reportage',
         note: 'Three sharp essays looking straight into the fault lines of modern India.',
-        coverUrl: 'https://covers.openlibrary.org/b/id/9105233-M.jpg',
+        coverUrl: 'https://covers.openlibrary.org/b/id/9105233-L.jpg',
         spineBg: '#3f3f46',
         spineText: '#fafafa',
         height: 212,
@@ -488,7 +509,7 @@ export const PORTFOLIO_CONFIG = {
         author: 'Viktor E. Frankl',
         shelf: 'Human Behaviour',
         note: 'On finding purpose and inner freedom even when everything external is stripped away.',
-        coverUrl: 'https://covers.openlibrary.org/b/isbn/9780807014271-M.jpg',
+        coverUrl: 'https://covers.openlibrary.org/b/isbn/9780671023379-L.jpg',
         spineBg: '#292524',
         spineText: '#f5f5f4',
         height: 204,
@@ -497,12 +518,12 @@ export const PORTFOLIO_CONFIG = {
       {
         id: 'gunahon-ka-devta',
         title: 'Gunahon Ka Devta',
+        nativeTitle: 'गुनाहों का देवता',
         author: 'Dharamvir Bharati',
         shelf: 'Hindi Literature',
         note: 'Chander, Sudha, Allahabad evenings, and one of Hindi literature’s most deeply felt classics.',
-        coverUrl: 'https://covers.openlibrary.org/b/id/6781720-M.jpg',
-        spineBg: '#78350f',
-        spineText: '#fffbeb',
+        spineBg: '#6b1d1d',
+        spineText: '#fef3c7',
         height: 216,
         spineWidth: 34,
       },
@@ -511,20 +532,36 @@ export const PORTFOLIO_CONFIG = {
 
   bookmarks: [
     {
-      id: 'bm-goodreads',
-      title: 'Goodreads — 111 Books Collection',
-      source: 'goodreads.com',
-      category: 'Reading Log',
-      description: 'My running shelves of read, currently reading, and to-read books.',
-      url: 'https://www.goodreads.com/mivishvajeet',
+      id: 'bm-letterboxd',
+      title: 'Letterboxd — Film Diary',
+      source: 'letterboxd.com',
+      category: 'Cinema',
+      description: 'Films watched, favourites, and scenes worth returning to.',
+      url: 'https://letterboxd.com/mivishvajeet/',
     },
     {
-      id: 'bm-airlytics-repo',
-      title: 'Airlytics Repository',
-      source: 'github.com',
-      category: 'Engineering',
-      description: 'Live aircraft state-vector ingestion and PostgreSQL delta tracking with OpenSky.',
-      url: 'https://github.com/mivishvajeet/Airlytics',
+      id: 'bm-great-work',
+      title: 'How to Do Great Work',
+      source: 'paulgraham.com',
+      category: 'Essay',
+      description: 'Curiosity, taste, and following the threads that genuinely pull you in.',
+      url: 'https://paulgraham.com/greatwork.html',
+    },
+    {
+      id: 'bm-kleppmann',
+      title: 'Martin Kleppmann — Distributed Data',
+      source: 'martin.kleppmann.com',
+      category: 'Data',
+      description: 'Writing and talks on event logs, storage engines, and reliable data systems.',
+      url: 'https://martin.kleppmann.com/',
+    },
+    {
+      id: 'bm-opensky',
+      title: 'The OpenSky Network',
+      source: 'opensky-network.org',
+      category: 'Data',
+      description: 'Open ADS-B flight telemetry feed that powers the Airlytics ingestion pipeline.',
+      url: 'https://opensky-network.org/',
     },
     {
       id: 'bm-akath-repo',
@@ -535,12 +572,12 @@ export const PORTFOLIO_CONFIG = {
       url: 'https://github.com/mivishvajeet/akath-prakashan',
     },
     {
-      id: 'bm-commerceguard-repo',
-      title: 'CommerceGuard Repository',
+      id: 'bm-airlytics-repo',
+      title: 'Airlytics Repository',
       source: 'github.com',
-      category: 'Data Quality',
-      description: 'Automated daily e-commerce order and payment settlement reconciliation.',
-      url: 'https://github.com/mivishvajeet/CommerceGuard',
+      category: 'Engineering',
+      description: 'Live aircraft state-vector ingestion and PostgreSQL delta tracking with OpenSky.',
+      url: 'https://github.com/mivishvajeet/Airlytics',
     },
   ] as BookmarkItem[],
 };

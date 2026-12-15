@@ -4,6 +4,7 @@ import {
   BookOpen,
   Copy,
   FileText,
+  Film,
   Moon,
   Search,
   Sun,
@@ -84,8 +85,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (item.id === 'jot-note') {
       return <FileText className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />;
     }
-    if (item.id === 'reading-room' || item.id === 'goodreads') {
+    if (item.id === 'reading-room') {
       return <BookOpen className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />;
+    }
+    if (item.id === 'letterboxd') {
+      return <Film className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />;
     }
     return <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />;
   };

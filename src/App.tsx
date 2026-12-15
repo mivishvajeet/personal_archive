@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
-  BookOpen,
   Check,
   ChevronDown,
   Command,
@@ -16,7 +15,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  InterestItem,
   PORTFOLIO_CONFIG,
   ProjectItem,
 } from './data/portfolioData';
@@ -43,17 +41,17 @@ const NAV_ITEMS = [
 ];
 
 function getInitialTheme(): 'light' | 'dark' {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined') return 'dark';
   try {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'dark' || saved === 'light') return saved;
+    if (saved === 'light' || saved === 'dark') return saved;
   } catch {
     // Ignore storage access errors
   }
-  return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+  return 'dark';
 }
 
-function getDelhiTimeLabel(): string {
+function getIndiaTimeLabel(): string {
   try {
     return new Intl.DateTimeFormat('en-IN', {
       timeZone: 'Asia/Kolkata',
@@ -67,76 +65,13 @@ function getDelhiTimeLabel(): string {
   }
 }
 
-const CuriosityMiniIcon: React.FC<{ id: InterestItem['id'] }> = ({ id }) => {
-  const colorMap: Record<InterestItem['id'], string> = {
-    cinema: 'text-[var(--accent-rose)]',
-    music: 'text-[var(--accent-violet)]',
-    books: 'text-[var(--accent-warm)]',
-    philosophy: 'text-[var(--accent)]',
-    football: 'text-[var(--accent-mint)]',
-  };
-  const cls = `w-4 h-4 shrink-0 ${colorMap[id]} transition-transform duration-200 group-hover:scale-110`;
-
-  switch (id) {
-    case 'cinema':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className={cls} aria-hidden="true">
-          <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M3 9H21M8 5L6.5 9M14 5L12.5 9" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M10.5 12.2L14.5 14.3L10.5 16.4V12.2Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-        </svg>
-      );
-    case 'music':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className={cls} aria-hidden="true">
-          <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.6" />
-          <circle cx="12" cy="12" r="2.5" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M7.5 9.5C8.5 7.4 10.2 6.5 12 6.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-      );
-    case 'books':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className={cls} aria-hidden="true">
-          <path
-            d="M4 6.5C4 5.7 4.7 5 5.5 5H10.5C11.3 5 12 5.7 12 6.5V19C12 18.2 11.3 17.5 10.5 17.5H4V6.5Z"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M20 6.5C20 5.7 19.3 5 18.5 5H13.5C12.7 5 12 5.7 12 6.5V19C12 18.2 12.7 17.5 13.5 17.5H20V6.5Z"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
-        </svg>
-      );
-    case 'philosophy':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className={cls} aria-hidden="true">
-          <path
-            d="M17 4.5L19.5 7L9 17.5L5 18.5L6 14.5L17 4.5Z"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
-          <path d="M5 20.5H19" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-      );
-    case 'football':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className={cls} aria-hidden="true">
-          <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.6" />
-          <polygon
-            points="12,8 15.5,10.6 14.2,14.8 9.8,14.8 8.5,10.6"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-        </svg>
-      );
-  }
-};
+function getDynamicTimeGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return 'Good morning.';
+  if (hour >= 12 && hour < 17) return 'Good afternoon.';
+  if (hour >= 17 && hour < 22) return 'Good evening.';
+  return 'Up late, too?';
+}
 
 export function App() {
   const {
@@ -154,8 +89,14 @@ export function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
-  const [showDelhiTime, setShowDelhiTime] = useState(false);
-  const [delhiTime, setDelhiTime] = useState(getDelhiTimeLabel);
+  const [showLocalTime, setShowLocalTime] = useState(false);
+  const [indiaTime, setIndiaTime] = useState(getIndiaTimeLabel);
+  const [dynamicGreeting, setDynamicGreeting] = useState(getDynamicTimeGreeting);
+  const [navVisible, setNavVisible] = useState(true);
+  const lastScrollYRef = useRef(0);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [activeSection, setActiveSection] = useState<string>('about');
+  const [aboutExpanded, setAboutExpanded] = useState(false);
 
   // Work filters & collapsible year folders
   const [workFilter, setWorkFilter] = useState<WorkFilter>('all');
@@ -211,13 +152,56 @@ export function App() {
     setTheme(nextTheme);
   }, [theme]);
 
-  // Live ticking Delhi (IST) clock when hovered/focused/open
+  // Refresh time-of-day greeting every minute so it stays accurate
   useEffect(() => {
-    if (!showDelhiTime) return;
-    setDelhiTime(getDelhiTimeLabel());
-    const id = window.setInterval(() => setDelhiTime(getDelhiTimeLabel()), 1000);
+    const id = window.setInterval(() => setDynamicGreeting(getDynamicTimeGreeting()), 60_000);
     return () => window.clearInterval(id);
-  }, [showDelhiTime]);
+  }, []);
+
+  // Live ticking IST clock when hovering/focusing Nanded, India
+  useEffect(() => {
+    if (!showLocalTime) return;
+    setIndiaTime(getIndiaTimeLabel());
+    const id = window.setInterval(() => setIndiaTime(getIndiaTimeLabel()), 1000);
+    return () => window.clearInterval(id);
+  }, [showLocalTime]);
+
+  // Scroll-direction auto-hide/reveal header (hides on scroll down, reappears on scroll up)
+  useEffect(() => {
+    lastScrollYRef.current = window.scrollY;
+
+    const onScroll = () => {
+      const y = window.scrollY;
+      const lastY = lastScrollYRef.current;
+
+      if (y <= 72) {
+        setNavVisible(true);
+      } else if (y > lastY + 6) {
+        setNavVisible(false);
+        setMobileMenuOpen(false);
+      } else if (y < lastY - 4) {
+        setNavVisible(true);
+      }
+      lastScrollYRef.current = y;
+
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0);
+
+      const triggerY = y + 140;
+      let current = NAV_ITEMS[0].id;
+      for (const item of NAV_ITEMS) {
+        const el = document.getElementById(item.id);
+        if (el && el.offsetTop <= triggerY) {
+          current = item.id;
+        }
+      }
+      setActiveSection(current);
+    };
+
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Global Cmd/Ctrl + K shortcut for Command Palette
   useEffect(() => {
@@ -314,12 +298,12 @@ export function App() {
 
   const commandItems = useMemo<CommandItem[]>(
     () => [
-      { id: 'about', label: 'Hello there !', group: 'Sections', hint: '#about', onSelect: () => jumpToSection('about') },
+      { id: 'about', label: 'Hello, internet.', group: 'Sections', hint: '#about', onSelect: () => jumpToSection('about') },
       { id: 'work', label: 'Work & Projects', group: 'Sections', hint: '#work', onSelect: () => jumpToSection('work') },
       { id: 'contributions', label: 'GitHub Contributions', group: 'Sections', hint: '#contributions', onSelect: () => jumpToSection('contributions') },
       { id: 'stack', label: 'Technology Stack', group: 'Sections', hint: '#stack', onSelect: () => jumpToSection('stack') },
       { id: 'interests', label: 'Curiosities', group: 'Sections', hint: '#interests', onSelect: () => jumpToSection('interests') },
-      { id: 'reading-room', label: 'Reading Room (111 books)', group: 'Sections', hint: '#reading-room', onSelect: () => jumpToSection('reading-room') },
+      { id: 'reading-room', label: 'Reading Room', group: 'Sections', hint: '#reading-room', onSelect: () => jumpToSection('reading-room') },
       { id: 'bookmarks', label: 'Bookmarks', group: 'Sections', hint: '#bookmarks', onSelect: () => jumpToSection('bookmarks') },
       { id: 'socials', label: 'Socials', group: 'Sections', hint: '#socials', onSelect: () => jumpToSection('socials') },
       {
@@ -344,21 +328,20 @@ export function App() {
         onSelect: () => window.location.assign(personal.github),
       },
       {
-        id: 'goodreads',
-        label: 'Open Goodreads (111 books)',
+        id: 'letterboxd',
+        label: 'Open Letterboxd (@mivishvajeet)',
         group: 'Links',
-        hint: 'goodreads.com',
-        onSelect: () => window.location.assign(personal.goodreads),
+        hint: 'letterboxd.com',
+        onSelect: () => window.location.assign(personal.letterboxd),
       },
     ],
-    [handleCopyEmail, jumpToSection, personal.email, personal.github, personal.goodreads, theme, toggleTheme]
+    [handleCopyEmail, jumpToSection, personal.email, personal.github, personal.letterboxd, theme, toggleTheme]
   );
 
   const renderSocialIcon = (id: string) => {
     const cls = 'w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[var(--accent)] transition-colors';
     if (id === 'github') return <Github className={cls} aria-hidden="true" />;
     if (id === 'linkedin') return <Linkedin className={cls} aria-hidden="true" />;
-    if (id === 'goodreads') return <BookOpen className={cls} aria-hidden="true" />;
     return <Mail className={cls} aria-hidden="true" />;
   };
 
@@ -375,29 +358,44 @@ export function App() {
       {/* Akoder XL Outer Dotted Gutters with Pointer Spotlight */}
       <FrameGutters />
 
-      {/* Compact Sticky Header aligned strictly to the 48rem (768px) center rail */}
-      <header className="sticky top-0 z-30 w-full border-b border-[var(--border-subtle)] bg-[var(--bg-header)] backdrop-blur-md no-print">
-        <div className="mx-auto flex h-13 w-full max-w-[48rem] items-center justify-between gap-3 border-x border-[var(--border-subtle)] px-5 sm:px-6">
+      {/* Auto-Hide / Scroll-Up Reveal Header (hides when scrolling down, reveals when scrolling up) */}
+      <header
+        className={`sticky top-0 z-30 w-full border-b border-[var(--border-subtle)] bg-[var(--bg-header)] backdrop-blur-md transition-transform duration-300 ease-out will-change-transform no-print ${
+          navVisible ? 'translate-y-0' : '-translate-y-full'
+        }`}
+      >
+        <div className="relative mx-auto flex h-13 w-full max-w-[48rem] items-center justify-between gap-3 border-x border-[var(--border-subtle)] px-5 sm:px-6">
           <a
             href="#top"
-            className="inline-flex items-center gap-1.5 text-sm font-medium tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors whitespace-nowrap"
+            className="inline-flex items-center font-serif-editorial text-lg leading-none tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors whitespace-nowrap shrink-0"
           >
-            <span className="font-serif-editorial text-lg leading-none">{personal.shortName}</span>
-            <span className="font-mono-code text-[11px] text-[var(--text-muted)] hidden sm:inline">
-              / {personal.location.toLowerCase()}
-            </span>
+            {personal.shortName}
           </a>
 
           <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
-            {NAV_ITEMS.map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                className="px-2.5 py-1.5 rounded-[4px] font-mono-code text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors whitespace-nowrap"
-              >
-                {item.label}
-              </a>
-            ))}
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  aria-current={isActive ? 'true' : undefined}
+                  className={`relative px-2.5 py-1.5 rounded-[4px] font-mono-code text-xs transition-colors whitespace-nowrap ${
+                    isActive
+                      ? 'text-[var(--text-primary)] font-medium'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]'
+                  }`}
+                >
+                  {item.label}
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-2.5 -bottom-[9px] h-[2px] rounded-full bg-[var(--accent)]"
+                    />
+                  )}
+                </a>
+              );
+            })}
           </nav>
 
           {/* Akoder Beveled Utility Buttons */}
@@ -450,6 +448,13 @@ export function App() {
               )}
             </button>
           </div>
+
+          {/* Hairline reading progress bar along bottom edge of header */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] bg-[var(--accent)] origin-left transition-transform duration-100"
+            style={{ transform: `scaleX(${scrollProgress})` }}
+          />
         </div>
 
         {/* Mobile Drawer */}
@@ -491,50 +496,51 @@ export function App() {
             <WaveHeader theme={theme} />
 
             <div className="px-5 sm:px-6 pt-2 pb-7 space-y-3">
-              {/* Row 1: Editorial Serif Name + Greeting Glyph + Interactive Location */}
-              <div className="hero-reveal-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                <h1 className="font-serif-editorial text-[28px] sm:text-[32px] leading-[1.1] text-[var(--text-primary)] tracking-[-0.01em]">
-                  {personal.name}
-                </h1>
+              {/* Row 1: Name & Nanded, India strictly on the SAME line */}
+              <div className="hero-reveal-1 flex items-center justify-between gap-2 sm:justify-start sm:gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h1 className="font-serif-editorial text-[23px] sm:text-[32px] leading-[1.1] text-[var(--text-primary)] tracking-[-0.01em] whitespace-nowrap">
+                    {personal.name}
+                  </h1>
+                  <span
+                    className="hero-wave-pop hidden sm:inline-flex items-center justify-center text-[var(--accent)] shrink-0"
+                    aria-hidden="true"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <path
+                        d="M12 3V21M3 12H21M5.6 5.6L18.4 18.4M18.4 5.6L5.6 18.4"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </span>
+                </div>
 
-                <span
-                  className="hero-wave-pop inline-flex items-center justify-center text-[var(--accent-warm)]"
-                  aria-hidden="true"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M12 3V21M3 12H21M5.6 5.6L18.4 18.4M18.4 5.6L5.6 18.4"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </span>
-
-                <span className="text-[var(--text-faint)] select-none" aria-hidden="true">
+                <span className="hidden sm:inline text-[var(--text-faint)] select-none" aria-hidden="true">
                   ·
                 </span>
 
-                {/* Interactive India badge — hovering shows live Delhi time */}
+                {/* Interactive Nanded, India badge on same line — hovering shows ONLY live IST time */}
                 <span
-                  className="relative inline-flex items-center"
-                  onMouseEnter={() => setShowDelhiTime(true)}
-                  onMouseLeave={() => setShowDelhiTime(false)}
+                  className="relative inline-flex items-center shrink-0"
+                  onMouseEnter={() => setShowLocalTime(true)}
+                  onMouseLeave={() => setShowLocalTime(false)}
                 >
                   <button
                     type="button"
-                    onFocus={() => setShowDelhiTime(true)}
-                    onBlur={() => setShowDelhiTime(false)}
-                    onClick={() => setShowDelhiTime((prev) => !prev)}
-                    aria-label={`Location: ${personal.location}. Current Delhi time: ${delhiTime} IST`}
-                    className="group inline-flex items-center gap-1.5 rounded-[4px] px-1.5 py-0.5 font-mono-code text-xs text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                    onFocus={() => setShowLocalTime(true)}
+                    onBlur={() => setShowLocalTime(false)}
+                    onClick={() => setShowLocalTime((prev) => !prev)}
+                    aria-label={`${personal.location}. Current local time: ${indiaTime} IST`}
+                    className="group inline-flex items-center gap-1.5 rounded-[4px] px-1.5 py-0.5 font-mono-code text-[11px] sm:text-xs text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <svg
-                      width="13"
-                      height="13"
+                      width="12"
+                      height="12"
                       viewBox="0 0 24 24"
                       fill="none"
-                      className="text-[var(--accent-mint)] transition-transform duration-500 group-hover:rotate-180"
+                      className="text-[var(--accent-mint)] transition-transform duration-500 group-hover:rotate-180 shrink-0"
                       aria-hidden="true"
                     >
                       <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.7" />
@@ -544,17 +550,16 @@ export function App() {
                     <span>{personal.location}</span>
                   </button>
 
-                  {/* Smooth hover tooltip displaying live Delhi time */}
+                  {/* Smooth hover tooltip displaying ONLY live time (no location name) */}
                   <span
                     role="tooltip"
-                    className={`pointer-events-none absolute left-0 sm:left-1/2 sm:-translate-x-1/2 bottom-full mb-1.5 z-20 inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono-code text-[11px] text-[var(--text-primary)] shadow-sm transition-all duration-200 ${
-                      showDelhiTime
+                    className={`pointer-events-none absolute right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 bottom-full mb-1.5 z-20 inline-flex items-center whitespace-nowrap rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono-code text-[11px] text-[var(--text-primary)] shadow-md transition-all duration-200 ${
+                      showLocalTime
                         ? 'opacity-100 translate-y-0'
                         : 'opacity-0 translate-y-1'
                     }`}
                   >
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-mint)]" aria-hidden="true" />
-                    <span>Delhi · {delhiTime} IST</span>
+                    {indiaTime} IST
                   </span>
                 </span>
               </div>
@@ -563,7 +568,7 @@ export function App() {
               <p className="hero-reveal-2 font-display text-lg sm:text-[21px] font-semibold leading-[1.3] tracking-[-0.025em] text-[var(--text-primary)]">
                 I build things, explore ideas{' '}
                 <span
-                  className="hero-sticker-pop inline-flex align-middle -mt-0.5 mx-0.5 h-[1.2em] w-[1.35em] items-center justify-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-secondary)] text-[var(--accent-warm)]"
+                  className="hero-sticker-pop inline-flex align-middle -mt-0.5 mx-0.5 h-[1.2em] w-[1.35em] items-center justify-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-secondary)] text-[var(--accent)]"
                   aria-hidden="true"
                 >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
@@ -578,7 +583,7 @@ export function App() {
               {/* Row 3: Concise 2-line Personal Intro */}
               <p className="hero-reveal-3 max-w-[60ch] text-sm leading-relaxed text-[var(--text-muted)]">
                 Working across{' '}
-                <span className="text-[var(--text-primary)] underline decoration-dashed decoration-[var(--accent-warm)] underline-offset-4">
+                <span className="text-[var(--text-primary)] underline decoration-dashed decoration-[var(--accent)] underline-offset-4">
                   data engineering
                 </span>
                 , analytics, and software development—building practical pipelines, small web products, and keeping a quiet log of things worth remembering.
@@ -587,7 +592,7 @@ export function App() {
           </section>
 
           {/* ===============================================================
-              2. HELLO THERE ! — Personal Journal Note (First Section After Hero)
+              2. HELLO THERE ! — Tightened First-Screen Pacing + Read More
              =============================================================== */}
           <section id="about" className="reveal-section scroll-mt-14" aria-labelledby="about-heading">
             <div className="ak-section-heading ak-section-heading-serif">
@@ -597,9 +602,9 @@ export function App() {
             </div>
 
             <div className="px-5 sm:px-6 py-5 space-y-3 text-sm leading-[1.7] text-[var(--text-secondary)]">
-              <div className="space-y-1">
-                <p className="font-mono-code text-xs text-[var(--accent-warm)]">
-                  {about.greeting}
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <p className="font-mono-code text-xs font-medium text-[var(--accent)]">
+                  {dynamicGreeting}
                 </p>
                 <p className="font-display text-base font-medium text-[var(--text-primary)]">
                   {about.introLine}
@@ -610,14 +615,33 @@ export function App() {
                 <p key={`lead-${idx}`}>{para}</p>
               ))}
 
-              <div className="my-2 border-t border-dashed border-[var(--border-subtle)]" aria-hidden="true" />
+              {aboutExpanded && (
+                <div className="pt-2 space-y-3 border-t border-dashed border-[var(--border-subtle)]">
+                  {about.paragraphs.map((para, idx) => (
+                    <p key={`body-${idx}`}>{para}</p>
+                  ))}
+                </div>
+              )}
 
-              {about.paragraphs.map((para, idx) => (
-                <p key={`body-${idx}`}>{para}</p>
-              ))}
-              <p className="pt-1 font-hand text-[22px] leading-snug text-[var(--accent-warm)]">
-                {about.closingLine}
-              </p>
+              <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
+                <p className="font-hand text-[22px] leading-snug text-[var(--accent-warm)]">
+                  {about.closingLine}
+                </p>
+                <button
+                  type="button"
+                  aria-expanded={aboutExpanded}
+                  onClick={() => setAboutExpanded((prev) => !prev)}
+                  className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono-code text-[11px] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+                >
+                  <span>{aboutExpanded ? 'Show less' : 'Read more'}</span>
+                  <ChevronDown
+                    className={`w-3 h-3 transition-transform duration-200 ${
+                      aboutExpanded ? 'rotate-180' : 'rotate-0'
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
             </div>
           </section>
 
@@ -641,7 +665,7 @@ export function App() {
                       aria-pressed={active}
                       className={`px-2 py-1 rounded-[4px] font-mono-code text-[11px] transition-colors cursor-pointer ${
                         active
-                          ? 'bg-[var(--bg-secondary)] text-[var(--text-primary)] font-medium'
+                          ? 'bg-[var(--bg-secondary)] text-[var(--accent)] font-medium'
                           : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
@@ -653,27 +677,21 @@ export function App() {
             </div>
 
             <div className="px-5 sm:px-6 py-5 space-y-5">
-              {/* Featured Ongoing Venture Sub-Section: Building Akath Publications */}
+              {/* Featured Ongoing Venture Sub-Section: Clean Hairline Bordered Card */}
               <a
                 href={currentlyBuilding.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group block rounded-[6px] border border-dashed border-[var(--border-strong)] border-l-2 border-l-[var(--accent-warm)] bg-[var(--bg-surface)] px-4 py-3.5 hover:border-[var(--accent-warm)] transition-colors"
+                className="group block rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 hover:border-[var(--border-strong)] transition-colors"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 font-mono-code text-[11px]">
-                      <span className="inline-flex items-center gap-1.5 text-[var(--accent-mint)]">
-                        <span className="relative flex h-2 w-2" aria-hidden="true">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent-mint)] opacity-60" />
-                          <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent-mint)]" />
-                        </span>
-                        <span>{currentlyBuilding.label}</span>
-                      </span>
+                    <div className="flex flex-wrap items-center gap-1.5 font-mono-code text-[11px]">
+                      <span className="text-[var(--accent-mint)]">{currentlyBuilding.label}</span>
                       <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
-                      <span className="text-[var(--accent-warm)]">{currentlyBuilding.role}</span>
+                      <span className="text-[var(--text-muted)]">{currentlyBuilding.role}</span>
                     </div>
-                    <h3 className="font-display text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-warm)] transition-colors">
+                    <h3 className="font-display text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
                       {currentlyBuilding.title}
                     </h3>
                     <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -681,7 +699,7 @@ export function App() {
                     </p>
                   </div>
                   <ArrowUpRight
-                    className="w-4 h-4 mt-0.5 shrink-0 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent-warm)]"
+                    className="w-4 h-4 mt-0.5 shrink-0 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
                     aria-hidden="true"
                   />
                 </div>
@@ -700,14 +718,22 @@ export function App() {
                       className="group inline-flex items-center gap-2.5 py-1 text-left cursor-pointer"
                     >
                       <span
-                        className="inline-flex h-6 w-7 items-center justify-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-secondary)] text-[var(--text-primary)] -rotate-6 transition-transform duration-200 group-hover:rotate-0"
+                        className="inline-flex h-6 w-7 items-center justify-center rounded-[4px] border border-amber-500/40 bg-amber-500/12 -rotate-6 transition-transform duration-200 group-hover:rotate-0"
                         aria-hidden="true"
                       >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
                           <path
-                            d="M3 7.5C3 6.4 3.9 5.5 5 5.5H9.5L11.5 8H19C20.1 8 21 8.9 21 10V17.5C21 18.6 20.1 19.5 19 19.5H5C3.9 19.5 3 18.6 3 17.5V7.5Z"
-                            stroke="currentColor"
-                            strokeWidth="1.6"
+                            d="M3 7.5C3 6.4 3.9 5.5 5 5.5H9.4L11.4 8H19C20.1 8 21 8.9 21 10V17.5C21 18.6 20.1 19.5 19 19.5H5C3.9 19.5 3 18.6 3 17.5V7.5Z"
+                            fill="#f59e0b"
+                            stroke="#b45309"
+                            strokeWidth="1.4"
+                            strokeLinejoin="round"
+                          />
+                          <path
+                            d="M3 10.5H21V17.5C21 18.6 20.1 19.5 19 19.5H5C3.9 19.5 3 18.6 3 17.5V10.5Z"
+                            fill="#fbbf24"
+                            stroke="#b45309"
+                            strokeWidth="1.35"
                             strokeLinejoin="round"
                           />
                         </svg>
@@ -736,45 +762,119 @@ export function App() {
                     </button>
 
                     {isOpen && (
-                      <ul className="space-y-0.5 pl-1">
+                      <ul className="space-y-1 pl-1">
                         {yearProjects.map((project, idx) => (
                           <li
                             key={project.id}
                             className="reveal-stagger"
                             style={{ '--stagger-delay': `${idx * 40}ms` } as React.CSSProperties}
                           >
-                            <div className="group flex items-center justify-between gap-2 rounded-[4px] hover:bg-[var(--bg-muted)] transition-colors">
-                              <button
-                                type="button"
-                                onClick={() => setSelectedProject(project)}
-                                className="flex min-h-11 flex-1 min-w-0 items-center justify-between gap-3 px-2.5 py-2 text-left cursor-pointer"
-                              >
-                                <div className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
-                                  <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
-                                    {project.title}
-                                  </span>
-                                  <span className="font-mono-code text-xs text-[var(--text-muted)] truncate">
-                                    {project.subtitle}
-                                  </span>
-                                </div>
-                                <ArrowUpRight
-                                  className="w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
-                                  aria-hidden="true"
-                                />
-                              </button>
-
-                              {project.githubUrl && (
-                                <a
-                                  href={project.githubUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  aria-label={`Open ${project.title} on GitHub`}
-                                  className="mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] text-[var(--text-faint)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+                            {project.flagship ? (
+                              <div className="group flex items-start justify-between gap-2 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] transition-colors mb-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedProject(project)}
+                                  className="flex flex-1 min-w-0 flex-col gap-2 px-3.5 py-3 text-left cursor-pointer"
                                 >
-                                  <Github className="w-3.5 h-3.5" aria-hidden="true" />
-                                </a>
-                              )}
-                            </div>
+                                  <div className="flex items-center justify-between gap-2 w-full">
+                                    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                      <span className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
+                                        {project.title}
+                                      </span>
+                                      <span className="font-mono-code text-[11px] font-medium text-[var(--accent)]">
+                                        Flagship
+                                      </span>
+                                      <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
+                                      <span className="font-mono-code text-xs text-[var(--text-muted)]">
+                                        {project.subtitle}
+                                      </span>
+                                    </div>
+                                    <ArrowUpRight
+                                      className="w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
+                                      aria-hidden="true"
+                                    />
+                                  </div>
+                                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                                    {project.description}
+                                  </p>
+
+                                  {/* Compact Monochrome Data-Flow Pipeline Schematic */}
+                                  {project.pipelineSteps && project.pipelineSteps.length > 0 && (
+                                    <div
+                                      className="flex flex-wrap items-center gap-1.5 pt-0.5 font-mono-code text-[10px]"
+                                      aria-label="Airlytics data pipeline flow"
+                                    >
+                                      {project.pipelineSteps.map((step, sIdx) => (
+                                        <React.Fragment key={step.label}>
+                                          <span className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2 py-0.5 text-[var(--text-primary)]">
+                                            {step.label}
+                                          </span>
+                                          {sIdx < project.pipelineSteps!.length - 1 && (
+                                            <span className="text-[var(--accent)]" aria-hidden="true">→</span>
+                                          )}
+                                        </React.Fragment>
+                                      ))}
+                                    </div>
+                                  )}
+
+                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono-code text-[10px] text-[var(--text-muted)]">
+                                    {project.technologies.map((tech, tIdx) => (
+                                      <React.Fragment key={tech}>
+                                        <span>{tech}</span>
+                                        {tIdx < project.technologies.length - 1 && (
+                                          <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
+                                        )}
+                                      </React.Fragment>
+                                    ))}
+                                  </div>
+                                </button>
+
+                                {project.githubUrl && (
+                                  <a
+                                    href={project.githubUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={`Open ${project.title} on GitHub`}
+                                    className="mr-1.5 mt-2.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] text-[var(--text-faint)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+                                  >
+                                    <Github className="w-3.5 h-3.5" aria-hidden="true" />
+                                  </a>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="group flex items-center justify-between gap-2 rounded-[4px] hover:bg-[var(--bg-muted)] transition-colors">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedProject(project)}
+                                  className="flex min-h-11 flex-1 min-w-0 items-center justify-between gap-3 px-2.5 py-2 text-left cursor-pointer"
+                                >
+                                  <div className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
+                                    <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
+                                      {project.title}
+                                    </span>
+                                    <span className="font-mono-code text-xs text-[var(--text-muted)] truncate">
+                                      {project.subtitle}
+                                    </span>
+                                  </div>
+                                  <ArrowUpRight
+                                    className="w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
+                                    aria-hidden="true"
+                                  />
+                                </button>
+
+                                {project.githubUrl && (
+                                  <a
+                                    href={project.githubUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={`Open ${project.title} on GitHub`}
+                                    className="mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] text-[var(--text-faint)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+                                  >
+                                    <Github className="w-3.5 h-3.5" aria-hidden="true" />
+                                  </a>
+                                )}
+                              </div>
+                            )}
                           </li>
                         ))}
                       </ul>
@@ -908,20 +1008,13 @@ export function App() {
             </div>
 
             <div className="divide-y divide-dashed divide-[var(--border-subtle)]">
-              {filteredStack.map((group, gIdx) => {
-                const indexColors = [
-                  'text-[var(--accent)]',
-                  'text-[var(--accent-mint)]',
-                  'text-[var(--accent-warm)]',
-                  'text-[var(--accent-violet)]',
-                ];
-                return (
+              {filteredStack.map((group) => (
                 <div
                   key={group.index}
                   className="px-5 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-6"
                 >
                   <div className="sm:w-52 shrink-0 flex items-baseline gap-2.5 pt-1">
-                    <span className={`font-mono-code text-[11px] font-medium ${indexColors[gIdx % indexColors.length]}`}>
+                    <span className="font-mono-code text-[11px] font-medium text-[var(--accent)]">
                       {group.index}
                     </span>
                     <h3 className="font-mono-code text-xs text-[var(--text-muted)]">
@@ -938,10 +1031,10 @@ export function App() {
                             ? `${tech.name} — currently exploring`
                             : `${tech.name} — hands-on`
                         }
-                        className={`inline-flex items-center gap-1.5 rounded-[6px] border border-dashed px-2.5 py-1 font-mono-code text-xs transition-colors ${
+                        className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 font-mono-code text-xs transition-colors ${
                           tech.level === 'hands-on'
                             ? 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-section-bar)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            : 'border-dashed border-[var(--border-subtle)] bg-[var(--bg-section-bar)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         <StackIcon name={tech.name} />
@@ -955,8 +1048,7 @@ export function App() {
                     ))}
                   </div>
                 </div>
-                );
-              })}
+              ))}
             </div>
           </section>
 
@@ -978,39 +1070,68 @@ export function App() {
                 const isExpanded = expandedInterestId === item.id;
                 return (
                   <div key={item.id}>
-                    <button
-                      type="button"
-                      aria-expanded={isExpanded}
-                      onClick={() =>
-                        setExpandedInterestId((prev) => (prev === item.id ? null : item.id))
-                      }
-                      className="group flex min-h-10 w-full items-center justify-between gap-3 py-2 text-left cursor-pointer"
-                    >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <CuriosityMiniIcon id={item.id} />
-                        <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
-                          {item.title}
-                        </span>
-                        <span className="font-mono-code text-xs text-[var(--text-muted)] truncate">
-                          {item.description}
-                        </span>
-                      </div>
-                      <ChevronDown
-                        className={`w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-transform duration-200 ${
-                          isExpanded ? 'rotate-180 text-[var(--accent)]' : 'rotate-0'
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </button>
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() =>
+                          setExpandedInterestId((prev) => (prev === item.id ? null : item.id))
+                        }
+                        className="group flex min-h-10 flex-1 min-w-0 items-center justify-between gap-3 py-2 text-left cursor-pointer"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] bg-[var(--bg-secondary)] text-[14px] leading-none transition-transform duration-200 group-hover:scale-110"
+                            aria-hidden="true"
+                          >
+                            {item.emoji}
+                          </span>
+                          <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
+                            {item.title}
+                          </span>
+                          <span className="font-mono-code text-xs text-[var(--text-muted)] truncate">
+                            {item.description}
+                          </span>
+                        </div>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-transform duration-200 ${
+                            isExpanded ? 'rotate-180 text-[var(--accent)]' : 'rotate-0'
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+
+                      {item.actionExternal && item.actionLabel && item.actionHref && (
+                        <a
+                          href={item.actionHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-mono-code text-[11px] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors whitespace-nowrap"
+                        >
+                          <span>{item.actionLabel}</span>
+                          <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
 
                     {isExpanded && (
-                      <div className="pb-3 pl-6.5 pr-2 space-y-1.5">
+                      <div className="pb-3.5 pl-8.5 pr-2 space-y-2">
                         <p className="font-mono-code text-xs leading-relaxed text-[var(--text-secondary)]">
                           {item.detail}
                         </p>
+                        {item.highlights && item.highlights.length > 0 && (
+                          <p className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                            {item.highlightsLabel && (
+                              <span className="text-[var(--accent)]">{item.highlightsLabel}: </span>
+                            )}
+                            {item.highlights.join(' · ')}
+                          </p>
+                        )}
                         {item.actionLabel && item.actionHref && (
                           <a
                             href={item.actionHref}
+                            target={item.actionExternal ? '_blank' : undefined}
+                            rel={item.actionExternal ? 'noopener noreferrer' : undefined}
                             className="inline-flex items-center gap-1 font-mono-code text-[11px] text-[var(--accent)] hover:underline"
                           >
                             <span>{item.actionLabel}</span>
@@ -1026,7 +1147,7 @@ export function App() {
           </section>
 
           {/* ===============================================================
-              7. READING ROOM — Minimal Physical Bookshelf (Hover Shows Cover)
+              7. READING ROOM — Minimal Physical Bookshelf (Hover/Tap Shows Cover)
              =============================================================== */}
           <section
             id="reading-room"
@@ -1038,21 +1159,17 @@ export function App() {
                 {readingRoom.heading}
               </h2>
               <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
-                Hover a spine · {readingRoom.totalCount} books
+                Hover or tap · {readingRoom.books.length} books
               </span>
             </div>
 
             <div className="px-4 sm:px-5 py-5">
-              <ReadingRoomShelf
-                books={readingRoom.books}
-                totalCount={readingRoom.totalCount}
-                goodreadsUrl={readingRoom.goodreadsUrl}
-              />
+              <ReadingRoomShelf books={readingRoom.books} />
             </div>
           </section>
 
           {/* ===============================================================
-              8. BOOKMARKS — Links Only (Writing Removed)
+              8. BOOKMARKS — Curated Essays, Data Links & Projects
              =============================================================== */}
           <section
             id="bookmarks"
@@ -1087,7 +1204,13 @@ export function App() {
                         </span>
                       </div>
                       <span className="inline-flex items-center gap-1.5 shrink-0">
-                        <span className="hidden sm:inline font-mono-code text-[11px] text-[var(--text-faint)]">
+                        <span className="hidden sm:inline font-mono-code text-[11px] text-[var(--accent)]">
+                          {bm.category}
+                        </span>
+                        <span className="hidden md:inline text-[var(--text-faint)]" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="hidden md:inline font-mono-code text-[11px] text-[var(--text-faint)]">
                           {bm.source}
                         </span>
                         <ArrowUpRight
@@ -1169,6 +1292,8 @@ export function App() {
 
       <ProjectModal
         project={selectedProject}
+        projects={projects}
+        onSelectProject={setSelectedProject}
         onClose={() => setSelectedProject(null)}
       />
     </div>

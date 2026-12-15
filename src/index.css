@@ -22,9 +22,9 @@
     --motion-slow: 280ms;
     --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* Crisp Light Theme with Balanced Accents */
+    /* Crisp Light Theme — Single Cobalt Primary Accent + Emerald Live Status */
     --bg-canvas: #ffffff;
-    --bg-header: rgba(255, 255, 255, 0.88);
+    --bg-header: rgba(255, 255, 255, 0.90);
     --bg-surface: #ffffff;
     --bg-secondary: #f4f4f5;
     --bg-muted: #f5f5f5;
@@ -37,40 +37,36 @@
     --accent: #1447e6;
     --accent-hover: #1d4ed8;
     --accent-ink: #fafafa;
-    --accent-soft: rgba(244, 244, 245, 0.65);
+    --accent-soft: rgba(20, 71, 230, 0.05);
     --accent-warm: #b45309;
     --accent-mint: #059669;
-    --accent-violet: #6d28d9;
-    --accent-rose: #be123c;
     --border-subtle: #e5e5e5;
     --border-strong: #c8c8cc;
     --focus-ring: #1447e6;
   }
 
   .dark {
-    /* Rich Neutral Obsidian Dark Theme + Tasteful Multi-Hue Accents (Zero Blue Wash) */
-    --bg-canvas: #0b0b0d;
-    --bg-header: rgba(11, 11, 13, 0.88);
-    --bg-surface: #121215;
-    --bg-secondary: #18181c;
-    --bg-muted: #1f1f25;
-    --bg-section-bar: rgba(255, 255, 255, 0.028);
-    --bg-footer: #0b0b0d;
-    --text-primary: #f4f4f5;
-    --text-secondary: #c4c4cc;
-    --text-muted: #8e8e98;
-    --text-faint: #63636e;
-    --accent: #e4e4e7;
-    --accent-hover: #ffffff;
-    --accent-ink: #0b0b0d;
-    --accent-soft: rgba(255, 255, 255, 0.032);
-    --accent-warm: #f59e0b;
+    /* Rich Obsidian-Graphite Dark Theme — Warm Amber-Gold Accent + Emerald Live Status */
+    --bg-canvas: #0d0e11;
+    --bg-header: rgba(13, 14, 17, 0.92);
+    --bg-surface: #14161b;
+    --bg-secondary: #1c1e26;
+    --bg-muted: #232630;
+    --bg-section-bar: rgba(255, 255, 255, 0.032);
+    --bg-footer: #0d0e11;
+    --text-primary: #f3f4f6;
+    --text-secondary: #c5c9d4;
+    --text-muted: #9398a6;
+    --text-faint: #676c7a;
+    --accent: #f0a542;
+    --accent-hover: #fbbf24;
+    --accent-ink: #0d0e11;
+    --accent-soft: rgba(240, 165, 66, 0.09);
+    --accent-warm: #fbbf24;
     --accent-mint: #34d399;
-    --accent-violet: #c084fc;
-    --accent-rose: #fb7185;
-    --border-subtle: rgba(255, 255, 255, 0.10);
-    --border-strong: rgba(255, 255, 255, 0.22);
-    --focus-ring: #f59e0b;
+    --border-subtle: rgba(255, 255, 255, 0.095);
+    --border-strong: rgba(255, 255, 255, 0.21);
+    --focus-ring: #f0a542;
   }
 
   html {
@@ -156,7 +152,7 @@
 }
 
 .dark .ak-util-btn {
-  background: linear-gradient(180deg, #1a1a1f 0%, #121215 100%);
+  background: linear-gradient(180deg, #1c1e26 0%, #14161b 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -168,7 +164,7 @@
   transform: translateY(1px);
 }
 
-/* Outer frame dotted gutters + subtle warm/accent pointer spotlight */
+/* Outer frame dotted gutters + unified accent pointer spotlight */
 .frame-gutter-dots {
   background-image: radial-gradient(rgba(115, 115, 115, 0.25) 1px, transparent 1px);
   background-size: 14px 14px;
@@ -179,7 +175,7 @@
 }
 
 .frame-gutter-dots-lit {
-  background-image: radial-gradient(var(--accent-warm) 1px, transparent 1px);
+  background-image: radial-gradient(var(--accent) 1px, transparent 1px);
   background-size: 14px 14px;
   opacity: var(--gutter-lit, 0);
   mask-image: radial-gradient(circle 7.5rem at var(--gutter-x, -50%) var(--gutter-y, -50%), black, transparent 70%);
@@ -218,7 +214,7 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-warm);
+  background: var(--accent);
 }
 
 /* Theme Cross-Fade */
@@ -239,7 +235,7 @@ html.theme-transitioning *::after {
 }
 
 /* =========================================================================
-   ANIMATIONS (HERO, SCROLL REVEALS, FOOTER EARTH DOME & ORBITING SATELLITE)
+   ANIMATIONS (HERO, SCROLL REVEALS, FOOTER EARTH DOME & SATELLITE BEACON)
    ========================================================================= */
 
 @keyframes ak-text-enter {
@@ -290,10 +286,10 @@ html.theme-transitioning *::after {
 @keyframes earth-dome-drift {
   0%,
   100% {
-    transform: translate3d(0, 2px, 0) scale(1) rotate(-0.5deg);
+    transform: translate3d(0, 2px, 0) scale(1) rotate(-0.45deg);
   }
   50% {
-    transform: translate3d(0, -5px, 0) scale(1.022) rotate(0.5deg);
+    transform: translate3d(0, -5px, 0) scale(1.02) rotate(0.45deg);
   }
 }
 
@@ -306,33 +302,6 @@ html.theme-transitioning *::after {
   50% {
     opacity: 0.85;
     transform: translate3d(0, -3px, 0) scale(1.04);
-  }
-}
-
-/* Smooth curved orbital trajectory hovering above the Earth dome */
-@keyframes satellite-orbit {
-  0% {
-    transform: translate3d(-210px, 42px, 0) rotate(-18deg) scale(0.84);
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  30% {
-    transform: translate3d(-95px, 6px, 0) rotate(-8deg) scale(0.95);
-  }
-  50% {
-    transform: translate3d(0px, -6px, 0) rotate(0deg) scale(1.02);
-  }
-  70% {
-    transform: translate3d(95px, 6px, 0) rotate(8deg) scale(0.95);
-  }
-  88% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(210px, 42px, 0) rotate(18deg) scale(0.84);
-    opacity: 0;
   }
 }
 
@@ -459,11 +428,6 @@ footer[data-visible='true'] .ak-horizon-stage {
   animation: earth-glow-pulse 6s ease-in-out infinite;
 }
 
-.satellite-orbit-anim {
-  will-change: transform, opacity;
-  animation: satellite-orbit 15s linear infinite;
-}
-
 .satellite-beacon-anim {
   animation: satellite-beacon 1.6s ease-in-out infinite;
 }
@@ -476,7 +440,6 @@ footer[data-visible='true'] .ak-horizon-stage {
 .is-offscreen .nocturne-anim-a,
 .is-offscreen .earth-dome-anim,
 .is-offscreen .earth-glow-anim,
-.is-offscreen .satellite-orbit-anim,
 .is-offscreen .satellite-beacon-anim,
 .is-offscreen .star-twinkle-anim {
   animation-play-state: paused !important;
@@ -506,7 +469,6 @@ footer[data-visible='true'] .ak-horizon-stage {
   .nocturne-anim-a,
   .earth-dome-anim,
   .earth-glow-anim,
-  .satellite-orbit-anim,
   .satellite-beacon-anim,
   .star-twinkle-anim {
     animation-duration: 0.01ms !important;

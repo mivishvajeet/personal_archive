@@ -159,7 +159,7 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
         style={{
           background:
             theme === 'dark'
-              ? 'linear-gradient(180deg, transparent 0%, #0b0b0d 100%)'
+              ? 'linear-gradient(180deg, transparent 0%, #0d0e11 100%)'
               : 'linear-gradient(180deg, transparent 0%, #ffffff 100%)',
         }}
         aria-hidden="true"
