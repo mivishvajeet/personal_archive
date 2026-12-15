@@ -22,13 +22,13 @@
     --motion-slow: 280ms;
     --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* Exact Light Theme (Measured from akoder.xyz :root) */
+    /* Crisp Light Theme with Balanced Accents */
     --bg-canvas: #ffffff;
     --bg-header: rgba(255, 255, 255, 0.88);
     --bg-surface: #ffffff;
     --bg-secondary: #f4f4f5;
     --bg-muted: #f5f5f5;
-    --bg-section-bar: rgba(245, 245, 245, 0.28);
+    --bg-section-bar: rgba(244, 244, 245, 0.45);
     --bg-footer: #ffffff;
     --text-primary: #0a0a0a;
     --text-secondary: #52525b;
@@ -37,32 +37,40 @@
     --accent: #1447e6;
     --accent-hover: #1d4ed8;
     --accent-ink: #fafafa;
-    --accent-soft: rgba(20, 71, 230, 0.055);
+    --accent-soft: rgba(244, 244, 245, 0.65);
+    --accent-warm: #b45309;
+    --accent-mint: #059669;
+    --accent-violet: #6d28d9;
+    --accent-rose: #be123c;
     --border-subtle: #e5e5e5;
-    --border-strong: #c1c1c1;
+    --border-strong: #c8c8cc;
     --focus-ring: #1447e6;
   }
 
   .dark {
-    /* Exact Dark Theme (Measured from akoder.xyz .dark) */
-    --bg-canvas: #0a0a0a;
-    --bg-header: rgba(10, 10, 10, 0.86);
-    --bg-surface: #0f0f11;
-    --bg-secondary: #18181b;
-    --bg-muted: #1b1b1e;
-    --bg-section-bar: rgba(27, 27, 30, 0.32);
-    --bg-footer: #0a0a0a;
-    --text-primary: #fafafa;
-    --text-secondary: #b4b4bc;
-    --text-muted: #9a9aa3;
-    --text-faint: #71717a;
-    --accent: #54a2ff;
-    --accent-hover: #7db8ff;
-    --accent-ink: #061329;
-    --accent-soft: rgba(84, 162, 255, 0.08);
+    /* Rich Neutral Obsidian Dark Theme + Tasteful Multi-Hue Accents (Zero Blue Wash) */
+    --bg-canvas: #0b0b0d;
+    --bg-header: rgba(11, 11, 13, 0.88);
+    --bg-surface: #121215;
+    --bg-secondary: #18181c;
+    --bg-muted: #1f1f25;
+    --bg-section-bar: rgba(255, 255, 255, 0.028);
+    --bg-footer: #0b0b0d;
+    --text-primary: #f4f4f5;
+    --text-secondary: #c4c4cc;
+    --text-muted: #8e8e98;
+    --text-faint: #63636e;
+    --accent: #e4e4e7;
+    --accent-hover: #ffffff;
+    --accent-ink: #0b0b0d;
+    --accent-soft: rgba(255, 255, 255, 0.032);
+    --accent-warm: #f59e0b;
+    --accent-mint: #34d399;
+    --accent-violet: #c084fc;
+    --accent-rose: #fb7185;
     --border-subtle: rgba(255, 255, 255, 0.10);
     --border-strong: rgba(255, 255, 255, 0.22);
-    --focus-ring: #54a2ff;
+    --focus-ring: #f59e0b;
   }
 
   html {
@@ -136,7 +144,7 @@
   letter-spacing: -0.01em;
 }
 
-/* Tactile beveled header utility buttons (vnlr9a_utility) */
+/* Tactile beveled header utility buttons */
 .ak-util-btn {
   background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-secondary) 100%);
   border: 1px solid var(--border-subtle);
@@ -148,7 +156,7 @@
 }
 
 .dark .ak-util-btn {
-  background: linear-gradient(180deg, #1b1b1f 0%, #131316 100%);
+  background: linear-gradient(180deg, #1a1a1f 0%, #121215 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -160,51 +168,18 @@
   transform: translateY(1px);
 }
 
-/* Blueprint diagonal crosshatch inside Socials & Curiosities grids */
-.blueprint-bg {
-  background-image:
-    repeating-linear-gradient(
-      45deg,
-      transparent,
-      transparent 10px,
-      rgba(0, 0, 0, 0.025) 10px 11px
-    ),
-    repeating-linear-gradient(
-      -45deg,
-      transparent,
-      transparent 10px,
-      rgba(0, 0, 0, 0.025) 10px 11px
-    );
-}
-
-.dark .blueprint-bg {
-  background-image:
-    repeating-linear-gradient(
-      45deg,
-      transparent,
-      transparent 10px,
-      rgba(255, 255, 255, 0.022) 10px 11px
-    ),
-    repeating-linear-gradient(
-      -45deg,
-      transparent,
-      transparent 10px,
-      rgba(255, 255, 255, 0.022) 10px 11px
-    );
-}
-
-/* Outer frame dotted gutters + cobalt hover spotlight (exact akoder.xyz) */
+/* Outer frame dotted gutters + subtle warm/accent pointer spotlight */
 .frame-gutter-dots {
-  background-image: radial-gradient(rgba(115, 115, 115, 0.26) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(115, 115, 115, 0.25) 1px, transparent 1px);
   background-size: 14px 14px;
 }
 
 .dark .frame-gutter-dots {
-  background-image: radial-gradient(rgba(161, 161, 170, 0.22) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(161, 161, 170, 0.2) 1px, transparent 1px);
 }
 
 .frame-gutter-dots-lit {
-  background-image: radial-gradient(var(--accent) 1px, transparent 1px);
+  background-image: radial-gradient(var(--accent-warm) 1px, transparent 1px);
   background-size: 14px 14px;
   opacity: var(--gutter-lit, 0);
   mask-image: radial-gradient(circle 7.5rem at var(--gutter-x, -50%) var(--gutter-y, -50%), black, transparent 70%);
@@ -243,7 +218,7 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
+  background: var(--accent-warm);
 }
 
 /* Theme Cross-Fade */
@@ -264,7 +239,7 @@ html.theme-transitioning *::after {
 }
 
 /* =========================================================================
-   AKODER.XYZ ANIMATIONS (EXACT KEYFRAMES & TIMINGS)
+   ANIMATIONS (HERO, SCROLL REVEALS, FOOTER EARTH DOME & ORBITING SATELLITE)
    ========================================================================= */
 
 @keyframes ak-text-enter {
@@ -312,37 +287,74 @@ html.theme-transitioning *::after {
   }
 }
 
-@keyframes nocturne-footer-tide {
+@keyframes earth-dome-drift {
   0%,
   100% {
-    transform: translate3d(-1.5%, 0.4%, 0) scale(1.03);
+    transform: translate3d(0, 2px, 0) scale(1) rotate(-0.5deg);
   }
   50% {
-    transform: translate3d(1.5%, -1.4%, 0) scale(1.07);
+    transform: translate3d(0, -5px, 0) scale(1.022) rotate(0.5deg);
   }
 }
 
-@keyframes nocturne-footer-sky-breath {
-  0%,
-  100% {
-    opacity: 0.22;
-    transform: translate3d(1%, 0, 0) scale(1.02);
-  }
-  50% {
-    opacity: 0.48;
-    transform: translate3d(-1%, -0.8%, 0) scale(1.05);
-  }
-}
-
-@keyframes nocturne-horizon-shimmer {
+@keyframes earth-glow-pulse {
   0%,
   100% {
     opacity: 0.45;
-    transform: translate3d(-5%, 0, 0) scaleX(0.96);
+    transform: translate3d(0, 0, 0) scale(0.96);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate3d(0, -3px, 0) scale(1.04);
+  }
+}
+
+/* Smooth curved orbital trajectory hovering above the Earth dome */
+@keyframes satellite-orbit {
+  0% {
+    transform: translate3d(-210px, 42px, 0) rotate(-18deg) scale(0.84);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  30% {
+    transform: translate3d(-95px, 6px, 0) rotate(-8deg) scale(0.95);
+  }
+  50% {
+    transform: translate3d(0px, -6px, 0) rotate(0deg) scale(1.02);
+  }
+  70% {
+    transform: translate3d(95px, 6px, 0) rotate(8deg) scale(0.95);
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(210px, 42px, 0) rotate(18deg) scale(0.84);
+    opacity: 0;
+  }
+}
+
+@keyframes satellite-beacon {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85);
   }
   50% {
     opacity: 0.9;
-    transform: translate3d(5%, 0, 0) scaleX(1.05);
+    transform: scale(1.2);
   }
 }
 
@@ -393,7 +405,7 @@ html.theme-transitioning *::after {
   transform: translate3d(0, 0, 0);
 }
 
-/* Akoder Footer Word-by-Word Blur Reveal (B4mDbq_word / B4mDbq_item / B4mDbq_earthStage) */
+/* Footer Word-by-Word Blur Reveal & Rising Earth Horizon */
 .ak-quote-word {
   opacity: 0;
   filter: blur(4px);
@@ -414,10 +426,10 @@ html.theme-transitioning *::after {
 
 .ak-horizon-stage {
   opacity: 0;
-  transform: translate3d(0, 28px, 0);
+  transform: translate3d(0, 34px, 0);
   transition:
-    opacity 1000ms var(--motion-ease),
-    transform 1000ms var(--motion-ease);
+    opacity 950ms var(--motion-ease),
+    transform 950ms var(--motion-ease);
 }
 
 footer[data-visible='true'] .ak-quote-word {
@@ -437,31 +449,37 @@ footer[data-visible='true'] .ak-horizon-stage {
   animation: nocturne-glide-a 16s ease-in-out infinite;
 }
 
-.nocturne-footer-motion {
+.earth-dome-anim {
   will-change: transform;
-  animation: nocturne-footer-tide 14s ease-in-out infinite;
+  animation: earth-dome-drift 7.5s ease-in-out infinite;
 }
 
-.nocturne-footer-sky {
+.earth-glow-anim {
   will-change: transform, opacity;
-  animation: nocturne-footer-sky-breath 12s ease-in-out infinite;
+  animation: earth-glow-pulse 6s ease-in-out infinite;
 }
 
-.nocturne-beam-breath {
+.satellite-orbit-anim {
   will-change: transform, opacity;
-  animation: nocturne-horizon-shimmer 8.5s ease-in-out infinite;
+  animation: satellite-orbit 15s linear infinite;
 }
 
-.is-offscreen .nocturne-footer-motion,
-.is-offscreen .nocturne-footer-sky,
-.is-offscreen .nocturne-beam-breath,
-.is-offscreen .nocturne-anim-a {
+.satellite-beacon-anim {
+  animation: satellite-beacon 1.6s ease-in-out infinite;
+}
+
+.star-twinkle-anim {
+  will-change: transform, opacity;
+  animation: star-twinkle var(--star-dur, 4s) ease-in-out var(--star-delay, 0s) infinite;
+}
+
+.is-offscreen .nocturne-anim-a,
+.is-offscreen .earth-dome-anim,
+.is-offscreen .earth-glow-anim,
+.is-offscreen .satellite-orbit-anim,
+.is-offscreen .satellite-beacon-anim,
+.is-offscreen .star-twinkle-anim {
   animation-play-state: paused !important;
-}
-
-.nocturne-stipple-fallback {
-  background-image: radial-gradient(var(--text-muted) 0.75px, transparent 0.75px);
-  background-size: 7px 7px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -486,9 +504,11 @@ footer[data-visible='true'] .ak-horizon-stage {
   .ak-footer-item,
   .ak-horizon-stage,
   .nocturne-anim-a,
-  .nocturne-footer-motion,
-  .nocturne-footer-sky,
-  .nocturne-beam-breath {
+  .earth-dome-anim,
+  .earth-glow-anim,
+  .satellite-orbit-anim,
+  .satellite-beacon-anim,
+  .star-twinkle-anim {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

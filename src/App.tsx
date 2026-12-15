@@ -53,12 +53,13 @@ function getInitialTheme(): 'light' | 'dark' {
   return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
 }
 
-function getIndiaTimeLabel(): string {
+function getDelhiTimeLabel(): string {
   try {
     return new Intl.DateTimeFormat('en-IN', {
       timeZone: 'Asia/Kolkata',
       hour: '2-digit',
       minute: '2-digit',
+      second: '2-digit',
       hour12: true,
     }).format(new Date());
   } catch {
@@ -67,7 +68,14 @@ function getIndiaTimeLabel(): string {
 }
 
 const CuriosityMiniIcon: React.FC<{ id: InterestItem['id'] }> = ({ id }) => {
-  const cls = 'w-4 h-4 shrink-0 text-[var(--text-muted)] group-hover:text-[var(--accent)] transition-colors';
+  const colorMap: Record<InterestItem['id'], string> = {
+    cinema: 'text-[var(--accent-rose)]',
+    music: 'text-[var(--accent-violet)]',
+    books: 'text-[var(--accent-warm)]',
+    philosophy: 'text-[var(--accent)]',
+    football: 'text-[var(--accent-mint)]',
+  };
+  const cls = `w-4 h-4 shrink-0 ${colorMap[id]} transition-transform duration-200 group-hover:scale-110`;
 
   switch (id) {
     case 'cinema':
@@ -131,14 +139,23 @@ const CuriosityMiniIcon: React.FC<{ id: InterestItem['id'] }> = ({ id }) => {
 };
 
 export function App() {
-  const { personal, socials, projects, stack, about, interests, readingRoom, bookmarks } =
-    PORTFOLIO_CONFIG;
+  const {
+    personal,
+    socials,
+    projects,
+    stack,
+    currentlyBuilding,
+    about,
+    interests,
+    readingRoom,
+    bookmarks,
+  } = PORTFOLIO_CONFIG;
 
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
-  const [showIndiaTime, setShowIndiaTime] = useState(false);
-  const [indiaTime, setIndiaTime] = useState(getIndiaTimeLabel);
+  const [showDelhiTime, setShowDelhiTime] = useState(false);
+  const [delhiTime, setDelhiTime] = useState(getDelhiTimeLabel);
 
   // Work filters & collapsible year folders
   const [workFilter, setWorkFilter] = useState<WorkFilter>('all');
@@ -194,13 +211,13 @@ export function App() {
     setTheme(nextTheme);
   }, [theme]);
 
-  // Live IST clock refresh when toggled open
+  // Live ticking Delhi (IST) clock when hovered/focused/open
   useEffect(() => {
-    if (!showIndiaTime) return;
-    setIndiaTime(getIndiaTimeLabel());
-    const id = window.setInterval(() => setIndiaTime(getIndiaTimeLabel()), 30000);
+    if (!showDelhiTime) return;
+    setDelhiTime(getDelhiTimeLabel());
+    const id = window.setInterval(() => setDelhiTime(getDelhiTimeLabel()), 1000);
     return () => window.clearInterval(id);
-  }, [showIndiaTime]);
+  }, [showDelhiTime]);
 
   // Global Cmd/Ctrl + K shortcut for Command Palette
   useEffect(() => {
@@ -481,7 +498,7 @@ export function App() {
                 </h1>
 
                 <span
-                  className="hero-wave-pop inline-flex items-center justify-center text-[var(--accent)]"
+                  className="hero-wave-pop inline-flex items-center justify-center text-[var(--accent-warm)]"
                   aria-hidden="true"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -498,33 +515,55 @@ export function App() {
                   ·
                 </span>
 
-                <button
-                  type="button"
-                  onClick={() => setShowIndiaTime((prev) => !prev)}
-                  title="Toggle local India time"
-                  className="group inline-flex items-center gap-1.5 rounded-[4px] px-1.5 py-0.5 font-mono-code text-xs text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                {/* Interactive India badge — hovering shows live Delhi time */}
+                <span
+                  className="relative inline-flex items-center"
+                  onMouseEnter={() => setShowDelhiTime(true)}
+                  onMouseLeave={() => setShowDelhiTime(false)}
                 >
-                  <svg
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    className="transition-transform duration-500 group-hover:rotate-180"
-                    aria-hidden="true"
+                  <button
+                    type="button"
+                    onFocus={() => setShowDelhiTime(true)}
+                    onBlur={() => setShowDelhiTime(false)}
+                    onClick={() => setShowDelhiTime((prev) => !prev)}
+                    aria-label={`Location: ${personal.location}. Current Delhi time: ${delhiTime} IST`}
+                    className="group inline-flex items-center gap-1.5 rounded-[4px] px-1.5 py-0.5 font-mono-code text-xs text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                   >
-                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.7" />
-                    <ellipse cx="12" cy="12" rx="4.2" ry="9" stroke="currentColor" strokeWidth="1.5" />
-                    <path d="M3.5 12H20.5" stroke="currentColor" strokeWidth="1.5" />
-                  </svg>
-                  <span>{showIndiaTime ? `${personal.location} · ${indiaTime} IST` : personal.location}</span>
-                </button>
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      className="text-[var(--accent-mint)] transition-transform duration-500 group-hover:rotate-180"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.7" />
+                      <ellipse cx="12" cy="12" rx="4.2" ry="9" stroke="currentColor" strokeWidth="1.5" />
+                      <path d="M3.5 12H20.5" stroke="currentColor" strokeWidth="1.5" />
+                    </svg>
+                    <span>{personal.location}</span>
+                  </button>
+
+                  {/* Smooth hover tooltip displaying live Delhi time */}
+                  <span
+                    role="tooltip"
+                    className={`pointer-events-none absolute left-0 sm:left-1/2 sm:-translate-x-1/2 bottom-full mb-1.5 z-20 inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono-code text-[11px] text-[var(--text-primary)] shadow-sm transition-all duration-200 ${
+                      showDelhiTime
+                        ? 'opacity-100 translate-y-0'
+                        : 'opacity-0 translate-y-1'
+                    }`}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-mint)]" aria-hidden="true" />
+                    <span>Delhi · {delhiTime} IST</span>
+                  </span>
+                </span>
               </div>
 
               {/* Row 2: Compact Expressive Headline with Inline Mini Data Glyph */}
               <p className="hero-reveal-2 font-display text-lg sm:text-[21px] font-semibold leading-[1.3] tracking-[-0.025em] text-[var(--text-primary)]">
                 I build things, explore ideas{' '}
                 <span
-                  className="hero-sticker-pop inline-flex align-middle -mt-0.5 mx-0.5 h-[1.2em] w-[1.35em] items-center justify-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                  className="hero-sticker-pop inline-flex align-middle -mt-0.5 mx-0.5 h-[1.2em] w-[1.35em] items-center justify-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-secondary)] text-[var(--accent-warm)]"
                   aria-hidden="true"
                 >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
@@ -539,7 +578,7 @@ export function App() {
               {/* Row 3: Concise 2-line Personal Intro */}
               <p className="hero-reveal-3 max-w-[60ch] text-sm leading-relaxed text-[var(--text-muted)]">
                 Working across{' '}
-                <span className="text-[var(--text-primary)] underline decoration-dashed decoration-[var(--border-strong)] underline-offset-4">
+                <span className="text-[var(--text-primary)] underline decoration-dashed decoration-[var(--accent-warm)] underline-offset-4">
                   data engineering
                 </span>
                 , analytics, and software development—building practical pipelines, small web products, and keeping a quiet log of things worth remembering.
@@ -558,10 +597,25 @@ export function App() {
             </div>
 
             <div className="px-5 sm:px-6 py-5 space-y-3 text-sm leading-[1.7] text-[var(--text-secondary)]">
-              {about.paragraphs.map((para, idx) => (
-                <p key={idx}>{para}</p>
+              <div className="space-y-1">
+                <p className="font-mono-code text-xs text-[var(--accent-warm)]">
+                  {about.greeting}
+                </p>
+                <p className="font-display text-base font-medium text-[var(--text-primary)]">
+                  {about.introLine}
+                </p>
+              </div>
+
+              {about.leadParagraphs.map((para, idx) => (
+                <p key={`lead-${idx}`}>{para}</p>
               ))}
-              <p className="pt-1 font-hand text-[22px] leading-snug text-[var(--text-primary)]">
+
+              <div className="my-2 border-t border-dashed border-[var(--border-subtle)]" aria-hidden="true" />
+
+              {about.paragraphs.map((para, idx) => (
+                <p key={`body-${idx}`}>{para}</p>
+              ))}
+              <p className="pt-1 font-hand text-[22px] leading-snug text-[var(--accent-warm)]">
                 {about.closingLine}
               </p>
             </div>
@@ -587,7 +641,7 @@ export function App() {
                       aria-pressed={active}
                       className={`px-2 py-1 rounded-[4px] font-mono-code text-[11px] transition-colors cursor-pointer ${
                         active
-                          ? 'bg-[var(--bg-secondary)] text-[var(--accent)] font-medium'
+                          ? 'bg-[var(--bg-secondary)] text-[var(--text-primary)] font-medium'
                           : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
@@ -598,7 +652,41 @@ export function App() {
               </div>
             </div>
 
-            <div className="px-5 sm:px-6 py-5 space-y-4">
+            <div className="px-5 sm:px-6 py-5 space-y-5">
+              {/* Featured Ongoing Venture Sub-Section: Building Akath Publications */}
+              <a
+                href={currentlyBuilding.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group block rounded-[6px] border border-dashed border-[var(--border-strong)] border-l-2 border-l-[var(--accent-warm)] bg-[var(--bg-surface)] px-4 py-3.5 hover:border-[var(--accent-warm)] transition-colors"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 font-mono-code text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 text-[var(--accent-mint)]">
+                        <span className="relative flex h-2 w-2" aria-hidden="true">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent-mint)] opacity-60" />
+                          <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent-mint)]" />
+                        </span>
+                        <span>{currentlyBuilding.label}</span>
+                      </span>
+                      <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
+                      <span className="text-[var(--accent-warm)]">{currentlyBuilding.role}</span>
+                    </div>
+                    <h3 className="font-display text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-warm)] transition-colors">
+                      {currentlyBuilding.title}
+                    </h3>
+                    <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                      {currentlyBuilding.description}
+                    </p>
+                  </div>
+                  <ArrowUpRight
+                    className="w-4 h-4 mt-0.5 shrink-0 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent-warm)]"
+                    aria-hidden="true"
+                  />
+                </div>
+              </a>
+
               {primaryYears.map(([year, yearProjects]) => {
                 const isOpen = openYears[year] ?? true;
                 return (
@@ -820,13 +908,20 @@ export function App() {
             </div>
 
             <div className="divide-y divide-dashed divide-[var(--border-subtle)]">
-              {filteredStack.map((group) => (
+              {filteredStack.map((group, gIdx) => {
+                const indexColors = [
+                  'text-[var(--accent)]',
+                  'text-[var(--accent-mint)]',
+                  'text-[var(--accent-warm)]',
+                  'text-[var(--accent-violet)]',
+                ];
+                return (
                 <div
                   key={group.index}
                   className="px-5 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-6"
                 >
                   <div className="sm:w-52 shrink-0 flex items-baseline gap-2.5 pt-1">
-                    <span className="font-mono-code text-[11px] text-[var(--accent)]">
+                    <span className={`font-mono-code text-[11px] font-medium ${indexColors[gIdx % indexColors.length]}`}>
                       {group.index}
                     </span>
                     <h3 className="font-mono-code text-xs text-[var(--text-muted)]">
@@ -860,7 +955,8 @@ export function App() {
                     ))}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 

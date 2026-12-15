@@ -21,8 +21,8 @@ interface GitHubContributionsProps {
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const LEVEL_COLORS = {
-  light: ['#f4f4f5', '#dbeafe', '#93c5fd', '#3b82f6', '#1447e6'],
-  dark: ['#18181b', '#172554', '#1d4ed8', '#3b82f6', '#54a2ff'],
+  light: ['#f4f4f5', '#bbf7d0', '#4ade80', '#16a34a', '#15803d'],
+  dark: ['#18181c', '#064e3b', '#047857', '#10b981', '#34d399'],
 };
 
 function formatDateLabel(isoDate: string): string {

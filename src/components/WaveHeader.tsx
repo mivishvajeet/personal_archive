@@ -4,7 +4,7 @@ interface WaveHeaderProps {
   theme: 'dark' | 'light';
 }
 
-// 4x4 Bayer threshold matrix for crisp monochrome stippled/dithered fluid waves
+// 4x4 Bayer threshold matrix for crisp pixelated fluid waves
 const BAYER_4X4 = [
   [0, 8, 2, 10],
   [12, 4, 14, 6],
@@ -30,7 +30,6 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
     let rafId = 0;
     let t = 0;
 
-    // Low-resolution pixelated grid (image-rendering: pixelated) just like akoder.xyz
     const W = 192;
     const H = 44;
     canvas.width = W;
@@ -40,31 +39,33 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
       const imgData = ctx.createImageData(W, H);
       const data = imgData.data;
 
-      // Monochrome ink dot color matching light/dark foreground
-      const r = theme === 'dark' ? 245 : 18;
-      const g = theme === 'dark' ? 245 : 18;
-      const b = theme === 'dark' ? 248 : 22;
-
       for (let y = 0; y < H; y++) {
         const ny = y / H;
         for (let x = 0; x < W; x++) {
           const nx = x / W;
-          // Multi-harmonic fluid wave surface
-          const w1 = Math.sin(nx * 6.2 + time * 0.9) * 0.16;
-          const w2 = Math.sin(nx * 11.5 - time * 0.65 + ny * 3.1) * 0.1;
+          const w1 = Math.sin(nx * 6.2 + time * 0.9) * 0.17;
+          const w2 = Math.sin(nx * 11.5 - time * 0.65 + ny * 3.1) * 0.11;
           const w3 = Math.cos((nx - ny * 0.5) * 4.8 + time * 0.45) * 0.12;
 
-          // Fade density cleanly from top edge down toward the hero title
-          const verticalFade = Math.max(0, 1 - Math.pow(ny, 1.35) * 1.08);
+          const verticalFade = Math.max(0, 1 - Math.pow(ny, 1.32) * 1.06);
           const intensity = Math.max(0, Math.min(1, (0.48 + w1 + w2 + w3) * verticalFade));
 
           const threshold = (BAYER_4X4[y & 3][x & 3] + 0.5) / 16;
           if (intensity > threshold) {
             const idx = (y * W + x) * 4;
-            data[idx] = r;
-            data[idx + 1] = g;
-            data[idx + 2] = b;
-            data[idx + 3] = theme === 'dark' ? 92 : 76;
+            const crest = intensity > 0.62;
+            if (theme === 'dark') {
+              // Warm silver-white & gentle amber gold crests (zero blue overload)
+              data[idx] = crest ? 245 : 212;
+              data[idx + 1] = crest ? 196 : 212;
+              data[idx + 2] = crest ? 120 : 218;
+              data[idx + 3] = crest ? 120 : 88;
+            } else {
+              data[idx] = 18;
+              data[idx + 1] = 18;
+              data[idx + 2] = 22;
+              data[idx + 3] = crest ? 86 : 64;
+            }
           }
         }
       }
@@ -93,7 +94,6 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
     const tick = (now: number) => {
       rafId = window.requestAnimationFrame(tick);
       if (!isVisible) return;
-      // Smooth ~24fps dithered motion to keep CPU ultra-light
       if (now - last < 42) return;
       const dt = (now - last) / 1000;
       last = now;
@@ -113,15 +113,15 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
       ref={stageRef}
       className="relative isolate w-full h-[136px] sm:h-[164px] overflow-hidden bg-[var(--bg-canvas)] select-none"
       role="img"
-      aria-label="Animated monochrome dithered wave header"
+      aria-label="Animated dithered wave header"
     >
-      {/* Existing Nocturne stippled texture softly layered into the wave stage */}
+      {/* Existing Nocturne stippled texture subtly layered underneath */}
       {!imageError && (
         <picture
           className={`pointer-events-none absolute inset-0 block ${
             theme === 'dark'
-              ? 'mix-blend-screen opacity-35'
-              : 'mix-blend-multiply opacity-25'
+              ? 'mix-blend-screen opacity-28'
+              : 'mix-blend-multiply opacity-20'
           }`}
           aria-hidden="true"
         >
@@ -138,14 +138,14 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
             onError={() => setImageError(true)}
             className={`w-full h-full object-cover object-center nocturne-anim-a ${
               theme === 'light'
-                ? 'invert contrast-[1.85] brightness-[1.08] grayscale'
-                : 'contrast-[1.1] grayscale'
+                ? 'invert contrast-[1.8] brightness-[1.08] grayscale'
+                : 'contrast-[1.08] grayscale'
             }`}
           />
         </picture>
       )}
 
-      {/* Pixelated Bayer-dithered fluid wave canvas (Akoder signature header) */}
+      {/* Pixelated Bayer-dithered fluid wave canvas */}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
@@ -159,7 +159,7 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
         style={{
           background:
             theme === 'dark'
-              ? 'linear-gradient(180deg, transparent 0%, #0a0a0a 100%)'
+              ? 'linear-gradient(180deg, transparent 0%, #0b0b0d 100%)'
               : 'linear-gradient(180deg, transparent 0%, #ffffff 100%)',
         }}
         aria-hidden="true"
