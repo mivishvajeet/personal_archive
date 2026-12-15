@@ -1,482 +1,517 @@
 export interface ProjectItem {
   id: string;
   index: string;
+  year: string;
   title: string;
   subtitle: string;
-  category: 'Data Engineering' | 'Analytics & Storytelling' | 'Data Reliability' | 'Analytics & AI';
+  category: 'Data Engineering' | 'Data Reliability' | 'Product & Web' | 'Analytics & AI';
+  primary: boolean;
   description: string;
   problemStatement: string;
   technicalApproach: string;
-  architectureSteps: string[];
-  codeSnippet: {
-    language: 'SQL' | 'Python';
-    filename: string;
-    code: string;
-  };
   technologies: string[];
   highlight: string;
   objectiveNote: string;
-  githubUrl: string;
-  imageUrl: string;
+  githubUrl?: string;
+  liveUrl?: string;
 }
 
-export interface NoteEntry {
+export interface StackItem {
+  name: string;
+  level: 'hands-on' | 'exploring';
+}
+
+export interface StackGroup {
+  index: string;
+  title: string;
+  items: StackItem[];
+}
+
+export interface InterestItem {
+  id: 'cinema' | 'music' | 'books' | 'philosophy' | 'football';
+  index: string;
+  title: string;
+  kicker: string;
+  description: string;
+  detail: string;
+  actionLabel?: string;
+  actionHref?: string;
+}
+
+export interface ReadingShelfItem {
   id: string;
   title: string;
-  kind: string;
-  excerpt: string;
-  paragraphs: string[];
+  author: string;
+  shelf: 'Currently Reading' | 'Philosophy' | 'Human Behaviour' | 'Systems & Craft';
+  note: string;
+  coverUrl?: string;
+  spineBg: string;
+  spineText: string;
+  height: number;
+  spineWidth: number;
 }
 
-export interface SkillGroup {
+export interface BookmarkItem {
   id: string;
-  index: string;
+  title: string;
+  source: string;
   category: string;
   description: string;
-  skills: {
-    name: string;
-    context: string;
-    appliedIn: string;
-  }[];
-}
-
-export interface ExperienceItem {
-  id: string;
-  index: string;
-  organization: string;
-  role: string;
-  period: string;
-  location: string;
-  summary: string;
-  highlights: string[];
-  domainFocus: string[];
-}
-
-export interface CertificationItem {
-  id: string;
-  title: string;
-  issuer: string;
-  issueDate: string;
-  credentialId?: string;
-  credentialUrl?: string;
-  verified: boolean;
-  notes?: string;
+  url: string;
 }
 
 export const PORTFOLIO_CONFIG = {
   personal: {
     name: 'Vishvajeet Dhawale',
-    shortName: 'Vishvajeet Dhawale',
-    humanLabel: 'Human',
-    subtitle: "A little bit of everything. Mostly things I'm curious about.",
-    primaryTitle: 'Data & Curiosity',
-    tagline:
-      "I work with data for a living, but there's considerably more happening outside spreadsheets and dashboards.",
+    shortName: 'Vishvajeet',
+    roleLine: 'Data & Software Engineering',
+    headline: 'I build things, explore ideas and occasionally make sense of data.',
+    intro:
+      'I work across data engineering, analytics, and software development—building practical pipelines, tools, and small web products from curiosity outward.',
+    secondaryIntro:
+      'Outside spreadsheets, queries, and code, this space collects the films, music, football, books, and unfinished thoughts I keep coming back to.',
     location: 'India',
+    statusNote: 'Building & exploring',
     email: 'mivishvajeet@hotmail.com',
     github: 'https://github.com/mivishvajeet',
-    githubDisplay: 'github.com/mivishvajeet',
+    githubUsername: 'mivishvajeet',
+    githubDisplay: '@mivishvajeet',
     linkedin: 'https://www.linkedin.com/in/mivishvajeet',
-    linkedinDisplay: 'linkedin.com/in/mivishvajeet',
+    linkedinDisplay: 'in/mivishvajeet',
+    goodreads: 'https://www.goodreads.com/mivishvajeet',
+    goodreadsDisplay: '111 books',
   },
 
-  heroIntro: {
-    heading: 'Hello, internet.',
-    lines: [
-      "Hi, I'm Vishvajeet.",
-      "I'm someone who thinks a little too much, feels things a little too deeply and gets curious about the most random things.",
-      "I work with data for a living, but there's considerably more happening outside spreadsheets and dashboards.",
-      "I love films, music, football, books, long conversations and discovering things I didn't know I was interested in.",
-      "I enjoy my own company, but I'm also the person who will send you three messages because I suddenly remembered something.",
-      "I'm still figuring out a lot of things. I suppose that's the point.",
-      'Anyway, welcome to my little corner of the internet. Make yourself comfortable.',
-    ],
-  },
+  socials: [
+    {
+      id: 'github',
+      label: 'GitHub',
+      handle: '@mivishvajeet',
+      href: 'https://github.com/mivishvajeet',
+      external: true,
+    },
+    {
+      id: 'linkedin',
+      label: 'LinkedIn',
+      handle: 'in/mivishvajeet',
+      href: 'https://www.linkedin.com/in/mivishvajeet',
+      external: true,
+    },
+    {
+      id: 'goodreads',
+      label: 'Goodreads',
+      handle: '111 books',
+      href: 'https://www.goodreads.com/mivishvajeet',
+      external: true,
+    },
+    {
+      id: 'email',
+      label: 'Email',
+      handle: 'mivishvajeet@hotmail.com',
+      href: 'mailto:mivishvajeet@hotmail.com',
+      external: false,
+    },
+  ],
+
+  projects: [
+    {
+      id: 'airlytics',
+      index: '01',
+      year: '2026',
+      title: 'Airlytics',
+      subtitle: 'Real-Time Flight Tracking & Airspace Analytics',
+      category: 'Data Engineering',
+      primary: true,
+      description:
+        'Ingests live aircraft state vectors via the OpenSky API, stores structured snapshots in PostgreSQL, and surfaces movement, altitude, and airspace deltas.',
+      problemStatement:
+        'Live aviation transponder feeds produce noisy, high-frequency state vectors that are difficult to compare across time intervals without structured snapshot storage and delta computation.',
+      technicalApproach:
+        'Built an automated Python ingestion service polling REST endpoints from the OpenSky Network API, normalizing state vectors into PostgreSQL tables, and computing state-to-state trajectory and altitude transitions.',
+      technologies: ['Python', 'OpenSky API', 'PostgreSQL', 'REST APIs'],
+      highlight:
+        'Real-time aviation data ingestion, snapshot comparison, and aircraft movement analysis.',
+      objectiveNote:
+        'Architectural Scope: Multi-interval flight state comparison and repeatable telemetry ingestion.',
+      githubUrl: 'https://github.com/mivishvajeet/Airlytics',
+    },
+    {
+      id: 'buildlog',
+      index: '02',
+      year: '2026',
+      title: 'Buildlog',
+      subtitle: 'Project Tracking & Development Workflow Platform',
+      category: 'Product & Web',
+      primary: true,
+      description:
+        'A focused workspace for tracking builds, documenting engineering decisions, and keeping iterative development milestones structured in one place.',
+      problemStatement:
+        'Side projects and iterative engineering experiments often lose momentum when progress notes, tasks, and build decisions scatter across disconnected docs and chats.',
+      technicalApproach:
+        'Designed a clean chronological workflow interface pairing structured project entries with lightweight status updates so builders can log what shipped and what changed without heavy project management overhead.',
+      technologies: ['React', 'Next.js', 'TypeScript', 'PostgreSQL'],
+      highlight:
+        'Lightweight milestone tracking and chronological build journaling for ongoing engineering work.',
+      objectiveNote:
+        'Architectural Scope: Minimal developer-first project logging built for daily clarity.',
+      githubUrl: 'https://github.com/mivishvajeet/buildlog',
+    },
+    {
+      id: 'akath-prakashan',
+      index: '03',
+      year: '2026',
+      title: 'Akath Prakashan',
+      subtitle: 'Independent Marathi Literary Publishing House & Bookstore',
+      category: 'Product & Web',
+      primary: true,
+      description:
+        'An independent Marathi literary publishing house and bookstore rooted in Nanded and Pune—built to bring thoughtful books, distinctive voices, and Vachankatta closer to readers.',
+      problemStatement:
+        'Independent regional publications often rely on fragmented social posts or non-searchable PDFs, making Marathi literature and backlists harder for readers to browse comfortably on phones and desktops.',
+      technicalApproach:
+        'Crafted a reading-first web experience prioritizing Devanagari legibility, calm monochrome editorial hierarchy, and fast navigation across published works, bookstore listings, and Vachankatta.',
+      technologies: ['Web Platform', 'Editorial Design', 'Marathi Typography', 'React'],
+      highlight:
+        'Clean, reading-first digital home tailored for Marathi publishing and long-form regional literature.',
+      objectiveNote:
+        'Architectural Scope: Vernacular-friendly typography and structured publication discovery.',
+      githubUrl: 'https://github.com/mivishvajeet/akath-prakashan',
+    },
+    {
+      id: 'side-b-of-life',
+      index: '04',
+      year: '2026',
+      title: 'Side B of Life',
+      subtitle: 'A Little Offbeat — Personal Journal & Digital Space',
+      category: 'Product & Web',
+      primary: true,
+      description:
+        'Like the B-side of a record, collecting the films, music, football, books, and engineering craft that make a personal corner of the internet feel human.',
+      problemStatement:
+        'Most personal sites split a person into either a stiff corporate resume or a noisy social feed, leaving no calm home for both technical craft and personal curiosity.',
+      technicalApproach:
+        'Designed an editorial monochrome journal blending structured project documentation, a curated reading room, and ambient stippled artwork across light and dark themes.',
+      technologies: ['React', 'TypeScript', 'Tailwind CSS', 'Editorial UX'],
+      highlight:
+        'Text-first personal web space uniting engineering projects with cinema, music, football, and reading shelves.',
+      objectiveNote:
+        'Architectural Scope: Fast, accessible personal digital garden with zero bloat.',
+      githubUrl: 'https://github.com/mivishvajeet/side-b-of-life',
+    },
+    {
+      id: 'commerceguard',
+      index: '05',
+      year: '2026',
+      title: 'CommerceGuard',
+      subtitle: 'E-Commerce Data Quality & Payment Reconciliation',
+      category: 'Data Reliability',
+      primary: true,
+      description:
+        'Validates daily e-commerce transaction datasets, detects order-to-payment mismatches, and surfaces reconciliation anomalies automatically.',
+      problemStatement:
+        'High-volume e-commerce workflows frequently suffer from silent state drift between order management tables and payment gateway settlement logs, delaying financial reconciliation.',
+      technicalApproach:
+        'Engineered a scheduled reconciliation workflow orchestrated via Jenkins, staging daily settlement dumps in AWS S3 and executing rule-based SQL discrepancy checks in PostgreSQL.',
+      technologies: ['Python', 'SQL', 'PostgreSQL', 'AWS S3', 'Jenkins'],
+      highlight:
+        'Automated end-of-day reconciliation, anomaly detection, and actionable discrepancy alerts.',
+      objectiveNote:
+        'Architectural Scope: Automated settlement verification replacing manual spreadsheet audits.',
+      githubUrl: 'https://github.com/mivishvajeet/CommerceGuard',
+    },
+    {
+      id: 'india-state-finance',
+      index: '06',
+      year: '2026',
+      title: 'India State Finance Intelligence Platform',
+      subtitle: 'Public Fiscal Data Engineering & Conversational Analytics',
+      category: 'Analytics & AI',
+      primary: false,
+      description:
+        'Transforms fragmented public state financial datasets into structured relational tables with grounded natural-language exploration.',
+      problemStatement:
+        'Publicly released state fiscal documents and budget allocations are fragmented across semi-structured reports, making cross-state longitudinal comparisons tedious for researchers and analysts.',
+      technicalApproach:
+        'Designed a structured ETL workflow to standardize multi-year fiscal indicators into PostgreSQL, exposed via a FastAPI backend integrated with grounded retrieval for natural-language exploration.',
+      technologies: ['Python', 'FastAPI', 'PostgreSQL', 'RAG', 'LLMs'],
+      highlight:
+        'Financial data analysis, structured data ingestion, and grounded exploratory querying.',
+      objectiveNote:
+        'Architectural Scope: Unified relational schema for public fiscal datasets paired with grounded natural-language exploration.',
+      githubUrl: 'https://github.com/mivishvajeet/indias_finance',
+    },
+    {
+      id: 'perfrca-agent',
+      index: '07',
+      year: '2026',
+      title: 'PerfRCA Agent',
+      subtitle: 'AI-Assisted Performance Root Cause Analysis',
+      category: 'Analytics & AI',
+      primary: false,
+      description:
+        'Correlates load-test telemetry across Prometheus and Elasticsearch to surface anomalies and draft structured bottleneck investigation briefs.',
+      problemStatement:
+        'During load and stress testing of distributed web applications, correlating latency spikes across Prometheus metrics, Grafana panels, and Elasticsearch logs requires time-consuming manual triage.',
+      technicalApproach:
+        'Developed a diagnostic workflow that ingests time-series telemetry from Prometheus and log traces from Elasticsearch, isolates statistical anomalies, and synthesizes structured root-cause investigation briefs.',
+      technologies: ['Python', 'Grafana', 'Prometheus', 'Elasticsearch', 'LLMs'],
+      highlight:
+        'Automated performance investigation and actionable root-cause summaries.',
+      objectiveNote:
+        'Architectural Scope: Accelerate post-test bottleneck isolation across time-series metrics and application logs.',
+      githubUrl: 'https://github.com/mivishvajeet/perfRCA',
+    },
+  ] as ProjectItem[],
+
+  stack: [
+    {
+      index: '01',
+      title: 'Programming & Querying',
+      items: [
+        { name: 'Python', level: 'hands-on' },
+        { name: 'SQL', level: 'hands-on' },
+        { name: 'PostgreSQL', level: 'hands-on' },
+        { name: 'JavaScript', level: 'hands-on' },
+      ],
+    },
+    {
+      index: '02',
+      title: 'Data Engineering & Analytics',
+      items: [
+        { name: 'Apache Spark', level: 'hands-on' },
+        { name: 'PySpark', level: 'hands-on' },
+        { name: 'dbt', level: 'hands-on' },
+        { name: 'BigQuery', level: 'hands-on' },
+        { name: 'Databricks', level: 'hands-on' },
+        { name: 'Kafka', level: 'exploring' },
+        { name: 'Apache Beam', level: 'exploring' },
+        { name: 'Dataflow', level: 'exploring' },
+      ],
+    },
+    {
+      index: '03',
+      title: 'Cloud & Infrastructure',
+      items: [
+        { name: 'Google Cloud', level: 'hands-on' },
+        { name: 'AWS', level: 'hands-on' },
+        { name: 'Docker', level: 'hands-on' },
+        { name: 'GitHub Actions', level: 'hands-on' },
+        { name: 'Terraform', level: 'exploring' },
+      ],
+    },
+    {
+      index: '04',
+      title: 'Workflow & AI',
+      items: [
+        { name: 'OpenCode', level: 'hands-on' },
+        { name: 'AI Studio', level: 'hands-on' },
+        { name: 'Claude', level: 'hands-on' },
+        { name: 'Codex', level: 'hands-on' },
+        { name: 'FastAPI', level: 'hands-on' },
+        { name: 'React', level: 'hands-on' },
+        { name: 'Next.js', level: 'exploring' },
+        { name: 'RAG', level: 'hands-on' },
+      ],
+    },
+  ] as StackGroup[],
 
   about: {
-    heading: 'A little about me',
+    heading: 'Hello there !',
     paragraphs: [
       'I have a habit of getting attached to things. Songs, films, places, people, conversations, sometimes even particular phases of life.',
       "I revisit old memories more often than necessary. Sometimes I wonder what a particular moment would have looked like from someone else's perspective.",
       "I'm curious about people and the way they think. I enjoy conversations that wander from absolutely nothing to something unexpectedly meaningful.",
       'I like humour, thoughtful gestures and people who can be themselves without trying too hard.',
       "I don't always know how to articulate what I'm thinking, but that rarely stops me from trying.",
-      'And yes, chai is almost always a good idea.',
     ],
+    closingLine: 'And yes, chai is almost always a good idea.',
   },
 
-  curiosities: {
-    heading: 'Things I keep coming back to',
-    items: [
-      {
-        id: 'cinema',
-        title: 'Cinema',
-        description:
-          'Films, unforgettable scenes, beautiful soundtracks and endings I keep thinking about long after the credits.',
-      },
-      {
-        id: 'music',
-        title: 'Music',
-        description:
-          'Desi hip-hop, Kendrick Lamar, Kanye, old Hindi songs and Marathi classics. Usually the same song on repeat until I find another obsession.',
-      },
-      {
-        id: 'football',
-        title: 'Football',
-        description:
-          'FC Barcelona, Messi, tactics, statistics and the occasional emotional damage.',
-      },
-      {
-        id: 'books',
-        title: 'Books & philosophy',
-        description:
-          'Stoicism, human behaviour, interesting ideas and passages that make me stop and think.',
-      },
-      {
-        id: 'little-things',
-        title: 'The little things',
-        description:
-          'Chai, rainy evenings, unplanned conversations, late-night walks, comfort food and familiar places.',
-      },
-    ],
-  },
-
-  making: {
-    heading: "Things I've been making",
-    intro:
-      'I spend a good part of my time working with data, building things and exploring ideas that start with a simple question.',
-    featured: [
-      {
-        id: 'airlytics',
-        title: 'Airlytics',
-        summary:
-          'Exploring aviation through real-time flight data, streaming pipelines and geospatial analytics.',
-      },
-      {
-        id: 'mahalens',
-        title: 'MahaLens',
-        summary:
-          'Making public agricultural data more understandable through analytics and visual storytelling.',
-      },
-      {
-        id: 'other-experiments',
-        title: 'Other experiments',
-        summary:
-          'Small tools, side projects, ideas and things built simply because I wanted to see if I could.',
-      },
-    ],
-  },
-
-  notesSection: {
-    heading: 'A place for unfinished thoughts',
-    paragraphs: [
-      "I like writing, although I don't always know what to do with everything I write.",
-      'Some thoughts are observations. Some are questions. Some are little stories. Some are just things I wanted to get out of my head.',
-      'No particular subject, no publishing schedule and no promise that everything will make sense.',
-    ],
-    entries: [
-      {
-        id: 'note-01',
-        title: 'On revisiting old conversations',
-        kind: 'Observation',
-        excerpt: 'Why certain ordinary afternoons stay sharp years after the details fade.',
-        paragraphs: [
-          'Every now and then a song or the smell of rain brings back an entire afternoon you thought you had forgotten.',
-          "What fascinates me isn't the memory itself—it's wondering how the exact same twenty minutes felt from across the table. We live next to each other inside completely different inner movies.",
-        ],
-      },
-      {
-        id: 'note-02',
-        title: 'Between messy reality and clean tables',
-        kind: 'Question',
-        excerpt: 'What spreadsheets leave out when they summarize a real day.',
-        paragraphs: [
-          'Working with data teaches you to look for structure inside noise. Yet the more time you spend modeling systems, the more you appreciate the parts of life that refuse to fit into a schema.',
-          'Numbers explain what moved and when. Stories, films, and unplanned late-night conversations explain why it mattered.',
-        ],
-      },
-      {
-        id: 'note-03',
-        title: 'Rainy evenings & a quiet cup of chai',
-        kind: 'Little story',
-        excerpt: 'Small rituals that slow the clock down without asking for much.',
-        paragraphs: [
-          'There is a specific kind of quiet that settles in just after the first proper rain hits hot pavement.',
-          'Put a kettle on, replay a track you have already heard thirty times this week, and suddenly most things that felt urgent an hour ago look wonderfully small.',
-        ],
-      },
-    ] as NoteEntry[],
-  },
-
-  questions: {
-    heading: 'A few questions',
-    items: [
-      {
-        id: 'what-do-you-do',
-        question: 'What do you do?',
-        answer:
-          'I work with data, solve problems and try to make complicated things easier to understand.',
-      },
-      {
-        id: 'outside-work',
-        question: 'What do you enjoy outside work?',
-        answer:
-          'Films, music, football, books, cooking, discovering new things and conversations that go somewhere unexpected.',
-      },
-      {
-        id: 'why-website',
-        question: 'Why this website?',
-        answer:
-          "I wanted a little space on the internet that felt like mine. Somewhere to collect the things I enjoy, the things I create and the thoughts I don't want to lose.",
-      },
-    ],
-  },
-
-  closing: {
-    heading: 'Before you leave',
-    body: "If you have a film recommendation, a song I should listen to, a book worth reading, a football opinion you'd like to defend or simply something interesting to talk about, I'd love to hear from you.",
-    cta: 'Say hello.',
-  },
-
-  projects: [
+  interests: [
     {
-      id: 'airlytics',
+      id: 'cinema',
       index: '01',
-      title: 'Airlytics',
-      subtitle: 'Aircraft Tracking & Aviation Intelligence',
-      category: 'Data Engineering',
-      description:
-        'Exploring aviation through real-time flight data, streaming pipelines and geospatial analytics.',
-      problemStatement:
-        'Live aviation transponder feeds produce noisy, high-frequency state vectors that are difficult to compare across time intervals without structured snapshot storage and delta computation.',
-      technicalApproach:
-        'Built an automated Python ingestion service polling REST endpoints from the OpenSky Network API, normalizing state vectors into PostgreSQL tables, and computing state-to-state trajectory and altitude transitions.',
-      architectureSteps: [
-        'Scheduled Python collector fetches live bounding-box state vectors via OpenSky REST API.',
-        'Validation layer normalizes ICAO24 identifiers, callsigns, barometric altitude, and velocity vectors.',
-        'PostgreSQL snapshot tables store timestamped aircraft state records with indexed window queries.',
-        'Delta processor compares consecutive snapshots to surface climb/descent anomalies and airspace transitions.',
-      ],
-      codeSnippet: {
-        language: 'SQL',
-        filename: 'snapshot_delta_analysis.sql',
-        code: `WITH ordered_states AS (
-  SELECT
-    icao24,
-    TRIM(callsign) AS callsign,
-    snapshot_ts,
-    baro_altitude_ft,
-    LAG(baro_altitude_ft) OVER (
-      PARTITION BY icao24 ORDER BY snapshot_ts
-    ) AS prev_altitude_ft
-  FROM aviation.opensky_snapshots
-  WHERE on_ground = FALSE
-)
-SELECT icao24, callsign, snapshot_ts,
-  (baro_altitude_ft - prev_altitude_ft) AS altitude_delta_ft
-FROM ordered_states
-WHERE prev_altitude_ft IS NOT NULL;`,
-      },
-      technologies: ['Python', 'OpenSky API', 'PostgreSQL', 'Geospatial Analytics'],
-      highlight:
-        'Real-time aviation data ingestion, snapshot comparison, and aircraft movement analysis.',
-      objectiveNote:
-        'Built around curiosity for airspace movement and repeatable telemetry pipelines.',
-      githubUrl: 'https://github.com/mivishvajeet/Airlytics',
-      imageUrl: '',
+      title: 'Cinema',
+      kicker: 'Storytelling & Frame',
+      description: 'Unforgettable scenes, lingering soundtracks, and endings that stay.',
+      detail:
+        'Drawn to patient pacing, visual storytelling, and the way a single lingering frame or score cue can anchor an entire memory.',
     },
     {
-      id: 'mahalens',
+      id: 'music',
       index: '02',
-      title: 'MahaLens',
-      subtitle: 'Public Agricultural Data & Visual Storytelling',
-      category: 'Analytics & Storytelling',
-      description:
-        'Making public agricultural data more understandable through analytics and visual storytelling.',
-      problemStatement:
-        'District-level crop, rainfall, and mandi datasets often sit inside fragmented tables and PDFs that obscure seasonal shifts and regional disparities.',
-      technicalApproach:
-        'Normalized multi-season agricultural indicators across districts into clean analytical datasets, pairing reproducible Python transformations with clear comparative visual narratives.',
-      architectureSteps: [
-        'Ingests public agricultural and seasonal crop production records across Maharashtra districts.',
-        'Cleans naming inconsistencies, unit variations, and multi-year gaps in Python.',
-        'Computes yield trends, crop-mix shifts, and rainfall correlation indices.',
-        'Distills complex agricultural tables into readable visual stories.',
-      ],
-      codeSnippet: {
-        language: 'Python',
-        filename: 'district_yield_trends.py',
-        code: `def compute_seasonal_yield_shift(df):
-    grouped = (
-        df.groupby(["district", "crop", "season"], as_index=False)
-        .agg(total_production=("production_tonnes", "sum"),
-             total_area=("area_hectares", "sum"))
-    )
-    grouped["yield_per_ha"] = (
-        grouped["total_production"] / grouped["total_area"].replace(0, pd.NA)
-    )
-    return grouped.sort_values("yield_per_ha", ascending=False)`,
-      },
-      technologies: ['Python', 'Pandas', 'SQL', 'Visual Storytelling'],
-      highlight:
-        'Turning dense public agricultural statistics into clear, human-readable regional stories.',
-      objectiveNote:
-        'Focused on clarity and public-interest exploration across regional crop datasets.',
-      githubUrl: 'https://github.com/mivishvajeet',
-      imageUrl: '',
+      title: 'Music',
+      kicker: 'On Repeat',
+      description: 'Desi Hip Hop, Kendrick Lamar, Kanye West, old Hindi & Marathi classics.',
+      detail:
+        'Usually the same track on repeat all week until another verse, sample, or nostalgic melody takes over.',
     },
     {
-      id: 'commerceguard',
+      id: 'books',
       index: '03',
-      title: 'CommerceGuard',
-      subtitle: 'E-commerce Payment Reconciliation Pipeline',
-      category: 'Data Reliability',
-      description:
-        'An automated pipeline that validates daily e-commerce transaction data and detects discrepancies between order and payment records.',
-      problemStatement:
-        'High-volume e-commerce workflows frequently suffer from silent state drift between order management tables and payment gateway settlement logs.',
-      technicalApproach:
-        'Engineered a scheduled Python and SQL reconciliation workflow orchestrated via Jenkins, staging daily settlement dumps in AWS S3 and executing discrepancy checks in PostgreSQL.',
-      architectureSteps: [
-        'Daily order ledger exports and payment gateway logs land in partitioned AWS S3 buckets.',
-        'Jenkins pipeline triggers Python ingestion jobs to stage and validate schema completeness.',
-        'PostgreSQL reconciliation queries cross-verify order status, captured amounts, and refund states.',
-        'Automated alerting dispatches structured discrepancy summaries for rapid triage.',
-      ],
-      codeSnippet: {
-        language: 'SQL',
-        filename: 'reconcile_eod_settlements.sql',
-        code: `SELECT
-  o.order_id,
-  o.order_total_inr,
-  COALESCE(p.captured_amount_inr, 0) AS gateway_captured_inr
-FROM ledger.daily_orders o
-LEFT JOIN staging.gateway_settlements p
-  ON o.order_id = p.merchant_order_ref
-WHERE o.order_date = CURRENT_DATE - INTERVAL '1 day'
-  AND (p.payment_id IS NULL OR o.order_total_inr <> p.captured_amount_inr);`,
-      },
-      technologies: ['Python', 'SQL', 'PostgreSQL', 'AWS S3', 'Jenkins'],
-      highlight:
-        'Automated EOD reconciliation, anomaly detection, and actionable discrepancy alerts.',
-      objectiveNote:
-        'Side experiment in eliminating fragile manual spreadsheet audits.',
-      githubUrl: 'https://github.com/mivishvajeet/CommerceGuard',
-      imageUrl: '',
+      title: 'Books',
+      kicker: '111 on Goodreads',
+      description: 'Philosophy, human behaviour, Indian digital culture, and quiet essays.',
+      detail:
+        'Reading slowly, underlining passages that stop me mid-paragraph, and keeping a running log of books that shifted how I look at ordinary days.',
+      actionLabel: 'Open shelf',
+      actionHref: '#reading-room',
     },
     {
-      id: 'perfrca-agent',
+      id: 'philosophy',
       index: '04',
-      title: 'PerfRCA Agent',
-      subtitle: 'Automated Performance Root Cause Exploration',
-      category: 'Analytics & AI',
-      description:
-        'An investigation helper that analyzes performance testing metrics, spots anomalies, and speeds up root-cause triage.',
-      problemStatement:
-        'Correlating latency spikes across Prometheus metrics and Elasticsearch logs during load tests requires tedious manual inspection.',
-      technicalApproach:
-        'Developed a Python diagnostic script that pulls time-series telemetry, isolates statistical z-score anomalies, and synthesizes brief root-cause summaries.',
-      architectureSteps: [
-        'Collector queries Prometheus p95/p99 latency series and Elasticsearch log traces.',
-        'Python anomaly detector flags windows crossing rolling baseline thresholds.',
-        'Correlation layer links degraded endpoints to downstream bottlenecks.',
-        'Generates a concise investigation note summarizing evidence traces.',
-      ],
-      codeSnippet: {
-        language: 'Python',
-        filename: 'anomaly_correlator.py',
-        code: `def isolate_latency_anomalies(series, z_threshold: float = 2.8):
-    mean = series["p95_latency_ms"].rolling(window=12).mean()
-    std = series["p95_latency_ms"].rolling(window=12).std()
-    series["z_score"] = (series["p95_latency_ms"] - mean) / std
-    return series[series["z_score"] >= z_threshold]`,
+      title: 'Philosophy',
+      kicker: 'Stoicism & Perspective',
+      description: 'Stoic reflections, human behaviour, and noticing ordinary days.',
+      detail:
+        'Returning often to attention, restraint, and wondering how the exact same afternoon felt from across the table.',
+    },
+    {
+      id: 'football',
+      index: '05',
+      title: 'Football',
+      kicker: 'Tactics & Emotion',
+      description: 'FC Barcelona, Lionel Messi, tactics, stats, and late Champions League nights.',
+      detail:
+        'Somewhere between appreciating passing triangles, underlying numbers, and completely abandoning objectivity during big nights.',
+    },
+  ] as InterestItem[],
+
+  readingRoom: {
+    heading: 'Reading Room',
+    totalCount: 111,
+    goodreadsUrl: 'https://www.goodreads.com/mivishvajeet',
+    books: [
+      {
+        id: 'great-indian-brain-rot',
+        title: 'The Great Indian Brain Rot',
+        author: 'Anurag Minus Verma',
+        shelf: 'Currently Reading',
+        note: 'Love, lies, and algorithms in digital India — currently on my shelf.',
+        spineBg: '#1c1917',
+        spineText: '#fafaf9',
+        height: 214,
+        spineWidth: 36,
       },
-      technologies: ['Python', 'Prometheus', 'Elasticsearch', 'LLMs'],
-      highlight:
-        'Automated latency anomaly isolation paired with readable diagnostic summaries.',
-      objectiveNote:
-        'Built out of wanting fewer late nights sifting through raw performance logs.',
-      githubUrl: 'https://github.com/mivishvajeet',
-      imageUrl: '',
-    },
-  ] as ProjectItem[],
+      {
+        id: 'meditations',
+        title: 'Meditations',
+        author: 'Marcus Aurelius',
+        shelf: 'Philosophy',
+        note: 'Private reminders on attention, restraint, and staying steady amid noise.',
+        coverUrl: 'https://covers.openlibrary.org/b/id/13202688-M.jpg',
+        spineBg: '#27272a',
+        spineText: '#f4f4f5',
+        height: 204,
+        spineWidth: 34,
+      },
+      {
+        id: 'letters-from-a-stoic',
+        title: 'Letters from a Stoic',
+        author: 'Seneca',
+        shelf: 'Philosophy',
+        note: 'Sharp, unexpectedly warm letters on time, friendship, and perspective.',
+        coverUrl: 'https://covers.openlibrary.org/b/isbn/9780140442106-M.jpg',
+        spineBg: '#3f3f46',
+        spineText: '#fafafa',
+        height: 210,
+        spineWidth: 32,
+      },
+      {
+        id: 'mans-search-for-meaning',
+        title: "Man's Search for Meaning",
+        author: 'Viktor E. Frankl',
+        shelf: 'Human Behaviour',
+        note: 'On finding purpose even when almost everything external is stripped away.',
+        coverUrl: 'https://covers.openlibrary.org/b/isbn/9780807014271-M.jpg',
+        spineBg: '#18181b',
+        spineText: '#e4e4e7',
+        height: 198,
+        spineWidth: 30,
+      },
+      {
+        id: 'psychology-of-money',
+        title: 'The Psychology of Money',
+        author: 'Morgan Housel',
+        shelf: 'Human Behaviour',
+        note: 'Why decisions rarely happen on a spreadsheet — mostly about human behaviour.',
+        coverUrl: 'https://covers.openlibrary.org/b/id/10389354-M.jpg',
+        spineBg: '#e4e4e7',
+        spineText: '#18181b',
+        height: 212,
+        spineWidth: 34,
+      },
+      {
+        id: 'thinking-fast-and-slow',
+        title: 'Thinking, Fast and Slow',
+        author: 'Daniel Kahneman',
+        shelf: 'Human Behaviour',
+        note: 'How intuition jumps ahead and how memory edits our own past experiences.',
+        coverUrl: 'https://covers.openlibrary.org/b/isbn/9780374533557-M.jpg',
+        spineBg: '#262626',
+        spineText: '#f5f5f5',
+        height: 222,
+        spineWidth: 40,
+      },
+      {
+        id: 'atomic-habits',
+        title: 'Atomic Habits',
+        author: 'James Clear',
+        shelf: 'Systems & Craft',
+        note: 'Small daily compounding systems over bursts of motivation.',
+        coverUrl: 'https://covers.openlibrary.org/b/id/12539702-M.jpg',
+        spineBg: '#f4f4f5',
+        spineText: '#0a0a0a',
+        height: 206,
+        spineWidth: 34,
+      },
+      {
+        id: 'ddia',
+        title: 'Designing Data-Intensive Applications',
+        author: 'Martin Kleppmann',
+        shelf: 'Systems & Craft',
+        note: 'The benchmark reference on reliable, scalable, maintainable data systems.',
+        coverUrl: 'https://covers.openlibrary.org/b/isbn/9781449373320-M.jpg',
+        spineBg: '#1e293b',
+        spineText: '#f8fafc',
+        height: 226,
+        spineWidth: 42,
+      },
+    ] as ReadingShelfItem[],
+  },
 
-  skillGroups: [
+  bookmarks: [
     {
-      id: 'data-programming',
-      index: '01',
-      category: 'Data & Programming',
-      description: '',
-      skills: [
-        { name: 'SQL', context: '', appliedIn: '' },
-        { name: 'Python', context: '', appliedIn: '' },
-        { name: 'PostgreSQL', context: '', appliedIn: '' },
-        { name: 'Excel', context: '', appliedIn: '' },
-        { name: 'Data Modelling', context: '', appliedIn: '' },
-        { name: 'ETL / ELT', context: '', appliedIn: '' },
-      ],
+      id: 'bm-goodreads',
+      title: 'Goodreads — 111 Books Collection',
+      source: 'goodreads.com',
+      category: 'Reading Log',
+      description: 'My running shelves of read, currently reading, and to-read books.',
+      url: 'https://www.goodreads.com/mivishvajeet',
     },
     {
-      id: 'analytics-visualization',
-      index: '02',
-      category: 'Analytics & Visualization',
-      description: '',
-      skills: [
-        { name: 'Power BI', context: '', appliedIn: '' },
-        { name: 'Tableau', context: '', appliedIn: '' },
-        { name: 'Matplotlib', context: '', appliedIn: '' },
-        { name: 'Pandas', context: '', appliedIn: '' },
-        { name: 'Data Analysis', context: '', appliedIn: '' },
-        { name: 'Data Storytelling', context: '', appliedIn: '' },
-      ],
+      id: 'bm-airlytics-repo',
+      title: 'Airlytics Repository',
+      source: 'github.com',
+      category: 'Engineering',
+      description: 'Live aircraft state-vector ingestion and PostgreSQL delta tracking with OpenSky.',
+      url: 'https://github.com/mivishvajeet/Airlytics',
     },
     {
-      id: 'engineering-tools',
-      index: '03',
-      category: 'Engineering & Tools',
-      description: '',
-      skills: [
-        { name: 'FastAPI', context: '', appliedIn: '' },
-        { name: 'Snowflake', context: '', appliedIn: '' },
-        { name: 'AWS', context: '', appliedIn: '' },
-        { name: 'Git / GitHub', context: '', appliedIn: '' },
-        { name: 'REST APIs', context: '', appliedIn: '' },
-        { name: 'Jenkins', context: '', appliedIn: '' },
-      ],
-    },
-  ] as SkillGroup[],
-
-  experience: [
-    {
-      id: 'samsung-data-systems',
-      index: '01',
-      organization: 'Samsung Data Systems',
-      role: 'Software Engineer / Data & Quality Engineering',
-      period: 'Recent Role',
-      location: 'India',
-      summary:
-        'Focused on enterprise e-commerce platform validation, content management systems, API reliability, and data-driven quality engineering.',
-      highlights: [
-        'Adobe Experience Manager (AEM) testing across multi-region digital storefronts.',
-        'End-to-end e-commerce platform validation covering catalog integrity, checkout, and order lifecycle.',
-        'API testing and troubleshooting—validating REST payload contracts and data consistency.',
-      ],
-      domainFocus: ['AEM Validation', 'E-Commerce Systems', 'REST APIs', 'Data Integrity'],
+      id: 'bm-akath-repo',
+      title: 'Akath Prakashan',
+      source: 'github.com',
+      category: 'Publishing',
+      description: 'Independent Marathi literary publishing house and bookstore rooted in Nanded and Pune.',
+      url: 'https://github.com/mivishvajeet/akath-prakashan',
     },
     {
-      id: 'previous-ecommerce-hybris',
-      index: '02',
-      organization: 'Enterprise E-Commerce Systems',
-      role: 'Software Quality & E-Commerce Operations Engineer',
-      period: 'Previous Experience',
-      location: 'India',
-      summary:
-        'Worked with enterprise commerce administration, order management data flows, and customer service tooling within SAP Hybris.',
-      highlights: [
-        'SAP Hybris Backoffice administration and order state validation.',
-        'Customer Service Cockpit workflows and payment adjustment validation.',
-      ],
-      domainFocus: ['SAP Hybris', 'Order Workflows', 'Functional Validation'],
+      id: 'bm-commerceguard-repo',
+      title: 'CommerceGuard Repository',
+      source: 'github.com',
+      category: 'Data Quality',
+      description: 'Automated daily e-commerce order and payment settlement reconciliation.',
+      url: 'https://github.com/mivishvajeet/CommerceGuard',
     },
-  ] as ExperienceItem[],
+  ] as BookmarkItem[],
 };

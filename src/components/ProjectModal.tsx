@@ -26,137 +26,104 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-10 bg-slate-950/75 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/65 backdrop-blur-xs overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-project-title"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-3xl my-auto bg-[#FAF6EE] dark:bg-[#0B101B] border border-[#E5DEC9] dark:border-slate-800/80 rounded-2xl overflow-hidden shadow-2xl transition-all"
+        className="relative w-full max-w-xl my-auto bg-[var(--bg-surface)] text-[var(--text-primary)] border border-dashed border-[var(--border-strong)] rounded-[8px] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Header */}
-        <div className="flex items-start justify-between gap-4 px-6 sm:px-8 py-6 border-b border-[#E5DEC9] dark:border-slate-800/80">
+        <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-5 border-b border-dashed border-[var(--border-subtle)] bg-[var(--bg-section-bar)]">
           <div className="space-y-1">
-            <div className="flex items-center gap-2.5 font-mono-code text-xs text-amber-700 dark:text-teal-400">
-              <span>{project.index}</span>
+            <div className="flex items-center gap-2 font-mono-code text-xs text-[var(--text-muted)]">
+              <span className="text-[var(--accent)]">{project.year}</span>
               <span aria-hidden="true">·</span>
               <span>{project.category}</span>
             </div>
             <h2
               id="modal-project-title"
-              className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-slate-100 tracking-tight"
+              className="font-display text-xl sm:text-2xl font-semibold text-[var(--text-primary)] tracking-tight"
             >
               {project.title}
             </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="font-mono-code text-xs text-[var(--text-secondary)]">
               {project.subtitle}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close case study"
-            className="p-2 -mr-2 text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+            aria-label="Close project details"
+            className="w-10 h-10 -mr-1.5 inline-flex items-center justify-center rounded-[4px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors cursor-pointer shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Scrollable Minimal Body (No Thumbnail Image) */}
-        <div className="max-h-[75vh] overflow-y-auto px-6 sm:px-8 py-8 space-y-8">
-          {/* Problem & Technical Approach */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="space-y-2">
-              <h3 className="text-xs font-mono-code text-slate-400 dark:text-slate-500">
-                Problem Statement
+        <div className="max-h-[75vh] overflow-y-auto px-5 sm:px-6 py-6 space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div className="space-y-1.5">
+              <h3 className="text-xs font-mono-code text-[var(--text-muted)]">
+                Problem
               </h3>
-              <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
                 {project.problemStatement}
               </p>
             </div>
-            <div className="space-y-2">
-              <h3 className="text-xs font-mono-code text-slate-400 dark:text-slate-500">
-                Technical Approach
+            <div className="space-y-1.5">
+              <h3 className="text-xs font-mono-code text-[var(--text-muted)]">
+                Approach
               </h3>
-              <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
                 {project.technicalApproach}
               </p>
             </div>
           </div>
 
-          {/* Outcome */}
-          <div className="py-5 border-y border-[#E5DEC9] dark:border-slate-800/80 space-y-1.5">
-            <span className="block font-mono-code text-xs text-amber-700 dark:text-teal-400">
-              Key Outcome &amp; Objective
+          <div className="py-4 border-y border-dashed border-[var(--border-subtle)] space-y-1.5">
+            <span className="block font-mono-code text-xs text-[var(--accent)]">
+              Outcome
             </span>
-            <p className="font-display text-lg sm:text-xl text-slate-900 dark:text-slate-100 leading-snug">
+            <p className="text-base font-medium text-[var(--text-primary)] leading-snug">
               {project.highlight}
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="font-mono-code text-xs text-[var(--text-muted)]">
               {project.objectiveNote}
             </p>
           </div>
 
-          {/* System Flow */}
-          <div className="space-y-4">
-            <h3 className="text-xs font-mono-code text-slate-400 dark:text-slate-500">
-              System Architecture Flow
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              {project.architectureSteps.map((step: string, idx: number) => (
-                <div
-                  key={step}
-                  className="pt-3 border-t border-[#E5DEC9] dark:border-slate-800 space-y-1"
-                >
-                  <span className="font-mono-code text-[11px] text-amber-700 dark:text-teal-400">
-                    Stage 0{idx + 1}
-                  </span>
-                  <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                    {step}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Representative Code Snippet */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-mono-code text-slate-400 dark:text-slate-500">
-                Implementation Excerpt ({project.codeSnippet.language})
-              </h3>
-              <span className="font-mono-code text-xs text-slate-400 dark:text-slate-500">
-                {project.codeSnippet.filename}
-              </span>
-            </div>
-            <pre className="p-4 rounded-xl bg-slate-950 text-slate-100 border border-slate-800/90 overflow-x-auto font-mono-code text-xs leading-relaxed">
-              <code>{project.codeSnippet.code}</code>
-            </pre>
-          </div>
-
-          {/* Stack & Footer Action */}
-          <div className="pt-6 border-t border-[#E5DEC9] dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="font-mono-code text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="font-mono-code text-xs text-[var(--text-muted)]">
               {project.technologies.join(' · ')}
             </div>
 
-            {project.githubUrl ? (
-              <a
-                href={project.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
-              >
-                <span>View GitHub Repository</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </a>
-            ) : (
-              <span className="font-mono-code text-xs text-slate-400 dark:text-slate-500">
-                Architecture Case Study
-              </span>
-            )}
+            <div className="flex items-center gap-2 shrink-0">
+              {project.liveUrl && (
+                <a
+                  href={project.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-[8px] border border-[var(--border-strong)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors whitespace-nowrap"
+                >
+                  <span>Live</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+              )}
+              {project.githubUrl && (
+                <a
+                  href={project.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-[8px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium hover:bg-[var(--accent-hover)] transition-colors whitespace-nowrap"
+                >
+                  <span>GitHub</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -1,46 +1,48 @@
 <!doctype html>
-<html lang="en" class="dark scroll-smooth">
+<html lang="en" class="scroll-smooth">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vishvajeet Dhawale — A little bit of everything.</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Vishvajeet Dhawale — Data, Software &amp; Curiosities</title>
     <meta
       name="description"
-      content="Vishvajeet Dhawale — Human. A little bit of everything. Mostly things I'm curious about."
+      content="Vishvajeet Dhawale — Data engineering, analytics, and software development. I build things, explore ideas and occasionally make sense of data."
     />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <meta name="robots" content="index, follow" />
     <meta property="og:title" content="Vishvajeet Dhawale" />
     <meta
       property="og:description"
-      content="A little bit of everything. Mostly things I'm curious about."
+      content="I build things, explore ideas and occasionally make sense of data."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" as="image" type="image/avif" href="/wallpapers/nocturne/nocturne-1.avif" fetchpriority="high" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..500&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap"
       rel="stylesheet"
     />
     <script>
       (function () {
         try {
           var saved = localStorage.getItem('vvd_theme');
-          if (saved === 'light') {
-            document.documentElement.classList.remove('dark');
-          } else if (saved === 'dark') {
+          if (saved === 'dark') {
             document.documentElement.classList.add('dark');
-          } else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
+          } else if (saved === 'light') {
             document.documentElement.classList.remove('dark');
           } else {
-            document.documentElement.classList.add('dark');
+            document.documentElement.classList.remove('dark');
           }
         } catch (e) {
-          document.documentElement.classList.add('dark');
+          document.documentElement.classList.remove('dark');
         }
       })();
     </script>
   </head>
-  <body class="bg-[#FAF6EE] text-[#111827] dark:bg-[#070A10] dark:text-[#F8FAFC] antialiased selection:bg-amber-500/20 selection:text-amber-800 dark:selection:bg-teal-500/20 dark:selection:text-teal-300">
+  <body class="bg-[#ffffff] text-[#0a0a0a] dark:bg-[#0a0a0a] dark:text-[#fafafa] antialiased selection:bg-[#1447e6]/15 selection:text-[#1447e6] dark:selection:bg-[#54a2ff]/20 dark:selection:text-[#7db8ff]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

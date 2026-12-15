@@ -1,60 +1,163 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpRight,
-  ArrowRight,
-  Download,
-  Copy,
+  BookOpen,
   Check,
-  Sun,
-  Moon,
+  ChevronDown,
+  Command,
+  Copy,
+  Github,
+  Linkedin,
+  Mail,
   Menu,
+  Moon,
+  Search,
+  Sun,
   X,
 } from 'lucide-react';
-import { PORTFOLIO_CONFIG, ProjectItem } from './data/portfolioData';
+import {
+  InterestItem,
+  PORTFOLIO_CONFIG,
+  ProjectItem,
+} from './data/portfolioData';
+import { WaveHeader } from './components/WaveHeader';
+import { FrameGutters } from './components/FrameGutters';
+import { CommandItem, CommandPalette } from './components/CommandPalette';
+import { GitHubContributions } from './components/GitHubContributions';
+import { StackIcon } from './components/StackIcon';
+import { ReadingRoomShelf } from './components/ReadingRoomShelf';
+import { EditorialFooter } from './components/EditorialFooter';
 import { ProjectModal } from './components/ProjectModal';
-import { NotesModal } from './components/NotesModal';
-import { IllustratedFooter } from './components/IllustratedFooter';
-import { ScrollCatCompanion } from './components/ScrollCatCompanion';
-import { downloadResumePdf } from './utils/resumePdf';
 
-const NAV_LINKS = [
+const THEME_STORAGE_KEY = 'vvd_theme';
+
+type WorkFilter = 'all' | 'data' | 'web';
+type StackFilter = 'all' | 'hands-on' | 'exploring';
+
+const NAV_ITEMS = [
   { id: 'about', label: 'About' },
-  { id: 'curiosities', label: 'Curiosities' },
-  { id: 'making', label: 'Making' },
-  { id: 'notes', label: 'Notes' },
-  { id: 'questions', label: 'Q&A' },
+  { id: 'work', label: 'Work' },
+  { id: 'stack', label: 'Stack' },
+  { id: 'reading-room', label: 'Reading' },
+  { id: 'bookmarks', label: 'Bookmarks' },
 ];
 
-type ProjectCardTab = 'overview' | 'pipeline' | 'code';
+function getInitialTheme(): 'light' | 'dark' {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // Ignore storage access errors
+  }
+  return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+}
 
-export default function App() {
-  const {
-    personal,
-    heroIntro,
-    about,
-    curiosities,
-    making,
-    notesSection,
-    questions,
-    closing,
-    projects,
-  } = PORTFOLIO_CONFIG;
+function getIndiaTimeLabel(): string {
+  try {
+    return new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    }).format(new Date());
+  } catch {
+    return 'IST';
+  }
+}
 
-  // Theme state with system preference detection
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('vvd_theme');
-      if (saved === 'light' || saved === 'dark') return saved;
-      return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    }
-    return 'dark';
+const CuriosityMiniIcon: React.FC<{ id: InterestItem['id'] }> = ({ id }) => {
+  const cls = 'w-4 h-4 shrink-0 text-[var(--text-muted)] group-hover:text-[var(--accent)] transition-colors';
+
+  switch (id) {
+    case 'cinema':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={cls} aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M3 9H21M8 5L6.5 9M14 5L12.5 9" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M10.5 12.2L14.5 14.3L10.5 16.4V12.2Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'music':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={cls} aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.6" />
+          <circle cx="12" cy="12" r="2.5" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M7.5 9.5C8.5 7.4 10.2 6.5 12 6.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      );
+    case 'books':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={cls} aria-hidden="true">
+          <path
+            d="M4 6.5C4 5.7 4.7 5 5.5 5H10.5C11.3 5 12 5.7 12 6.5V19C12 18.2 11.3 17.5 10.5 17.5H4V6.5Z"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M20 6.5C20 5.7 19.3 5 18.5 5H13.5C12.7 5 12 5.7 12 6.5V19C12 18.2 12.7 17.5 13.5 17.5H20V6.5Z"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    case 'philosophy':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={cls} aria-hidden="true">
+          <path
+            d="M17 4.5L19.5 7L9 17.5L5 18.5L6 14.5L17 4.5Z"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+          <path d="M5 20.5H19" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'football':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={cls} aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.6" />
+          <polygon
+            points="12,8 15.5,10.6 14.2,14.8 9.8,14.8 8.5,10.6"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+  }
+};
+
+export function App() {
+  const { personal, socials, projects, stack, about, interests, readingRoom, bookmarks } =
+    PORTFOLIO_CONFIG;
+
+  const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [showIndiaTime, setShowIndiaTime] = useState(false);
+  const [indiaTime, setIndiaTime] = useState(getIndiaTimeLabel);
+
+  // Work filters & collapsible year folders
+  const [workFilter, setWorkFilter] = useState<WorkFilter>('all');
+  const [openYears, setOpenYears] = useState<Record<string, boolean>>({
+    '2026': true,
   });
+  const [showEarlier, setShowEarlier] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
 
+  // Socials copy email feedback
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  // Curiosities expandable detail
+  const [expandedInterestId, setExpandedInterestId] = useState<string | null>(null);
+
+  // Stack level filter
+  const [stackFilter, setStackFilter] = useState<StackFilter>('all');
+
+  // Sync theme class + localStorage
   useEffect(() => {
     const root = document.documentElement;
     if (theme === 'dark') {
@@ -62,830 +165,918 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
-    localStorage.setItem('vvd_theme', theme);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage errors
+    }
   }, [theme]);
 
-  const toggleTheme = () => {
+  // Smooth theme cross-fade toggle
+  const toggleTheme = useCallback(() => {
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
-    const root = document.documentElement;
-
-    const applyThemeChange = () => {
-      if (nextTheme === 'dark') {
-        root.classList.add('dark');
-      } else {
-        root.classList.remove('dark');
-      }
-      setTheme(nextTheme);
-    };
-
-    root.classList.add('theme-transitioning');
-    window.setTimeout(() => {
-      root.classList.remove('theme-transitioning');
-    }, 500);
-
-    const docWithTransition = document as Document & {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const doc = document as Document & {
       startViewTransition?: (cb: () => void) => void;
     };
 
-    if (typeof docWithTransition.startViewTransition === 'function') {
-      docWithTransition.startViewTransition(() => {
-        applyThemeChange();
-      });
-    } else {
-      applyThemeChange();
+    if (!reduced && typeof doc.startViewTransition === 'function') {
+      doc.startViewTransition(() => setTheme(nextTheme));
+      return;
     }
-  };
 
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [heroCatHovered, setHeroCatHovered] = useState(false);
-  const [heroCatPurring, setHeroCatPurring] = useState(false);
-  const [activeSection, setActiveSection] = useState<string>('hello');
+    if (!reduced) {
+      document.documentElement.classList.add('theme-transitioning');
+      window.setTimeout(() => {
+        document.documentElement.classList.remove('theme-transitioning');
+      }, 280);
+    }
+    setTheme(nextTheme);
+  }, [theme]);
 
-  // Expandable projects index inside "Things I've been making"
-  const [projectsExpanded, setProjectsExpanded] = useState(false);
-  const [projectTabs, setProjectTabs] = useState<Record<string, ProjectCardTab>>({
-    airlytics: 'overview',
-    mahalens: 'overview',
-    commerceguard: 'overview',
-    'perfrca-agent': 'overview',
-  });
-  const [modalProject, setModalProject] = useState<ProjectItem | null>(null);
-
-  // Unfinished thoughts notes reader modal
-  const [isNotesOpen, setIsNotesOpen] = useState(false);
-
-  // Email copy state
-  const [copiedEmail, setCopiedEmail] = useState(false);
-
+  // Live IST clock refresh when toggled open
   useEffect(() => {
+    if (!showIndiaTime) return;
+    setIndiaTime(getIndiaTimeLabel());
+    const id = window.setInterval(() => setIndiaTime(getIndiaTimeLabel()), 30000);
+    return () => window.clearInterval(id);
+  }, [showIndiaTime]);
+
+  // Global Cmd/Ctrl + K shortcut for Command Palette
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Scroll-reveal observer for sections
+  useEffect(() => {
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('.reveal-section'));
+    if (sections.length === 0) return;
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || typeof IntersectionObserver === 'undefined') {
+      sections.forEach((s) => s.classList.add('is-visible'));
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            setActiveSection(entry.target.id);
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
           }
         });
       },
-      { rootMargin: '-20% 0px -65% 0px', threshold: 0.05 }
+      { threshold: 0.05, rootMargin: '0px 0px -20px 0px' }
     );
 
-    ['hello', ...NAV_LINKS.map((l) => l.id), 'closing'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
-
+    sections.forEach((s) => observer.observe(s));
     return () => observer.disconnect();
   }, []);
 
-  const setProjectTab = (projectId: string, tab: ProjectCardTab) => {
-    setProjectTabs((prev) => ({ ...prev, [projectId]: tab }));
-  };
-
-  const handleOpenFeaturedProject = (id: string) => {
-    const matched = projects.find((p) => p.id === id);
-    if (matched) {
-      setModalProject(matched);
-    } else {
-      setProjectsExpanded(true);
-    }
-  };
-
-  const handleCopyEmail = () => {
+  const handleCopyEmail = useCallback(() => {
     navigator.clipboard.writeText(personal.email);
     setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 2200);
+    window.setTimeout(() => setCopiedEmail(false), 2000);
+  }, [personal.email]);
+
+  const jumpToSection = useCallback((id: string) => {
+    setMobileMenuOpen(false);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
+  // Filter & group primary projects by year (Airlytics #1 in 2026)
+  const { primaryYears, earlierProjects } = useMemo(() => {
+    const matchesFilter = (p: ProjectItem) => {
+      if (workFilter === 'all') return true;
+      if (workFilter === 'data') {
+        return (
+          p.category === 'Data Engineering' ||
+          p.category === 'Data Reliability' ||
+          p.category === 'Analytics & AI'
+        );
+      }
+      return p.category === 'Product & Web';
+    };
+
+    const primary = projects.filter((p) => p.primary && matchesFilter(p));
+    const earlier = projects.filter((p) => !p.primary && matchesFilter(p));
+
+    const yearMap = new Map<string, ProjectItem[]>();
+    primary.forEach((p) => {
+      const list = yearMap.get(p.year) ?? [];
+      list.push(p);
+      yearMap.set(p.year, list);
+    });
+
+    const sortedYears = Array.from(yearMap.entries()).sort((a, b) => Number(b[0]) - Number(a[0]));
+    return { primaryYears: sortedYears, earlierProjects: earlier };
+  }, [projects, workFilter]);
+
+  const filteredStack = useMemo(() => {
+    return stack
+      .map((group) => ({
+        ...group,
+        items:
+          stackFilter === 'all'
+            ? group.items
+            : group.items.filter((i) => i.level === stackFilter),
+      }))
+      .filter((group) => group.items.length > 0);
+  }, [stack, stackFilter]);
+
+  const commandItems = useMemo<CommandItem[]>(
+    () => [
+      { id: 'about', label: 'Hello there !', group: 'Sections', hint: '#about', onSelect: () => jumpToSection('about') },
+      { id: 'work', label: 'Work & Projects', group: 'Sections', hint: '#work', onSelect: () => jumpToSection('work') },
+      { id: 'contributions', label: 'GitHub Contributions', group: 'Sections', hint: '#contributions', onSelect: () => jumpToSection('contributions') },
+      { id: 'stack', label: 'Technology Stack', group: 'Sections', hint: '#stack', onSelect: () => jumpToSection('stack') },
+      { id: 'interests', label: 'Curiosities', group: 'Sections', hint: '#interests', onSelect: () => jumpToSection('interests') },
+      { id: 'reading-room', label: 'Reading Room (111 books)', group: 'Sections', hint: '#reading-room', onSelect: () => jumpToSection('reading-room') },
+      { id: 'bookmarks', label: 'Bookmarks', group: 'Sections', hint: '#bookmarks', onSelect: () => jumpToSection('bookmarks') },
+      { id: 'socials', label: 'Socials', group: 'Sections', hint: '#socials', onSelect: () => jumpToSection('socials') },
+      {
+        id: 'theme',
+        label: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+        group: 'Actions',
+        hint: 'Theme',
+        onSelect: toggleTheme,
+      },
+      {
+        id: 'copy-email',
+        label: 'Copy email address',
+        group: 'Actions',
+        hint: personal.email,
+        onSelect: handleCopyEmail,
+      },
+      {
+        id: 'github',
+        label: 'Open GitHub (@mivishvajeet)',
+        group: 'Links',
+        hint: 'github.com',
+        onSelect: () => window.location.assign(personal.github),
+      },
+      {
+        id: 'goodreads',
+        label: 'Open Goodreads (111 books)',
+        group: 'Links',
+        hint: 'goodreads.com',
+        onSelect: () => window.location.assign(personal.goodreads),
+      },
+    ],
+    [handleCopyEmail, jumpToSection, personal.email, personal.github, personal.goodreads, theme, toggleTheme]
+  );
+
+  const renderSocialIcon = (id: string) => {
+    const cls = 'w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[var(--accent)] transition-colors';
+    if (id === 'github') return <Github className={cls} aria-hidden="true" />;
+    if (id === 'linkedin') return <Linkedin className={cls} aria-hidden="true" />;
+    if (id === 'goodreads') return <BookOpen className={cls} aria-hidden="true" />;
+    return <Mail className={cls} aria-hidden="true" />;
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF6EE] dark:bg-[#070A10] text-[#111827] dark:text-[#F8FAFC] studio-grid-bg relative transition-colors duration-500">
-      {/* Subtle Celestial Ambient Wash at Top of Page */}
-      <div
-        className="pointer-events-none fixed inset-x-0 top-0 h-[460px] z-0 no-print transition-opacity duration-700"
-        style={{
-          background:
-            theme === 'dark'
-              ? 'radial-gradient(ellipse 70% 50% at 72% -8%, rgba(45, 212, 191, 0.09) 0%, rgba(245, 158, 11, 0.05) 45%, transparent 75%)'
-              : 'radial-gradient(ellipse 70% 50% at 72% -8%, rgba(251, 146, 60, 0.13) 0%, rgba(20, 184, 166, 0.07) 45%, transparent 75%)',
-        }}
-        aria-hidden="true"
-      />
+    <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
+      {/* Skip to content link */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-[6px] focus:bg-[var(--accent)] focus:text-[var(--accent-ink)] focus:text-xs focus:font-mono-code"
+      >
+        Skip to content
+      </a>
 
-      {/* CLEAN 3-ZONE TOP BAR (NO VD LOGO) */}
-      <header className="sticky top-0 z-40 bg-[#FAF6EE]/85 dark:bg-[#070A10]/85 backdrop-blur-md border-b border-[#E5DEC9]/80 dark:border-white/[0.07]">
-        <div className="max-w-[1100px] mx-auto px-6 sm:px-10 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Single-element wordmark */}
+      {/* Akoder XL Outer Dotted Gutters with Pointer Spotlight */}
+      <FrameGutters />
+
+      {/* Compact Sticky Header aligned strictly to the 48rem (768px) center rail */}
+      <header className="sticky top-0 z-30 w-full border-b border-[var(--border-subtle)] bg-[var(--bg-header)] backdrop-blur-md no-print">
+        <div className="mx-auto flex h-13 w-full max-w-[48rem] items-center justify-between gap-3 border-x border-[var(--border-subtle)] px-5 sm:px-6">
           <a
             href="#top"
-            className="font-display text-sm sm:text-base font-semibold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 hover:text-amber-700 dark:hover:text-teal-300 transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-medium tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors whitespace-nowrap"
           >
-            {personal.shortName}
+            <span className="font-serif-editorial text-lg leading-none">{personal.shortName}</span>
+            <span className="font-mono-code text-[11px] text-[var(--text-muted)] hidden sm:inline">
+              / {personal.location.toLowerCase()}
+            </span>
           </a>
 
-          {/* Zone 2: 5 concise single-line text links */}
-          <nav
-            aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-7"
-          >
-            {NAV_LINKS.map((link) => {
-              const isActive = activeSection === link.id;
-              return (
-                <a
-                  key={link.id}
-                  href={`#${link.id}`}
-                  className={`text-xs font-medium whitespace-nowrap shrink-0 transition-colors pb-0.5 border-b ${
-                    isActive
-                      ? 'text-slate-900 dark:text-white border-amber-600 dark:border-teal-400'
-                      : 'text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {link.label}
-                </a>
-              );
-            })}
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
+            {NAV_ITEMS.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="px-2.5 py-1.5 rounded-[4px] font-mono-code text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors whitespace-nowrap"
+              >
+                {item.label}
+              </a>
+            ))}
           </nav>
 
-          {/* Zone 3: Theme Switcher + Primary CTA */}
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Akoder Beveled Utility Buttons */}
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle color theme"
-              className="relative h-9 px-3 rounded-lg bg-transparent border border-[#E5DEC9] dark:border-slate-800 hover:border-amber-600/50 dark:hover:border-teal-400/50 inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              onClick={() => setCommandOpen(true)}
+              aria-label="Open quick command palette"
+              className="ak-util-btn inline-flex h-8 items-center gap-1.5 rounded-[6px] px-2.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              <span className="relative w-3.5 h-3.5 inline-flex items-center justify-center">
-                <Sun
-                  className={`w-3.5 h-3.5 text-amber-400 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    theme === 'dark'
-                      ? 'opacity-100 rotate-0 scale-100'
-                      : 'opacity-0 rotate-90 scale-75 absolute'
-                  }`}
-                />
-                <Moon
-                  className={`w-3.5 h-3.5 text-amber-700 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    theme === 'light'
-                      ? 'opacity-100 rotate-0 scale-100'
-                      : 'opacity-0 -rotate-90 scale-75 absolute'
-                  }`}
-                />
-              </span>
-              <span className="hidden sm:inline-grid items-center overflow-hidden font-mono-code text-[11px]">
-                <span
-                  className={`col-start-1 row-start-1 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    theme === 'dark'
-                      ? 'opacity-100 translate-y-0'
-                      : 'opacity-0 -translate-y-2 pointer-events-none'
-                  }`}
-                >
-                  Daylight
-                </span>
-                <span
-                  className={`col-start-1 row-start-1 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    theme === 'light'
-                      ? 'opacity-100 translate-y-0'
-                      : 'opacity-0 translate-y-2 pointer-events-none'
-                  }`}
-                >
-                  Night Sky
-                </span>
-              </span>
+              <Search className="w-3.5 h-3.5 sm:hidden" aria-hidden="true" />
+              <Command className="hidden sm:inline w-3 h-3" aria-hidden="true" />
+              <span className="hidden sm:inline font-mono-code text-[11px]">K</span>
             </button>
 
             <a
-              href="#closing"
-              className="hidden sm:inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-slate-900 dark:bg-teal-400 text-white dark:text-slate-950 text-xs font-semibold hover:bg-amber-700 dark:hover:bg-teal-300 transition-colors whitespace-nowrap shrink-0"
+              href={personal.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub profile"
+              className="ak-util-btn inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
-              <span>Say hello</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <Github className="w-3.5 h-3.5" aria-hidden="true" />
             </a>
 
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-label="Toggle navigation menu"
-              className="md:hidden w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#E5DEC9] dark:border-slate-800 text-slate-700 dark:text-slate-300 cursor-pointer"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="ak-util-btn inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              {theme === 'dark' ? (
+                <Sun className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="ak-util-btn md:hidden inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              {mobileMenuOpen ? (
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <Menu className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
 
-        {/* Mobile Dropdown Menu */}
+        {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[#E5DEC9] dark:border-slate-800 bg-[#FAF6EE] dark:bg-[#070A10] px-6 py-4 space-y-3">
-            <div className="grid grid-cols-2 gap-2">
-              {[...NAV_LINKS, { id: 'closing', label: 'Say hello' }].map((link) => (
-                <a
-                  key={link.id}
-                  href={`#${link.id}`}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="px-3 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-amber-500/10 dark:hover:bg-slate-800/60"
+          <nav
+            aria-label="Mobile navigation"
+            className="md:hidden mx-auto max-w-[48rem] border-x border-t border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-5 py-3"
+          >
+            <div className="grid grid-cols-2 gap-1.5">
+              {NAV_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => jumpToSection(item.id)}
+                  className="min-h-[40px] px-3 py-2 rounded-[4px] text-left font-mono-code text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors cursor-pointer"
                 >
-                  {link.label}
-                </a>
+                  {item.label}
+                </button>
               ))}
+              <button
+                type="button"
+                onClick={() => jumpToSection('socials')}
+                className="min-h-[40px] px-3 py-2 rounded-[4px] text-left font-mono-code text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors cursor-pointer"
+              >
+                Socials
+              </button>
             </div>
-          </div>
+          </nav>
         )}
       </header>
 
-      {/* MAIN PURE MINIMAL LANDING PAGE */}
-      <main
-        id="top"
-        className="relative z-10 max-w-[1100px] mx-auto px-6 sm:px-10 pb-20 space-y-28 sm:space-y-36"
-      >
-        {/* =================================================================
-            00 — HERO & HELLO, INTERNET.
-           ================================================================= */}
-        <section id="hello" className="relative pt-14 sm:pt-20 lg:pt-24">
-          {/* Sculptural Celestial Horizon Geometry */}
-          <svg
-            viewBox="0 0 1100 400"
-            fill="none"
-            className="pointer-events-none absolute right-0 top-4 w-full max-w-[860px] h-[340px] sm:h-[400px] opacity-80 dark:opacity-90 no-print"
-            aria-hidden="true"
-          >
-            <path
-              d="M180,315 Q580,210 1070,255"
-              stroke={theme === 'dark' ? 'rgba(45, 212, 191, 0.2)' : 'rgba(217, 119, 6, 0.2)'}
-              strokeWidth="1"
-            />
-            <g transform="translate(915, 118)">
-              <circle
-                cx="0"
-                cy="0"
-                r="70"
-                stroke={theme === 'dark' ? 'rgba(245, 158, 11, 0.16)' : 'rgba(234, 88, 12, 0.16)'}
-                strokeWidth="0.8"
-                strokeDasharray="2 5"
-              />
-              <circle
-                cx="0"
-                cy="0"
-                r="38"
-                fill={theme === 'dark' ? 'rgba(245, 158, 11, 0.08)' : 'rgba(251, 146, 60, 0.13)'}
-              />
-              <circle
-                cx="0"
-                cy="0"
-                r="16"
-                fill={theme === 'dark' ? 'rgba(253, 230, 138, 0.18)' : 'rgba(249, 115, 22, 0.22)'}
-              />
-            </g>
-            <path
-              d="M650,64 L745,38 L835,80 L915,46"
-              stroke={theme === 'dark' ? 'rgba(45, 212, 191, 0.26)' : 'rgba(13, 148, 136, 0.24)'}
-              strokeWidth="0.75"
-              strokeDasharray="2 4"
-            />
-            <circle cx="650" cy="64" r="2" fill={theme === 'dark' ? '#2DD4BF' : '#0D9488'} opacity="0.55" />
-            <circle cx="745" cy="38" r="2.2" fill="#F59E0B" className="footer-star-1" />
-            <circle cx="835" cy="80" r="1.8" fill={theme === 'dark' ? '#2DD4BF' : '#0D9488'} opacity="0.55" />
-            <circle cx="915" cy="46" r="2" fill="#F59E0B" className="footer-star-2" />
-          </svg>
+      {/* Main 48rem (768px) Solid-Bordered Editorial Column */}
+      <div className="relative z-10 mx-auto w-full max-w-[48rem] border-x border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+        <main id="main-content">
+          {/* ===============================================================
+              1. HERO — Pixelated Dithered Wave Stage + Compact Akoder Intro
+             =============================================================== */}
+          <section id="top" aria-label="Introduction">
+            <WaveHeader theme={theme} />
 
-          {/* Masthead: Name, Human, Subtitle */}
-          <div className="relative z-10 max-w-3xl space-y-6 pb-14">
-            <div className="space-y-2.5">
-              <h1
-                className="font-display font-semibold tracking-[-0.038em] text-slate-900 dark:text-white leading-[0.98]"
-                style={{
-                  fontSize: 'clamp(2.85rem, 6.2vw, 5rem)',
-                  textWrap: 'balance',
-                }}
-              >
-                {personal.name}
-              </h1>
-              <p className="font-serif-italic text-2xl sm:text-3xl text-amber-700 dark:text-teal-300 tracking-wide">
-                {personal.humanLabel}
+            <div className="px-5 sm:px-6 pt-2 pb-7 space-y-3">
+              {/* Row 1: Editorial Serif Name + Greeting Glyph + Interactive Location */}
+              <div className="hero-reveal-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <h1 className="font-serif-editorial text-[28px] sm:text-[32px] leading-[1.1] text-[var(--text-primary)] tracking-[-0.01em]">
+                  {personal.name}
+                </h1>
+
+                <span
+                  className="hero-wave-pop inline-flex items-center justify-center text-[var(--accent)]"
+                  aria-hidden="true"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M12 3V21M3 12H21M5.6 5.6L18.4 18.4M18.4 5.6L5.6 18.4"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+
+                <span className="text-[var(--text-faint)] select-none" aria-hidden="true">
+                  ·
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => setShowIndiaTime((prev) => !prev)}
+                  title="Toggle local India time"
+                  className="group inline-flex items-center gap-1.5 rounded-[4px] px-1.5 py-0.5 font-mono-code text-xs text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    className="transition-transform duration-500 group-hover:rotate-180"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.7" />
+                    <ellipse cx="12" cy="12" rx="4.2" ry="9" stroke="currentColor" strokeWidth="1.5" />
+                    <path d="M3.5 12H20.5" stroke="currentColor" strokeWidth="1.5" />
+                  </svg>
+                  <span>{showIndiaTime ? `${personal.location} · ${indiaTime} IST` : personal.location}</span>
+                </button>
+              </div>
+
+              {/* Row 2: Compact Expressive Headline with Inline Mini Data Glyph */}
+              <p className="hero-reveal-2 font-display text-lg sm:text-[21px] font-semibold leading-[1.3] tracking-[-0.025em] text-[var(--text-primary)]">
+                I build things, explore ideas{' '}
+                <span
+                  className="hero-sticker-pop inline-flex align-middle -mt-0.5 mx-0.5 h-[1.2em] w-[1.35em] items-center justify-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                  aria-hidden="true"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="4" width="18" height="13" rx="2" stroke="currentColor" strokeWidth="1.8" />
+                    <path d="M7 12L10 9.5L13 11.5L17 7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M9 20H15M12 17V20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                  </svg>
+                </span>{' '}
+                and occasionally make sense of data.
+              </p>
+
+              {/* Row 3: Concise 2-line Personal Intro */}
+              <p className="hero-reveal-3 max-w-[60ch] text-sm leading-relaxed text-[var(--text-muted)]">
+                Working across{' '}
+                <span className="text-[var(--text-primary)] underline decoration-dashed decoration-[var(--border-strong)] underline-offset-4">
+                  data engineering
+                </span>
+                , analytics, and software development—building practical pipelines, small web products, and keeping a quiet log of things worth remembering.
               </p>
             </div>
+          </section>
 
-            <p className="font-display text-lg sm:text-xl text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-              {personal.subtitle}
-            </p>
-          </div>
-
-          {/* Horizon Line + Perched Observatory Cat */}
-          <div className="relative">
-            <div
-              onMouseEnter={() => setHeroCatHovered(true)}
-              onMouseLeave={() => setHeroCatHovered(false)}
-              onClick={() => {
-                setHeroCatPurring(true);
-                window.setTimeout(() => setHeroCatPurring(false), 2400);
-              }}
-              className="no-print hidden sm:flex items-center gap-2.5 absolute -top-[33px] right-4 z-20 cursor-pointer select-none"
-              title="Click to say hi to the Observatory Cat"
-            >
-              <span
-                className={`px-2.5 py-0.5 rounded bg-slate-900/90 dark:bg-[#0D131F]/95 border border-amber-500/30 dark:border-teal-500/30 font-mono-code text-[10px] text-amber-300 dark:text-teal-300 transition-all duration-300 ${
-                  heroCatHovered || heroCatPurring
-                    ? 'opacity-100 translate-y-0'
-                    : 'opacity-0 translate-y-1 pointer-events-none'
-                }`}
-              >
-                {heroCatPurring ? 'prrr... make yourself comfortable ✦' : 'Keeping you company'}
-              </span>
-
-              <svg width="42" height="34" viewBox="0 0 46 36" className="overflow-visible">
-                <g className="footer-cat-tail" style={{ transformOrigin: '34px 32px' }}>
-                  <path
-                    d="M34,32 C42,31 45,23 42,16 C40,12 36,14 37,18"
-                    fill="none"
-                    stroke="#1E293B"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                  />
-                </g>
-                <path d="M17,35 C16,24 20,18 26,18 C32,18 35,24 35,35 Z" fill="#1E293B" />
-                <path
-                  d="M27,18 C32,19 34.5,24 34.5,34"
-                  fill="none"
-                  stroke="#F59E0B"
-                  strokeWidth="1.1"
-                  strokeLinecap="round"
-                />
-                <path d="M19,19.5 Q25,21.5 31,19.5" fill="none" stroke="#2DD4BF" strokeWidth="1.7" />
-                <circle cx="24" cy="12" r="7" fill="#1E293B" />
-                <polygon points="18,8 19.5,1 23.5,6" fill="#1E293B" />
-                <g className="footer-cat-ear" style={{ transformOrigin: '27px 6px' }}>
-                  <polygon points="24.5,6 28.5,1 30,8.5" fill="#1E293B" />
-                  <polygon points="25.5,6 28,2.5 29,7.5" fill="#F59E0B" opacity="0.75" />
-                </g>
-                <ellipse
-                  cx="20.5"
-                  cy="11.5"
-                  rx="1.3"
-                  ry={heroCatHovered || heroCatPurring ? '0.45' : '1.4'}
-                  fill="#2DD4BF"
-                />
-              </svg>
-            </div>
-
-            <div className="mistral-horizon-bar opacity-80" />
-          </div>
-
-          {/* Hello, internet. */}
-          <div className="pt-12 sm:pt-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <div className="lg:col-span-4">
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                {heroIntro.heading}
-              </h2>
-            </div>
-
-            <div className="lg:col-span-8 space-y-4 max-w-2xl">
-              {heroIntro.lines.map((line, index) => (
-                <p
-                  key={index}
-                  className={
-                    index === 0
-                      ? 'font-display text-lg sm:text-xl font-medium text-slate-900 dark:text-slate-100 leading-relaxed'
-                      : index === heroIntro.lines.length - 1
-                      ? 'font-serif-italic text-xl sm:text-2xl text-amber-700 dark:text-teal-300 pt-2 leading-relaxed'
-                      : 'text-base text-slate-600 dark:text-slate-300 leading-relaxed'
-                  }
-                >
-                  {line}
-                </p>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* =================================================================
-            01 — A LITTLE ABOUT ME
-           ================================================================= */}
-        <section id="about" className="scroll-mt-24 pt-12 border-t border-[#E5DEC9]/80 dark:border-white/[0.08]">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <div className="lg:col-span-4 space-y-2">
-              <span className="font-mono-code text-xs text-amber-700 dark:text-teal-400 block">
-                01
-              </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
+          {/* ===============================================================
+              2. HELLO THERE ! — Personal Journal Note (First Section After Hero)
+             =============================================================== */}
+          <section id="about" className="reveal-section scroll-mt-14" aria-labelledby="about-heading">
+            <div className="ak-section-heading ak-section-heading-serif">
+              <h2 id="about-heading" className="font-serif-editorial italic text-[25px] leading-8 font-medium">
                 {about.heading}
               </h2>
             </div>
 
-            <div className="lg:col-span-8 space-y-4 max-w-2xl">
-              {about.paragraphs.map((paragraph, index) => (
-                <p
-                  key={index}
-                  className={
-                    index === about.paragraphs.length - 1
-                      ? 'font-serif-italic text-xl text-amber-700 dark:text-teal-300 pt-1 leading-relaxed'
-                      : 'text-base text-slate-600 dark:text-slate-300 leading-relaxed'
-                  }
-                >
-                  {paragraph}
-                </p>
+            <div className="px-5 sm:px-6 py-5 space-y-3 text-sm leading-[1.7] text-[var(--text-secondary)]">
+              {about.paragraphs.map((para, idx) => (
+                <p key={idx}>{para}</p>
               ))}
-            </div>
-          </div>
-        </section>
-
-        {/* =================================================================
-            02 — THINGS I KEEP COMING BACK TO
-           ================================================================= */}
-        <section id="curiosities" className="scroll-mt-24 space-y-10 pt-12 border-t border-[#E5DEC9]/80 dark:border-white/[0.08]">
-          <div className="space-y-3">
-            <span className="font-mono-code text-xs text-amber-700 dark:text-teal-400 block">
-              02
-            </span>
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              {curiosities.heading}
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10">
-            {curiosities.items.map((item, idx) => (
-              <div
-                key={item.id}
-                className="observatory-card-rim pt-5 border-t border-[#E5DEC9]/80 dark:border-white/[0.07] space-y-2.5"
-              >
-                <div className="flex items-baseline justify-between gap-4">
-                  <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
-                    {item.title}
-                  </h3>
-                  <span className="font-mono-code text-[11px] text-slate-400 tabular-nums">
-                    0{idx + 1}
-                  </span>
-                </div>
-                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {item.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* =================================================================
-            03 — THINGS I'VE BEEN MAKING (ZERO THUMBNAILS)
-           ================================================================= */}
-        <section id="making" className="scroll-mt-24 space-y-10 pt-12 border-t border-[#E5DEC9]/80 dark:border-white/[0.08]">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <div className="lg:col-span-4 space-y-3">
-              <span className="font-mono-code text-xs text-amber-700 dark:text-teal-400 block">
-                03
-              </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                {making.heading}
-              </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                {making.intro}
+              <p className="pt-1 font-hand text-[22px] leading-snug text-[var(--text-primary)]">
+                {about.closingLine}
               </p>
             </div>
+          </section>
 
-            <div className="lg:col-span-8 space-y-8">
-              <div className="divide-y divide-[#E5DEC9]/80 dark:divide-white/[0.08]">
-                {making.featured.map((item) => (
-                  <div
-                    key={item.id}
-                    className="py-6 first:pt-0 flex flex-col sm:flex-row sm:items-baseline justify-between gap-4"
-                  >
-                    <div className="space-y-1.5 max-w-xl">
-                      <h3 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
-                        {item.title}
-                      </h3>
-                      <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                        {item.summary}
-                      </p>
-                    </div>
-
+          {/* ===============================================================
+              3. WORK — Starts Right After "Hello there !" (Verified 2026 Years)
+             =============================================================== */}
+          <section id="work" className="reveal-section scroll-mt-14" aria-labelledby="work-heading">
+            <div className="ak-section-heading flex flex-wrap items-center justify-between gap-2">
+              <h2 id="work-heading" className="text-xl font-medium">
+                Work
+              </h2>
+              <div className="flex items-center gap-1" role="group" aria-label="Filter projects">
+                {(['all', 'data', 'web'] as WorkFilter[]).map((key) => {
+                  const active = workFilter === key;
+                  const label = key === 'all' ? 'All' : key === 'data' ? 'Data' : 'Web';
+                  return (
                     <button
+                      key={key}
                       type="button"
-                      onClick={() => handleOpenFeaturedProject(item.id)}
-                      className="no-print inline-flex items-center gap-1.5 font-mono-code text-xs text-amber-700 dark:text-teal-400 hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                      onClick={() => setWorkFilter(key)}
+                      aria-pressed={active}
+                      className={`px-2 py-1 rounded-[4px] font-mono-code text-[11px] transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[var(--bg-secondary)] text-[var(--accent)] font-medium'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
                     >
-                      <span>{item.id === 'other-experiments' ? 'View archive' : 'Inspect'}</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
+                      {label}
                     </button>
-                  </div>
-                ))}
-              </div>
-
-              <div className="no-print pt-1">
-                <button
-                  type="button"
-                  onClick={() => setProjectsExpanded((prev) => !prev)}
-                  className="group inline-flex items-center gap-2 font-display text-sm font-semibold text-slate-900 dark:text-white hover:text-amber-700 dark:hover:text-teal-300 transition-colors cursor-pointer"
-                >
-                  <span>
-                    {projectsExpanded ? 'Hide detailed projects' : 'Explore my projects'}
-                  </span>
-                  <ArrowRight
-                    className={`w-4 h-4 text-amber-700 dark:text-teal-400 transition-transform duration-300 ${
-                      projectsExpanded ? 'rotate-90' : 'group-hover:translate-x-1'
-                    }`}
-                  />
-                </button>
+                  );
+                })}
               </div>
             </div>
-          </div>
 
-          {/* Expandable Minimal Detailed Projects Archive (Zero Thumbnails) */}
-          {projectsExpanded && (
-            <div className="pt-8 border-t border-[#E5DEC9]/80 dark:border-white/[0.08] grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-10">
-              {projects.map((project) => {
-                const activeTab = projectTabs[project.id] || 'overview';
+            <div className="px-5 sm:px-6 py-5 space-y-4">
+              {primaryYears.map(([year, yearProjects]) => {
+                const isOpen = openYears[year] ?? true;
                 return (
-                  <article
-                    key={project.id}
-                    className="observatory-card-rim pt-6 pb-7 border-b border-[#E5DEC9]/80 dark:border-white/[0.07] flex flex-col justify-between space-y-5"
-                  >
-                    <div className="space-y-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-2 font-mono-code text-xs text-slate-500 dark:text-slate-400">
-                          <span className="text-amber-700 dark:text-teal-400 font-semibold tabular-nums">
-                            {project.index}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{project.category}</span>
-                        </div>
-
-                        <div className="no-print flex items-center gap-4 font-mono-code text-xs">
-                          <button
-                            type="button"
-                            onClick={() => setProjectTab(project.id, 'overview')}
-                            className={`pb-0.5 border-b transition-colors cursor-pointer whitespace-nowrap ${
-                              activeTab === 'overview'
-                                ? 'text-slate-900 dark:text-white border-amber-600 dark:border-teal-400'
-                                : 'text-slate-400 dark:text-slate-500 border-transparent hover:text-slate-700 dark:hover:text-slate-300'
-                            }`}
-                          >
-                            Overview
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setProjectTab(project.id, 'pipeline')}
-                            className={`pb-0.5 border-b transition-colors cursor-pointer whitespace-nowrap ${
-                              activeTab === 'pipeline'
-                                ? 'text-slate-900 dark:text-white border-amber-600 dark:border-teal-400'
-                                : 'text-slate-400 dark:text-slate-500 border-transparent hover:text-slate-700 dark:hover:text-slate-300'
-                            }`}
-                          >
-                            Pipeline
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setProjectTab(project.id, 'code')}
-                            className={`pb-0.5 border-b transition-colors cursor-pointer whitespace-nowrap ${
-                              activeTab === 'code'
-                                ? 'text-slate-900 dark:text-white border-amber-600 dark:border-teal-400'
-                                : 'text-slate-400 dark:text-slate-500 border-transparent hover:text-slate-700 dark:hover:text-slate-300'
-                            }`}
-                          >
-                            {project.codeSnippet.language}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div>
-                        <h3 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
-                          {project.title}
-                        </h3>
-                        <p className="font-mono-code text-xs text-amber-700 dark:text-teal-400 mt-0.5">
-                          {project.subtitle}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex-1">
-                      {activeTab === 'overview' && (
-                        <div className="space-y-3 text-sm leading-relaxed">
-                          <p className="text-slate-700 dark:text-slate-200">
-                            {project.description}
-                          </p>
-                          <p className="text-slate-500 dark:text-slate-400 text-[13px]">
-                            {project.technicalApproach}
-                          </p>
-                        </div>
-                      )}
-
-                      {activeTab === 'pipeline' && (
-                        <ol className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                          {project.architectureSteps.map((step, idx) => (
-                            <li key={step} className="flex items-start gap-2.5">
-                              <span className="font-mono-code text-amber-700 dark:text-teal-400 shrink-0 tabular-nums">
-                                0{idx + 1}
-                              </span>
-                              <span className="leading-relaxed">{step}</span>
-                            </li>
-                          ))}
-                        </ol>
-                      )}
-
-                      {activeTab === 'code' && (
-                        <pre className="p-3.5 rounded-lg bg-slate-950 text-slate-100 border border-slate-800/80 font-mono-code text-xs leading-relaxed overflow-x-auto max-h-[200px]">
-                          <code>{project.codeSnippet.code}</code>
-                        </pre>
-                      )}
-                    </div>
-
-                    <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
-                      <span className="font-mono-code text-xs text-slate-500 dark:text-slate-400">
-                        {project.technologies.join(' · ')}
+                  <div key={year} className="space-y-2">
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() =>
+                        setOpenYears((prev) => ({ ...prev, [year]: !isOpen }))
+                      }
+                      className="group inline-flex items-center gap-2.5 py-1 text-left cursor-pointer"
+                    >
+                      <span
+                        className="inline-flex h-6 w-7 items-center justify-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-secondary)] text-[var(--text-primary)] -rotate-6 transition-transform duration-200 group-hover:rotate-0"
+                        aria-hidden="true"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                          <path
+                            d="M3 7.5C3 6.4 3.9 5.5 5 5.5H9.5L11.5 8H19C20.1 8 21 8.9 21 10V17.5C21 18.6 20.1 19.5 19 19.5H5C3.9 19.5 3 18.6 3 17.5V7.5Z"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
                       </span>
-                      <div className="no-print flex items-center gap-4 text-xs font-medium">
-                        <button
-                          type="button"
-                          onClick={() => setModalProject(project)}
-                          className="text-slate-800 dark:text-slate-200 hover:text-amber-700 dark:hover:text-teal-300 transition-colors cursor-pointer"
-                        >
-                          Case Study
-                        </button>
-                        {project.githubUrl && (
-                          <a
-                            href={project.githubUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-amber-700 dark:text-teal-400 hover:underline"
+
+                      <span className="relative inline-flex items-center px-2.5 py-0.5 -rotate-2 torn-paper-patch border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
+                        <span
+                          className="pointer-events-none absolute inset-0 torn-paper-dots opacity-20"
+                          aria-hidden="true"
+                        />
+                        <span className="relative font-serif-editorial italic text-base leading-none text-[var(--text-primary)]">
+                          {year}
+                        </span>
+                      </span>
+
+                      <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                        {yearProjects.length}
+                      </span>
+
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform duration-200 ${
+                          isOpen ? 'rotate-0' : '-rotate-90'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    {isOpen && (
+                      <ul className="space-y-0.5 pl-1">
+                        {yearProjects.map((project, idx) => (
+                          <li
+                            key={project.id}
+                            className="reveal-stagger"
+                            style={{ '--stagger-delay': `${idx * 40}ms` } as React.CSSProperties}
                           >
-                            <span>GitHub</span>
-                            <ArrowUpRight className="w-3.5 h-3.5" />
+                            <div className="group flex items-center justify-between gap-2 rounded-[4px] hover:bg-[var(--bg-muted)] transition-colors">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedProject(project)}
+                                className="flex min-h-11 flex-1 min-w-0 items-center justify-between gap-3 px-2.5 py-2 text-left cursor-pointer"
+                              >
+                                <div className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
+                                  <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
+                                    {project.title}
+                                  </span>
+                                  <span className="font-mono-code text-xs text-[var(--text-muted)] truncate">
+                                    {project.subtitle}
+                                  </span>
+                                </div>
+                                <ArrowUpRight
+                                  className="w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
+                                  aria-hidden="true"
+                                />
+                              </button>
+
+                              {project.githubUrl && (
+                                <a
+                                  href={project.githubUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`Open ${project.title} on GitHub`}
+                                  className="mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] text-[var(--text-faint)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+                                >
+                                  <Github className="w-3.5 h-3.5" aria-hidden="true" />
+                                </a>
+                              )}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Expandable Additional Experiments */}
+              {earlierProjects.length > 0 && (
+                <div className="pt-2 border-t border-dashed border-[var(--border-subtle)]">
+                  <button
+                    type="button"
+                    aria-expanded={showEarlier}
+                    onClick={() => setShowEarlier((prev) => !prev)}
+                    className="inline-flex items-center gap-1.5 py-1 font-mono-code text-xs text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+                  >
+                    <span>
+                      {showEarlier
+                        ? 'Hide more experiments'
+                        : `+ ${earlierProjects.length} more experiments`}
+                    </span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                        showEarlier ? 'rotate-180' : 'rotate-0'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {showEarlier && (
+                    <ul className="mt-2 space-y-0.5 pl-1">
+                      {earlierProjects.map((project) => (
+                        <li key={project.id}>
+                          <div className="group flex items-center justify-between gap-2 rounded-[4px] hover:bg-[var(--bg-muted)] transition-colors">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedProject(project)}
+                              className="flex min-h-11 flex-1 min-w-0 items-center justify-between gap-3 px-2.5 py-2 text-left cursor-pointer"
+                            >
+                              <div className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
+                                <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
+                                  {project.title}
+                                </span>
+                                <span className="font-mono-code text-xs text-[var(--text-muted)] truncate">
+                                  {project.subtitle}
+                                </span>
+                              </div>
+                              <ArrowUpRight
+                                className="w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
+                                aria-hidden="true"
+                              />
+                            </button>
+                            {project.githubUrl && (
+                              <a
+                                href={project.githubUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`Open ${project.title} on GitHub`}
+                                className="mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] text-[var(--text-faint)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+                              >
+                                <Github className="w-3.5 h-3.5" aria-hidden="true" />
+                              </a>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* ===============================================================
+              4. GITHUB CONTRIBUTIONS — Live Daily Contribution Heatmap
+             =============================================================== */}
+          <section
+            id="contributions"
+            className="reveal-section scroll-mt-14"
+            aria-labelledby="contributions-heading"
+          >
+            <div className="ak-section-heading flex items-center justify-between gap-3">
+              <h2 id="contributions-heading" className="text-xl font-medium">
+                Contributions
+              </h2>
+              <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                Daily GitHub activity
+              </span>
+            </div>
+
+            <div className="px-5 sm:px-6 py-5">
+              <GitHubContributions
+                username={personal.githubUsername}
+                profileUrl={personal.github}
+                theme={theme}
+              />
+            </div>
+          </section>
+
+          {/* ===============================================================
+              5. STACK — Numbered Rows with Logos + 04 Workflow & AI
+             =============================================================== */}
+          <section id="stack" className="reveal-section scroll-mt-14" aria-labelledby="stack-heading">
+            <div className="ak-section-heading flex flex-wrap items-center justify-between gap-2">
+              <h2 id="stack-heading" className="text-xl font-medium">
+                Stack
+              </h2>
+              <div className="flex items-center gap-1" role="group" aria-label="Filter stack by familiarity">
+                {(['all', 'hands-on', 'exploring'] as StackFilter[]).map((level) => {
+                  const active = stackFilter === level;
+                  const label =
+                    level === 'all' ? 'All' : level === 'hands-on' ? 'Hands-on' : 'Exploring';
+                  return (
+                    <button
+                      key={level}
+                      type="button"
+                      onClick={() => setStackFilter(level)}
+                      aria-pressed={active}
+                      className={`px-2 py-1 rounded-[4px] font-mono-code text-[11px] transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[var(--bg-secondary)] text-[var(--accent)] font-medium'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="divide-y divide-dashed divide-[var(--border-subtle)]">
+              {filteredStack.map((group) => (
+                <div
+                  key={group.index}
+                  className="px-5 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-6"
+                >
+                  <div className="sm:w-52 shrink-0 flex items-baseline gap-2.5 pt-1">
+                    <span className="font-mono-code text-[11px] text-[var(--accent)]">
+                      {group.index}
+                    </span>
+                    <h3 className="font-mono-code text-xs text-[var(--text-muted)]">
+                      {group.title}
+                    </h3>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {group.items.map((tech) => (
+                      <span
+                        key={tech.name}
+                        title={
+                          tech.level === 'exploring'
+                            ? `${tech.name} — currently exploring`
+                            : `${tech.name} — hands-on`
+                        }
+                        className={`inline-flex items-center gap-1.5 rounded-[6px] border border-dashed px-2.5 py-1 font-mono-code text-xs transition-colors ${
+                          tech.level === 'hands-on'
+                            ? 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-section-bar)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <StackIcon name={tech.name} />
+                        <span>{tech.name}</span>
+                        {tech.level === 'exploring' && (
+                          <span className="text-[10px] text-[var(--accent)]" aria-hidden="true">
+                            ~
+                          </span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* ===============================================================
+              6. CURIOSITIES — Minimal Compact Expandable Rows
+             =============================================================== */}
+          <section id="interests" className="reveal-section scroll-mt-14" aria-labelledby="interests-heading">
+            <div className="ak-section-heading flex items-center justify-between gap-3">
+              <h2 id="interests-heading" className="text-xl font-medium">
+                Curiosities
+              </h2>
+              <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                Off the clock
+              </span>
+            </div>
+
+            <div className="px-5 sm:px-6 py-3 divide-y divide-dashed divide-[var(--border-subtle)]">
+              {interests.map((item) => {
+                const isExpanded = expandedInterestId === item.id;
+                return (
+                  <div key={item.id}>
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      onClick={() =>
+                        setExpandedInterestId((prev) => (prev === item.id ? null : item.id))
+                      }
+                      className="group flex min-h-10 w-full items-center justify-between gap-3 py-2 text-left cursor-pointer"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <CuriosityMiniIcon id={item.id} />
+                        <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
+                          {item.title}
+                        </span>
+                        <span className="font-mono-code text-xs text-[var(--text-muted)] truncate">
+                          {item.description}
+                        </span>
+                      </div>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-transform duration-200 ${
+                          isExpanded ? 'rotate-180 text-[var(--accent)]' : 'rotate-0'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    {isExpanded && (
+                      <div className="pb-3 pl-6.5 pr-2 space-y-1.5">
+                        <p className="font-mono-code text-xs leading-relaxed text-[var(--text-secondary)]">
+                          {item.detail}
+                        </p>
+                        {item.actionLabel && item.actionHref && (
+                          <a
+                            href={item.actionHref}
+                            className="inline-flex items-center gap-1 font-mono-code text-[11px] text-[var(--accent)] hover:underline"
+                          >
+                            <span>{item.actionLabel}</span>
+                            <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
                           </a>
                         )}
                       </div>
-                    </div>
-                  </article>
+                    )}
+                  </div>
                 );
               })}
             </div>
-          )}
-        </section>
+          </section>
 
-        {/* =================================================================
-            04 — A PLACE FOR UNFINISHED THOUGHTS
-           ================================================================= */}
-        <section id="notes" className="scroll-mt-24 pt-12 border-t border-[#E5DEC9]/80 dark:border-white/[0.08]">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <div className="lg:col-span-4 space-y-2">
-              <span className="font-mono-code text-xs text-amber-700 dark:text-teal-400 block">
-                04
-              </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                {notesSection.heading}
+          {/* ===============================================================
+              7. READING ROOM — Minimal Physical Bookshelf (Hover Shows Cover)
+             =============================================================== */}
+          <section
+            id="reading-room"
+            className="reveal-section scroll-mt-14"
+            aria-labelledby="reading-heading"
+          >
+            <div className="ak-section-heading flex items-center justify-between gap-3">
+              <h2 id="reading-heading" className="text-xl font-medium">
+                {readingRoom.heading}
               </h2>
+              <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                Hover a spine · {readingRoom.totalCount} books
+              </span>
             </div>
 
-            <div className="lg:col-span-8 space-y-5 max-w-2xl">
-              {notesSection.paragraphs.map((paragraph, idx) => (
-                <p
-                  key={idx}
-                  className="text-base text-slate-600 dark:text-slate-300 leading-relaxed"
-                >
-                  {paragraph}
-                </p>
-              ))}
-
-              <div className="no-print pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsNotesOpen(true)}
-                  className="group inline-flex items-center gap-2 font-display text-sm font-semibold text-slate-900 dark:text-white hover:text-amber-700 dark:hover:text-teal-300 transition-colors cursor-pointer"
-                >
-                  <span>Read my notes</span>
-                  <ArrowRight className="w-4 h-4 text-amber-700 dark:text-teal-400 group-hover:translate-x-1 transition-transform" />
-                </button>
-              </div>
+            <div className="px-4 sm:px-5 py-5">
+              <ReadingRoomShelf
+                books={readingRoom.books}
+                totalCount={readingRoom.totalCount}
+                goodreadsUrl={readingRoom.goodreadsUrl}
+              />
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* =================================================================
-            05 — A FEW QUESTIONS
-           ================================================================= */}
-        <section id="questions" className="scroll-mt-24 space-y-10 pt-12 border-t border-[#E5DEC9]/80 dark:border-white/[0.08]">
-          <div className="space-y-2">
-            <span className="font-mono-code text-xs text-amber-700 dark:text-teal-400 block">
-              05
-            </span>
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              {questions.heading}
-            </h2>
-          </div>
+          {/* ===============================================================
+              8. BOOKMARKS — Links Only (Writing Removed)
+             =============================================================== */}
+          <section
+            id="bookmarks"
+            className="reveal-section scroll-mt-14"
+            aria-labelledby="bookmarks-heading"
+          >
+            <div className="ak-section-heading flex items-center justify-between gap-3">
+              <h2 id="bookmarks-heading" className="text-xl font-medium">
+                Bookmarks
+              </h2>
+              <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                Links worth keeping
+              </span>
+            </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-            {questions.items.map((qa) => (
-              <div
-                key={qa.id}
-                className="observatory-card-rim pt-5 border-t border-[#E5DEC9]/80 dark:border-white/[0.07] space-y-2.5"
+            <div className="px-5 sm:px-6 py-4">
+              <ul className="space-y-0.5">
+                {bookmarks.map((bm) => (
+                  <li key={bm.id}>
+                    <a
+                      href={bm.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group flex min-h-10 w-full items-center justify-between gap-3 rounded-[4px] px-2.5 py-2 hover:bg-[var(--bg-muted)] transition-colors"
+                    >
+                      <div className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
+                        <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
+                          {bm.title}
+                        </span>
+                        <span className="font-mono-code text-xs text-[var(--text-muted)] truncate">
+                          {bm.description}
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 shrink-0">
+                        <span className="hidden sm:inline font-mono-code text-[11px] text-[var(--text-faint)]">
+                          {bm.source}
+                        </span>
+                        <ArrowUpRight
+                          className="w-3.5 h-3.5 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          {/* ===============================================================
+              9. SOCIALS — Ultra-Minimal Compact Inline Strip
+             =============================================================== */}
+          <section id="socials" className="reveal-section scroll-mt-14" aria-labelledby="socials-heading">
+            <div className="ak-section-heading flex items-center justify-between gap-3">
+              <h2 id="socials-heading" className="text-xl font-medium">
+                Socials
+              </h2>
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="inline-flex items-center gap-1.5 rounded-[4px] px-2 py-1 font-mono-code text-[11px] text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
               >
-                <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
-                  {qa.question}
-                </h3>
-                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {qa.answer}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* =================================================================
-            06 — BEFORE YOU LEAVE / SAY HELLO.
-           ================================================================= */}
-        <section id="closing" className="scroll-mt-24 pt-12 border-t border-[#E5DEC9]/80 dark:border-white/[0.08]">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <div className="lg:col-span-4 space-y-2">
-              <span className="font-mono-code text-xs text-amber-700 dark:text-teal-400 block">
-                06
-              </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                {closing.heading}
-              </h2>
+                {copiedEmail ? (
+                  <>
+                    <Check className="w-3 h-3 text-[var(--accent)]" aria-hidden="true" />
+                    <span className="text-[var(--accent)]">Email copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3 h-3" aria-hidden="true" />
+                    <span>Copy email</span>
+                  </>
+                )}
+              </button>
             </div>
 
-            <div className="lg:col-span-8 space-y-7 max-w-2xl">
-              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-                {closing.body}
-              </p>
-
-              <div className="space-y-5">
+            <div className="px-5 sm:px-6 py-4 flex flex-wrap items-center gap-x-5 gap-y-2.5">
+              {socials.map((social) => (
                 <a
-                  href={`mailto:${personal.email}`}
-                  className="inline-block font-serif-italic text-3xl sm:text-4xl text-amber-700 dark:text-teal-300 hover:underline"
+                  key={social.id}
+                  href={social.href}
+                  target={social.external ? '_blank' : undefined}
+                  rel={social.external ? 'noopener noreferrer' : undefined}
+                  className="group inline-flex items-center gap-1.5 py-1 text-sm text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors"
                 >
-                  {closing.cta}
+                  {renderSocialIcon(social.id)}
+                  <span className="font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+                    {social.label}
+                  </span>
+                  <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                    {social.handle}
+                  </span>
+                  <ArrowUpRight
+                    className="w-3 h-3 text-[var(--text-faint)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
+                    aria-hidden="true"
+                  />
                 </a>
-
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-2 font-mono-code text-xs text-slate-600 dark:text-slate-400">
-                  <button
-                    type="button"
-                    onClick={handleCopyEmail}
-                    className="no-print inline-flex items-center gap-1.5 text-slate-800 dark:text-slate-200 hover:text-amber-700 dark:hover:text-teal-400 transition-colors cursor-pointer"
-                  >
-                    {copiedEmail ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-amber-700 dark:text-teal-400" />
-                        <span>Copied {personal.email}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>{personal.email}</span>
-                      </>
-                    )}
-                  </button>
-
-                  <a
-                    href={personal.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 hover:text-amber-700 dark:hover:text-teal-400 transition-colors"
-                  >
-                    <span>GitHub</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </a>
-
-                  <a
-                    href={personal.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 hover:text-amber-700 dark:hover:text-teal-400 transition-colors"
-                  >
-                    <span>LinkedIn</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={() => downloadResumePdf(personal.linkedin)}
-                    className="no-print inline-flex items-center gap-1.5 hover:text-amber-700 dark:hover:text-teal-400 transition-colors cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Resume PDF</span>
-                  </button>
-                </div>
-              </div>
+              ))}
             </div>
-          </div>
-        </section>
-      </main>
+          </section>
+        </main>
 
-      {/* Scroll-Linked Walking Cat Companion along the bottom viewport rail */}
-      <ScrollCatCompanion activeSection={activeSection} theme={theme} />
+        {/* Akoder Centered Blur-Reveal Quote + Chai Colophon + Rising Nocturne Horizon Footer */}
+        <EditorialFooter personal={personal} theme={theme} />
+      </div>
 
-      {/* Custom Two-Layer Animated Illustrated Landscape & Functional Footer */}
-      <IllustratedFooter
-        personal={personal}
-        linkedinUrl={personal.linkedin}
+      {/* Modals & Command Palette */}
+      <CommandPalette
+        isOpen={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        items={commandItems}
         theme={theme}
-        onDownloadResume={() => downloadResumePdf(personal.linkedin)}
-        navLinks={[...NAV_LINKS, { id: 'closing', label: 'Say hello' }]}
       />
 
-      {/* Minimal Case Study Modal (No Thumbnail) */}
       <ProjectModal
-        project={modalProject}
-        onClose={() => setModalProject(null)}
-      />
-
-      {/* Unfinished Thoughts Notes Modal */}
-      <NotesModal
-        isOpen={isNotesOpen}
-        onClose={() => setIsNotesOpen(false)}
-        defaultNotes={notesSection.entries}
+        project={selectedProject}
+        onClose={() => setSelectedProject(null)}
       />
     </div>
   );
 }
+
+export default App;
