@@ -233,10 +233,11 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
 
         {/* Personal Sign-Off Line */}
         <p
-          className="ak-footer-item mt-5 text-center font-mono-code text-[11px] leading-relaxed tracking-[0.04em] text-[var(--text-muted)]"
+          className="ak-footer-item mt-5 inline-flex items-center justify-center gap-1.5 text-center font-mono-code text-[11px] leading-relaxed tracking-[0.04em] text-[var(--text-muted)]"
           style={{ '--item-delay': '240ms' } as React.CSSProperties}
         >
-          Made with curiosity.
+          <span>Made with curiosity.</span>
+          <span className="text-xs leading-none" aria-hidden="true">✨</span>
         </p>
 
         {/* Compact Utility & Social Row */}
@@ -316,24 +317,57 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           <span className="text-[var(--text-muted)]">({activeSat.orbit})</span>
         </div>
 
-        {/* Full-Width Responsive SVG Orbit Track + Larger Hoverable ISRO Satellite */}
+        {/* Full-Width Responsive Concentric Planetary Orbit Track + Hover Telemetry Trail */}
         <svg
           ref={orbitSvgRef}
-          viewBox="0 0 640 190"
+          viewBox="0 0 640 195"
           fill="none"
           className="pointer-events-none absolute inset-x-0 top-1 sm:top-2 z-20 w-full h-auto overflow-visible"
         >
+          <defs>
+            {/* Gradient for the glowing orbital telemetry stream along the arc */}
+            <linearGradient id="orbit-telemetry-grad" x1="0%" y1="50%" x2="100%" y2="50%">
+              <stop offset="0%" stopColor={theme === 'dark' ? '#34d399' : '#059669'} stopOpacity="0" />
+              <stop offset="28%" stopColor={theme === 'dark' ? '#34d399' : '#1447e6'} stopOpacity="0.85" />
+              <stop offset="50%" stopColor={theme === 'dark' ? '#f0a542' : '#1447e6'} stopOpacity="0.95" />
+              <stop offset="72%" stopColor={theme === 'dark' ? '#34d399' : '#059669'} stopOpacity="0.85" />
+              <stop offset="100%" stopColor={theme === 'dark' ? '#34d399' : '#059669'} stopOpacity="0" />
+            </linearGradient>
+
+            {/* Tapered wake trail behind the moving satellite */}
+            <linearGradient id="sat-wake-grad" x1="0%" y1="50%" x2="100%" y2="50%">
+              <stop offset="0%" stopColor={theme === 'dark' ? '#34d399' : '#1447e6'} stopOpacity="0" />
+              <stop offset="55%" stopColor={theme === 'dark' ? '#34d399' : '#1447e6'} stopOpacity="0.45" />
+              <stop offset="100%" stopColor={theme === 'dark' ? '#fbbf24' : '#059669'} stopOpacity="0.9" />
+            </linearGradient>
+          </defs>
+
+          {/* Smooth cubic-bezier planetary arc concentric with the pixelated Earth curvature */}
           <path
             id="earth-orbit-arc"
-            d="M 10 164 Q 320 -18 630 164"
+            d="M 6 164 C 170 46, 470 46, 634 164"
             stroke="currentColor"
-            strokeWidth="1.15"
+            strokeWidth="1.1"
             strokeDasharray="4 6"
-            className="text-[var(--text-faint)] opacity-40"
+            className={`transition-opacity duration-300 ${
+              satHovered ? 'text-[var(--text-muted)] opacity-60' : 'text-[var(--text-faint)] opacity-35'
+            }`}
+          />
+
+          {/* Subtle flowing orbital telemetry stream revealed on satellite hover */}
+          <path
+            d="M 6 164 C 170 46, 470 46, 634 164"
+            stroke="url(#orbit-telemetry-grad)"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeDasharray="10 14"
+            className={`telemetry-flow-anim transition-opacity duration-300 ${
+              satHovered ? 'opacity-90' : 'opacity-0'
+            }`}
           />
 
           <g
-            transform={reducedMotion ? 'translate(320, 72)' : undefined}
+            transform={reducedMotion ? 'translate(320, 76)' : undefined}
             role="button"
             tabIndex={0}
             aria-label={`ISRO ${activeSat.name} satellite (${activeSat.orbit}). Click to cycle ISRO satellites.`}
@@ -371,7 +405,53 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
             )}
 
             {/* Generous transparent hit target for effortless hovering */}
-            <circle cx="0" cy="0" r="34" fill="transparent" />
+            <circle cx="0" cy="0" r="36" fill="transparent" />
+
+            {/* Subtle tapered telemetry contrail + signal dots trailing behind the satellite on hover */}
+            <g
+              className={`pointer-events-none transition-opacity duration-300 ${
+                satHovered ? 'opacity-100' : 'opacity-0'
+              }`}
+              aria-hidden="true"
+            >
+              {/* Soft tapered telemetry wake */}
+              <path
+                d="M -86 -1 L -26 -3.2 L -26 2.8 L -86 1 Z"
+                fill="url(#sat-wake-grad)"
+                opacity="0.42"
+              />
+              <line
+                x1="-82"
+                y1="0"
+                x2="-26"
+                y2="0"
+                stroke="url(#sat-wake-grad)"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeDasharray="4 4"
+              />
+              {/* Trailing telemetry packet dots */}
+              <circle cx="-36" cy="0" r="1.7" fill={theme === 'dark' ? '#fbbf24' : '#1447e6'} opacity="0.9" />
+              <circle cx="-50" cy="0" r="1.35" fill={theme === 'dark' ? '#34d399' : '#059669'} opacity="0.68" />
+              <circle cx="-64" cy="0" r="1.0" fill={theme === 'dark' ? '#34d399' : '#059669'} opacity="0.42" />
+
+              {/* Downlink telemetry wave arcs radiating from the dish toward Earth */}
+              <path
+                d="M -5 16 C -1.5 19.5 1.5 19.5 5 16"
+                stroke={theme === 'dark' ? '#34d399' : '#059669'}
+                strokeWidth="1.2"
+                strokeLinecap="round"
+                className="telemetry-ping-anim"
+              />
+              <path
+                d="M -9 21 C -3 26.5 3 26.5 9 21"
+                stroke={theme === 'dark' ? '#f0a542' : '#1447e6'}
+                strokeWidth="1.1"
+                strokeLinecap="round"
+                className="telemetry-ping-anim"
+                style={{ animationDelay: '0.45s' }}
+              />
+            </g>
 
             {/* Scaled-up crisp ISRO satellite (1.48x) centered cleanly on the orbital arc */}
             <g transform="scale(1.48) translate(-19, -11)">

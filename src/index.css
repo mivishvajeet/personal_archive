@@ -327,6 +327,26 @@ html.theme-transitioning *::after {
   }
 }
 
+@keyframes telemetry-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+@keyframes telemetry-ping {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.85);
+  }
+}
+
 .hero-reveal-1 {
   animation: ak-text-enter 520ms var(--motion-ease) both;
 }
@@ -437,11 +457,23 @@ footer[data-visible='true'] .ak-horizon-stage {
   animation: star-twinkle var(--star-dur, 4s) ease-in-out var(--star-delay, 0s) infinite;
 }
 
+.telemetry-flow-anim {
+  animation: telemetry-flow 1.4s linear infinite;
+}
+
+.telemetry-ping-anim {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: telemetry-ping 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 .is-offscreen .nocturne-anim-a,
 .is-offscreen .earth-dome-anim,
 .is-offscreen .earth-glow-anim,
 .is-offscreen .satellite-beacon-anim,
-.is-offscreen .star-twinkle-anim {
+.is-offscreen .star-twinkle-anim,
+.is-offscreen .telemetry-flow-anim,
+.is-offscreen .telemetry-ping-anim {
   animation-play-state: paused !important;
 }
 
@@ -470,7 +502,9 @@ footer[data-visible='true'] .ak-horizon-stage {
   .earth-dome-anim,
   .earth-glow-anim,
   .satellite-beacon-anim,
-  .star-twinkle-anim {
+  .star-twinkle-anim,
+  .telemetry-flow-anim,
+  .telemetry-ping-anim {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
