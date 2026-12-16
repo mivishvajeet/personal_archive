@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUp, ArrowUpRight, Check, Copy } from 'lucide-react';
 import { RotatingEarthCanvas } from './RotatingEarthCanvas';
 
 interface EditorialFooterProps {
@@ -76,7 +75,6 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   const [isVisible, setIsVisible] = useState(false);
   const [inViewport, setInViewport] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [copiedEmail, setCopiedEmail] = useState(false);
   const [satHovered, setSatHovered] = useState(false);
   const [satIndex, setSatIndex] = useState(0);
 
@@ -132,52 +130,6 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
 
   const handleSatCycle = () => {
     setSatIndex((prev) => (prev + 1) % ISRO_SATELLITES.length);
-  };
-
-  const playCopyChime = () => {
-    try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const now = ctx.currentTime;
-
-      const playTone = (freq: number, start: number, duration: number, peakGain: number) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, start);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(peakGain, start + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(start);
-        osc.stop(start + duration + 0.02);
-      };
-
-      // Crisp two-note soft confirmation chime (A5 -> E6)
-      playTone(880, now, 0.11, 0.09);
-      playTone(1318.5, now + 0.065, 0.16, 0.08);
-
-      window.setTimeout(() => {
-        ctx.close().catch(() => {});
-      }, 400);
-    } catch {
-      // Ignore if audio playback is blocked or unsupported
-    }
-  };
-
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(personal.email);
-    playCopyChime();
-    setCopiedEmail(true);
-    window.setTimeout(() => setCopiedEmail(false), 2000);
-  };
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const activeSat = ISRO_SATELLITES[satIndex];
@@ -247,13 +199,14 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       {minimal ? (
         <div className="ak-footer-stack relative z-10 mx-auto flex max-w-[48rem] flex-col items-center px-6 pt-10 pb-2 sm:pt-12">
           <p
-            className="ak-footer-item font-serif-editorial italic text-xl leading-snug text-[var(--text-primary)]"
+            className="ak-footer-item inline-flex items-center justify-center gap-1.5 text-center font-mono-code text-[11px] leading-relaxed tracking-[0.03em] text-[var(--text-muted)]"
             style={{ '--item-delay': '80ms' } as React.CSSProperties}
           >
-            {personal.name}
+            <span>Just a person interested in everything</span>
+            <span className="ak-planet-float inline-block text-[13px] leading-none" aria-hidden="true">🪐</span>
           </p>
           <p
-            className="ak-footer-item mt-1.5 font-mono-code text-[10.5px] tracking-[0.06em] text-[var(--text-faint)]"
+            className="ak-footer-item mt-1.5 font-mono-code text-[10px] text-[var(--text-faint)]"
             style={{ '--item-delay': '180ms' } as React.CSSProperties}
           >
             © {new Date().getFullYear()} {personal.name}
@@ -285,99 +238,17 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
             </figcaption>
           </figure>
 
-          {/* Personal Sign-Off Line */}
           <p
-            className="ak-footer-item mt-5 inline-flex items-center justify-center gap-1.5 text-center font-mono-code text-[11px] leading-relaxed tracking-[0.04em] text-[var(--text-muted)]"
-            style={{ '--item-delay': '220ms' } as React.CSSProperties}
+            className="ak-footer-item mt-5 inline-flex items-center justify-center gap-1.5 text-center font-mono-code text-[11px] leading-relaxed tracking-[0.03em] text-[var(--text-muted)]"
+            style={{ '--item-delay': '240ms' } as React.CSSProperties}
           >
-            <span>Made with curiosity.</span>
-            <span className="text-xs leading-none" aria-hidden="true">✨</span>
+            <span>Just a person interested in everything</span>
+            <span className="ak-planet-float inline-block text-[13px] leading-none" aria-hidden="true">🪐</span>
           </p>
 
-          {/* Away From The Keyboard Note with Crisp Standard SVG */}
-          <div
-            className="ak-footer-item mt-3 flex flex-col items-center gap-0.5 text-center font-mono-code text-[11px] leading-relaxed"
-            style={{ '--item-delay': '280ms' } as React.CSSProperties}
-          >
-            <p className="inline-flex items-center justify-center gap-1.5 text-[var(--text-secondary)]">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-[var(--accent)] shrink-0"
-                aria-hidden="true"
-              >
-                <path d="M10 2v2" />
-                <path d="M14 2v2" />
-                <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />
-                <path d="M6 2v2" />
-              </svg>
-              <span>Away from the keyboard</span>
-            </p>
-            <p className="text-[10.5px] text-[var(--text-muted)]">
-              Leave a message, I will reply.
-            </p>
-          </div>
-
-          {/* Compact Utility & Social Row */}
-          <div
-            className="ak-footer-item no-print mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-[var(--text-secondary)]"
-            style={{ '--item-delay': '340ms' } as React.CSSProperties}
-          >
-            <a
-              href={personal.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group inline-flex items-center gap-1 py-1 font-mono-code text-xs hover:text-[var(--accent)] transition-colors"
-            >
-              <span>GitHub</span>
-              <ArrowUpRight className="w-3 h-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
-            </a>
-            <a
-              href={personal.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group inline-flex items-center gap-1 py-1 font-mono-code text-xs hover:text-[var(--accent)] transition-colors"
-            >
-              <span>LinkedIn</span>
-              <ArrowUpRight className="w-3 h-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
-            </a>
-            <button
-              type="button"
-              onClick={handleCopyEmail}
-              className="inline-flex items-center gap-1 py-1 font-mono-code text-xs hover:text-[var(--accent)] transition-colors cursor-pointer"
-            >
-              {copiedEmail ? (
-                <>
-                  <Check className="w-3 h-3 text-[var(--accent-mint)]" aria-hidden="true" />
-                  <span className="text-[var(--accent-mint)]">Email copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3 h-3" aria-hidden="true" />
-                  <span>{personal.email}</span>
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={scrollToTop}
-              aria-label="Scroll back to top"
-              className="inline-flex items-center gap-1 min-h-[30px] px-2.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-            >
-              <ArrowUp className="w-3 h-3" aria-hidden="true" />
-              <span className="font-mono-code text-[11px]">Top</span>
-            </button>
-          </div>
-
           <p
-            className="ak-footer-item mt-3 font-mono-code text-[10px] text-[var(--text-faint)]"
-            style={{ '--item-delay': '420ms' } as React.CSSProperties}
+            className="ak-footer-item mt-1.5 font-mono-code text-[10px] text-[var(--text-faint)]"
+            style={{ '--item-delay': '320ms' } as React.CSSProperties}
           >
             © {new Date().getFullYear()} {personal.name}
           </p>

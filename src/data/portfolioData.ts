@@ -337,11 +337,24 @@ export const PORTFOLIO_CONFIG = {
 
   currentlyBuilding: {
     label: 'Currently Building',
-    title: 'Building Akath Publications',
-    role: 'Book publishing house · Online operations',
-    description:
-      'Managing online operations, digital storefront, and publishing workflows for an independent Marathi book publishing house.',
-    url: 'https://github.com/mivishvajeet/akath-prakashan',
+    items: [
+      {
+        id: 'bharatmarg',
+        title: 'BharatMarg (भारतमार्ग)',
+        role: 'India’s Public Transport Atlas · Python & GIS',
+        description:
+          'A nationwide, map-first public transport discovery and infrastructure intelligence platform connecting Indian administrative geography across Bus, Rail, Metro, Air, and Water.',
+        url: 'https://github.com/mivishvajeet/BharatMarg',
+      },
+      {
+        id: 'akath-publications',
+        title: 'Building Akath Publications',
+        role: 'Book publishing house · Online operations',
+        description:
+          'Managing online operations, digital storefront, and publishing workflows for an independent Marathi book publishing house.',
+        url: 'https://github.com/mivishvajeet/akath-prakashan',
+      },
+    ],
   },
 
   about: {

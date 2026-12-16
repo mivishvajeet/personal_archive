@@ -46,13 +46,13 @@
   }
 
   .dark {
-    /* Rich Obsidian-Graphite Dark Theme — Warm Amber-Gold Accent + Emerald Live Status */
+    /* Refined Slate-Charcoal Dark Theme — Warm Amber Accent + Emerald Live Status */
     --bg-canvas: #0d0e11;
     --bg-header: rgba(13, 14, 17, 0.92);
     --bg-surface: #14161b;
     --bg-secondary: #1c1e26;
     --bg-muted: #232630;
-    --bg-section-bar: rgba(255, 255, 255, 0.032);
+    --bg-section-bar: rgba(255, 255, 255, 0.03);
     --bg-footer: #0d0e11;
     --text-primary: #f3f4f6;
     --text-secondary: #c5c9d4;
@@ -867,6 +867,596 @@ footer[data-visible='true'] .ak-horizon-stage {
   opacity: 1;
 }
 
+/* =========================================================================
+   EXACT AKODER.XYZ FLOATING TACTILE KEYCAP NAVBAR
+   ========================================================================= */
+
+.ak-nav-home-link,
+.ak-nav-tab,
+.ak-nav-utility,
+.ak-nav-github {
+  --surface-fill: var(--bg-secondary);
+  --surface-top: color-mix(in oklch, var(--surface-fill) 62%, var(--bg-canvas));
+  --surface-bottom: color-mix(in oklch, var(--surface-fill) 94%, var(--text-primary));
+  --surface-highlight: color-mix(in oklch, var(--bg-canvas) 85%, transparent);
+  --surface-lip: color-mix(in oklch, var(--text-primary) 7%, transparent);
+  --surface-ring: color-mix(in oklch, var(--text-primary) 12%, transparent);
+  --surface-shadow-sm: color-mix(in oklch, var(--text-primary) 10%, transparent);
+  --surface-shadow-lg: color-mix(in oklch, var(--text-primary) 8%, transparent);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dark .ak-nav-home-link,
+.dark .ak-nav-tab,
+.dark .ak-nav-utility,
+.dark .ak-nav-github {
+  --surface-fill: var(--bg-secondary);
+  --surface-top: color-mix(in oklch, var(--surface-fill) 92%, var(--text-primary));
+  --surface-bottom: color-mix(in oklch, var(--surface-fill) 86%, var(--bg-canvas));
+  --surface-highlight: color-mix(in oklch, var(--text-primary) 14%, transparent);
+  --surface-lip: color-mix(in oklch, var(--bg-canvas) 45%, transparent);
+  --surface-ring: color-mix(in oklch, var(--text-primary) 14%, transparent);
+  --surface-shadow-sm: color-mix(in oklch, var(--bg-canvas) 82%, transparent);
+  --surface-shadow-lg: color-mix(in oklch, var(--bg-canvas) 60%, transparent);
+}
+
+.ak-nav-home-link {
+  display: inline-flex;
+  height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: 12px;
+  color: var(--text-primary);
+  outline-offset: 2px;
+  text-decoration: none;
+}
+
+.ak-nav-tab {
+  --tab-ink: var(--text-secondary);
+  display: inline-flex;
+  height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+  border-radius: 12px;
+  color: var(--tab-ink);
+  outline-offset: 2px;
+  text-decoration: none;
+}
+
+.ak-nav-home-face,
+.ak-nav-label,
+.ak-nav-tile,
+.ak-nav-utility-face,
+.ak-nav-github-face {
+  display: inline-flex;
+  height: 28.8px;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, var(--surface-top), var(--surface-bottom));
+  box-shadow:
+    inset 0 1px 0 var(--surface-highlight),
+    inset 0 -1px 0 var(--surface-lip),
+    0 0 0 1px var(--surface-ring),
+    0 1px 2px var(--surface-shadow-sm),
+    0 4px 10px -4px var(--surface-shadow-lg);
+  transition:
+    box-shadow var(--motion-fast) var(--motion-ease),
+    transform var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
+}
+
+.ak-nav-home-face {
+  border-radius: 9999px;
+  padding-inline: 13px;
+  font-size: 16.5px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.ak-nav-label {
+  border-radius: 9999px;
+  padding-inline: 12.6px;
+  font-size: 11.7px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.005em;
+}
+
+.ak-nav-tile {
+  width: 28.8px;
+  border-radius: 8px;
+}
+
+.ak-nav-tile > svg {
+  width: 17px;
+  height: 17px;
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+
+.ak-nav-tile > .ak-nav-plus {
+  width: 14.4px;
+  height: 14.4px;
+}
+
+/* Accent-tinted primary tab (matches akoder.xyz's Components tab) */
+.ak-nav-accent {
+  --surface-fill: color-mix(in oklch, var(--accent) 11%, var(--bg-canvas));
+  --surface-ring: color-mix(in oklch, var(--accent) 24%, transparent);
+  --tab-ink: var(--accent);
+}
+
+.dark .ak-nav-accent {
+  --surface-fill: color-mix(in oklch, var(--accent) 16%, var(--bg-canvas));
+  --surface-top: color-mix(in oklch, var(--surface-fill) 88%, var(--accent));
+  --surface-bottom: color-mix(in oklch, var(--surface-fill) 84%, var(--bg-canvas));
+  --surface-highlight: color-mix(in oklch, var(--accent) 28%, transparent);
+  --surface-ring: color-mix(in oklch, var(--accent) 30%, transparent);
+}
+
+/* Active / Open / Mobile-Trigger inverted high-contrast keycap */
+.ak-nav-tab[data-active='true'],
+.ak-nav-tab[data-state='open'],
+.ak-nav-mobile-trigger {
+  --surface-fill: var(--text-primary);
+  --surface-top: color-mix(in oklch, var(--text-primary) 90%, var(--bg-canvas));
+  --surface-bottom: var(--text-primary);
+  --surface-highlight: color-mix(in oklch, var(--bg-canvas) 20%, transparent);
+  --surface-lip: color-mix(in oklch, var(--bg-canvas) 10%, transparent);
+  --surface-ring: color-mix(in oklch, var(--text-primary) 25%, transparent);
+  --tab-ink: var(--bg-canvas);
+}
+
+.dark .ak-nav-tab[data-active='true'],
+.dark .ak-nav-tab[data-state='open'],
+.dark .ak-nav-mobile-trigger {
+  --surface-top: var(--text-primary);
+  --surface-bottom: color-mix(in oklch, var(--text-primary) 88%, var(--bg-canvas));
+  --surface-highlight: color-mix(in oklch, var(--text-primary) 65%, transparent);
+  --surface-lip: color-mix(in oklch, var(--bg-canvas) 20%, transparent);
+  --surface-ring: color-mix(in oklch, var(--text-primary) 30%, transparent);
+}
+
+.ak-nav-accent[data-active='true'] {
+  --surface-fill: var(--accent);
+  --surface-top: color-mix(in oklch, var(--accent) 88%, var(--accent-ink));
+  --surface-bottom: color-mix(in oklch, var(--accent) 92%, var(--text-primary));
+  --surface-highlight: color-mix(in oklch, var(--accent-ink) 26%, transparent);
+  --surface-lip: color-mix(in oklch, var(--text-primary) 18%, transparent);
+  --surface-ring: color-mix(in oklch, var(--accent) 45%, transparent);
+  --tab-ink: var(--accent-ink);
+}
+
+.dark .ak-nav-accent[data-active='true'] {
+  --surface-top: color-mix(in oklch, var(--accent) 88%, var(--text-primary));
+  --surface-bottom: color-mix(in oklch, var(--accent) 86%, var(--accent-ink));
+  --surface-highlight: color-mix(in oklch, var(--text-primary) 32%, transparent);
+  --surface-lip: color-mix(in oklch, var(--accent-ink) 35%, transparent);
+  --surface-ring: color-mix(in oklch, var(--accent) 45%, transparent);
+}
+
+.ak-nav-tab[data-state='open'] .ak-nav-plus {
+  transform: rotate(45deg);
+}
+
+/* Right utility cluster keycaps */
+.ak-nav-utility {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: var(--text-muted);
+  outline-offset: 2px;
+}
+
+.ak-nav-utility-face {
+  position: relative;
+  display: flex;
+  width: 28.8px;
+  border-radius: 8px;
+}
+
+.ak-nav-github {
+  display: inline-flex;
+  height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: 12px;
+  color: var(--text-muted);
+  outline-offset: 2px;
+}
+
+.ak-nav-github-face {
+  min-width: 39.6px;
+  gap: 5.4px;
+  border-radius: 9999px;
+  padding-inline: 10.8px;
+}
+
+/* 3D coin-flip stage inside GitHub pill */
+.ak-nav-flip-stage {
+  position: relative;
+  display: block;
+  width: 16.2px;
+  height: 16.2px;
+  flex-shrink: 0;
+  perspective: 180px;
+}
+
+.ak-nav-flip-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ak-nav-flip-front,
+.ak-nav-flip-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.ak-nav-flip-back {
+  transform: rotateY(180deg);
+}
+
+.ak-nav-github:focus-visible .ak-nav-flip-inner {
+  transform: rotateX(12deg) rotateY(180deg);
+}
+
+/* Desktop fine-pointer tactile hover + press physics */
+@media (hover: hover) and (pointer: fine) {
+  .ak-nav-home-link:hover,
+  .ak-nav-tab:hover,
+  .ak-nav-utility:hover,
+  .ak-nav-github:hover {
+    --surface-fill: color-mix(in oklch, var(--bg-secondary) 92%, var(--text-primary));
+    --surface-ring: color-mix(in oklch, var(--text-primary) 18%, transparent);
+    --surface-shadow-sm: color-mix(in oklch, var(--text-primary) 14%, transparent);
+    --surface-shadow-lg: color-mix(in oklch, var(--text-primary) 12%, transparent);
+  }
+
+  .dark .ak-nav-home-link:hover,
+  .dark .ak-nav-tab:hover,
+  .dark .ak-nav-utility:hover,
+  .dark .ak-nav-github:hover {
+    --surface-fill: color-mix(in oklch, var(--bg-secondary) 86%, var(--text-primary));
+    --surface-highlight: color-mix(in oklch, var(--text-primary) 20%, transparent);
+    --surface-ring: color-mix(in oklch, var(--text-primary) 22%, transparent);
+    --surface-shadow-sm: color-mix(in oklch, var(--bg-canvas) 88%, transparent);
+    --surface-shadow-lg: color-mix(in oklch, var(--bg-canvas) 68%, transparent);
+  }
+
+  .ak-nav-home-link:hover {
+    color: var(--accent);
+  }
+
+  .ak-nav-accent:hover {
+    --surface-fill: color-mix(in oklch, var(--accent) 18%, var(--bg-canvas));
+    --surface-ring: color-mix(in oklch, var(--accent) 34%, transparent);
+  }
+
+  .dark .ak-nav-accent:hover {
+    --surface-fill: color-mix(in oklch, var(--accent) 24%, var(--bg-canvas));
+    --surface-highlight: color-mix(in oklch, var(--accent) 36%, transparent);
+    --surface-ring: color-mix(in oklch, var(--accent) 40%, transparent);
+  }
+
+  .ak-nav-tab[data-active='true']:hover,
+  .ak-nav-tab[data-state='open']:hover,
+  .ak-nav-mobile-trigger:hover {
+    --surface-fill: var(--text-primary);
+  }
+
+  .ak-nav-accent[data-active='true']:hover {
+    --surface-fill: var(--accent);
+  }
+
+  .ak-nav-utility:hover,
+  .ak-nav-github:hover {
+    color: var(--text-primary);
+  }
+
+  .ak-nav-github:hover .ak-nav-flip-inner {
+    transform: rotateX(12deg) rotateY(180deg);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .ak-nav-home-link:hover .ak-nav-home-face,
+  .ak-nav-tab:hover .ak-nav-label,
+  .ak-nav-tab:hover .ak-nav-tile,
+  .ak-nav-utility:hover .ak-nav-utility-face,
+  .ak-nav-github:hover .ak-nav-github-face {
+    transform: translateY(-0.5px);
+  }
+
+  .ak-nav-tab:hover .ak-nav-tile > svg:not(.ak-nav-plus) {
+    transform: translateY(-2px) rotate(-7deg);
+  }
+
+  .ak-nav-home-link:active .ak-nav-home-face,
+  .ak-nav-tab:active .ak-nav-label,
+  .ak-nav-tab:active .ak-nav-tile,
+  .ak-nav-utility:active .ak-nav-utility-face,
+  .ak-nav-github:active .ak-nav-github-face {
+    box-shadow:
+      inset 0 1px 1.5px var(--surface-lip),
+      0 0 0 1px var(--surface-ring),
+      0 1px 1px var(--surface-shadow-sm);
+    transform: translateY(1px);
+  }
+}
+
+/* Entrance reveal animations matching akoder.xyz */
+@media (prefers-reduced-motion: no-preference) {
+  .ak-nav-reveal {
+    animation:
+      ak-nav-rise 280ms var(--motion-ease) backwards,
+      ak-nav-fade 180ms var(--motion-ease) backwards;
+  }
+
+  .ak-nav-menu-item {
+    animation:
+      ak-nav-menu-rise 240ms var(--motion-ease) var(--item-delay, 0ms) backwards,
+      ak-nav-fade 180ms var(--motion-ease) var(--item-delay, 0ms) backwards;
+  }
+}
+
+@keyframes ak-nav-rise {
+  0% {
+    transform: translateY(-10px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes ak-nav-menu-rise {
+  0% {
+    transform: translateY(-6px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes ak-nav-fade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* =========================================================================
+   MARIO DIGGING LINE ANIMATION (CURRENTLY BUILDING TRACK)
+   ========================================================================= */
+
+.mario-walker-actor {
+  animation: mario-patrol-x 18s linear infinite;
+  will-change: left;
+}
+
+.mario-walker-flip {
+  animation: mario-patrol-flip 18s steps(1, end) infinite;
+}
+
+.mario-trail-glow {
+  animation: mario-trail-sweep 18s linear infinite;
+}
+
+.mario-bob {
+  animation: mario-step-bob 0.48s steps(2, end) infinite;
+}
+
+.mario-pickaxe {
+  transform-box: view-box;
+  transform-origin: 13px 10.5px;
+  animation: mario-pick-swing 0.48s ease-in-out infinite;
+}
+
+.mario-chip {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  width: 2.5px;
+  height: 2.5px;
+  pointer-events: none;
+}
+
+.mario-chip-1 {
+  background-color: var(--accent);
+  animation: mario-chip-arc-1 0.48s ease-out infinite;
+}
+
+.mario-chip-2 {
+  background-color: #a16207;
+  animation: mario-chip-arc-2 0.48s ease-out infinite;
+}
+
+.mario-chip-3 {
+  background-color: var(--accent-warm);
+  animation: mario-chip-arc-3 0.48s ease-out infinite;
+}
+
+@keyframes mario-patrol-x {
+  0% {
+    left: 0%;
+  }
+  48% {
+    left: calc(100% - 28px);
+  }
+  50% {
+    left: calc(100% - 28px);
+  }
+  98% {
+    left: 0%;
+  }
+  100% {
+    left: 0%;
+  }
+}
+
+@keyframes mario-patrol-flip {
+  0%,
+  49.9% {
+    transform: scaleX(1);
+  }
+  50%,
+  99.9% {
+    transform: scaleX(-1);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes mario-trail-sweep {
+  0% {
+    transform: scaleX(0);
+  }
+  48% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(1);
+  }
+  98% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes mario-step-bob {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes mario-pick-swing {
+  0%,
+  100% {
+    transform: rotate(-36deg);
+  }
+  52% {
+    transform: rotate(34deg);
+  }
+  68% {
+    transform: rotate(22deg);
+  }
+}
+
+@keyframes mario-chip-arc-1 {
+  0%,
+  48% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(2px, -3px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(8px, -11px) scale(0.4);
+  }
+}
+
+@keyframes mario-chip-arc-2 {
+  0%,
+  48% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  56% {
+    opacity: 0.95;
+    transform: translate(-1px, -4px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(4px, -14px) scale(0.4);
+  }
+}
+
+@keyframes mario-chip-arc-3 {
+  0%,
+  48% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  58% {
+    opacity: 0.9;
+    transform: translate(3px, -2px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(11px, -6px) scale(0.35);
+  }
+}
+
+/* Floating orbital tilt animation for the footer ringed-planet emoji */
+.ak-planet-float {
+  display: inline-block;
+  transform-origin: center;
+  animation: ak-planet-orbit 4.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes ak-planet-orbit {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-10deg) scale(1);
+  }
+  50% {
+    transform: translateY(-2.5px) rotate(12deg) scale(1.06);
+  }
+}
+
+/* Gentle double-pulse heartbeat for the footer ❤️‍🔥 heart */
+.ak-heart-beat {
+  display: inline-block;
+  transform-origin: center;
+  animation: ak-heart-pulse 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes ak-heart-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.18);
+  }
+  26% {
+    transform: scale(1.02);
+  }
+  38% {
+    transform: scale(1.14);
+  }
+  54% {
+    transform: scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -889,6 +1479,22 @@ footer[data-visible='true'] .ak-horizon-stage {
   .ak-footer-item,
   .ak-horizon-stage,
   .ak-page-enter,
+  .ak-nav-reveal,
+  .ak-nav-menu-item,
+  .ak-nav-home-face,
+  .ak-nav-label,
+  .ak-nav-tile,
+  .ak-nav-utility-face,
+  .ak-nav-github-face,
+  .ak-nav-flip-inner,
+  .mario-walker-actor,
+  .mario-walker-flip,
+  .mario-trail-glow,
+  .mario-bob,
+  .mario-pickaxe,
+  .mario-chip,
+  .ak-planet-float,
+  .ak-heart-beat,
   .nocturne-anim-a,
   .earth-dome-anim,
   .earth-glow-anim,

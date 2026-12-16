@@ -5,16 +5,10 @@ import {
   Bookmark,
   Check,
   ChevronDown,
-  Command,
   Copy,
   Github,
   Linkedin,
   Mail,
-  Menu,
-  Moon,
-  Search,
-  Sun,
-  X,
 } from 'lucide-react';
 import {
   BookmarkKind,
@@ -22,6 +16,8 @@ import {
   ProjectItem,
 } from './data/portfolioData';
 import { BOLLYWOOD_CASE_STUDY } from './data/cinemaCaseStudies';
+import { AkoderNavbar, AkoderNavItem } from './components/AkoderNavbar';
+import { MarioDiggingLine } from './components/MarioDiggingLine';
 import { WaveHeader } from './components/WaveHeader';
 import { FrameGutters } from './components/FrameGutters';
 import { CommandItem, CommandPalette } from './components/CommandPalette';
@@ -48,9 +44,8 @@ function getCaseStudySlugFromHash(): string | null {
 type WorkFilter = 'all' | 'data' | 'web';
 type StackFilter = 'all' | 'hands-on' | 'exploring';
 
-const NAV_ITEMS = [
-  { id: 'about', label: 'About' },
-  { id: 'work', label: 'Work' },
+const NAV_ITEMS: AkoderNavItem[] = [
+  { id: 'work', label: 'Work', accent: true },
   { id: 'stack', label: 'Stack' },
   { id: 'reading-room', label: 'Reading' },
   { id: 'bookmarks', label: 'Bookmarks' },
@@ -108,16 +103,14 @@ export function App() {
   const [showLocalTime, setShowLocalTime] = useState(false);
   const [indiaTime, setIndiaTime] = useState(getIndiaTimeLabel);
   const [dynamicGreeting, setDynamicGreeting] = useState(getDynamicTimeGreeting);
-  const [navVisible, setNavVisible] = useState(true);
-  const navVisibleRef = useRef(true);
-  const lastScrollYRef = useRef(0);
-  const progressBarRef = useRef<HTMLDivElement | null>(null);
-  const [activeSection, setActiveSection] = useState<string>('about');
-  const activeSectionRef = useRef<string>('about');
+  const [activeSection, setActiveSection] = useState<string>('');
+  const activeSectionRef = useRef<string>('');
   const [aboutExpanded, setAboutExpanded] = useState(false);
 
-  // Work filters & collapsible year folders
+  // Work filters, per-project fold states & collapsible year folders
   const [workFilter, setWorkFilter] = useState<WorkFilter>('all');
+  const [openBuilds, setOpenBuilds] = useState<Record<string, boolean>>({});
+  const [airlyticsExpanded, setAirlyticsExpanded] = useState(false);
   const [openYears, setOpenYears] = useState<Record<string, boolean>>({
     '2026': true,
   });
@@ -256,40 +249,14 @@ export function App() {
     return () => window.clearInterval(id);
   }, [showLocalTime]);
 
-  // Zero-jank rAF scroll handler: GPU progress bar via ref, state updates only on discrete changes
+  // Zero-jank rAF scroll spy for active navbar tab
   useEffect(() => {
-    lastScrollYRef.current = window.scrollY;
     let rafId = 0;
 
     const updateOnFrame = () => {
       rafId = 0;
-      const y = window.scrollY;
-      const lastY = lastScrollYRef.current;
-
-      let nextVisible = navVisibleRef.current;
-      if (y <= 72) {
-        nextVisible = true;
-      } else if (y > lastY + 8) {
-        nextVisible = false;
-      } else if (y < lastY - 6) {
-        nextVisible = true;
-      }
-      lastScrollYRef.current = y;
-
-      if (nextVisible !== navVisibleRef.current) {
-        navVisibleRef.current = nextVisible;
-        setNavVisible(nextVisible);
-        if (!nextVisible) setMobileMenuOpen(false);
-      }
-
-      if (progressBarRef.current) {
-        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-        const ratio = docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0;
-        progressBarRef.current.style.transform = `scaleX(${ratio})`;
-      }
-
-      const triggerY = y + 140;
-      let current = NAV_ITEMS[0].id;
+      const triggerY = window.scrollY + 150;
+      let current = '';
       for (const item of NAV_ITEMS) {
         const el = document.getElementById(item.id);
         if (el && el.offsetTop <= triggerY) {
@@ -534,142 +501,19 @@ export function App() {
       {/* Akoder XL Outer Dotted Gutters with Pointer Spotlight */}
       <FrameGutters />
 
-      {/* Auto-Hide / Scroll-Up Reveal Header (hides when scrolling down, reveals when scrolling up) */}
-      <header
-        className={`sticky top-0 z-30 w-full border-b border-[var(--border-subtle)] bg-[var(--bg-header)] backdrop-blur-md transition-transform duration-300 ease-out will-change-transform no-print ${
-          navVisible ? 'translate-y-0' : '-translate-y-full'
-        }`}
-      >
-        <div className="relative mx-auto flex h-13 w-full max-w-[48rem] items-center justify-between gap-3 border-x border-[var(--border-subtle)] px-5 sm:px-6">
-          <a
-            href="#top"
-            className="inline-flex items-center font-serif-editorial text-lg leading-none tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors whitespace-nowrap shrink-0"
-          >
-            {personal.shortName}
-          </a>
-
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
-            {NAV_ITEMS.map((item) => {
-              const isActive = activeSection === item.id;
-              return (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  aria-current={isActive ? 'true' : undefined}
-                  className={`relative px-2.5 py-1.5 rounded-[4px] font-mono-code text-xs transition-colors whitespace-nowrap ${
-                    isActive
-                      ? 'text-[var(--text-primary)] font-medium'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]'
-                  }`}
-                >
-                  {item.label}
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-2.5 -bottom-[9px] h-[2px] rounded-full bg-[var(--accent)]"
-                    />
-                  )}
-                </a>
-              );
-            })}
-          </nav>
-
-          {/* Akoder Beveled Utility Buttons */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setCommandOpen(true)}
-              aria-label="Open quick command palette"
-              className="ak-util-btn inline-flex h-8 items-center gap-1.5 rounded-[6px] px-2.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-            >
-              <Search className="w-3.5 h-3.5 sm:hidden" aria-hidden="true" />
-              <Command className="hidden sm:inline w-3 h-3" aria-hidden="true" />
-              <span className="hidden sm:inline font-mono-code text-[11px]">K</span>
-            </button>
-
-            <a
-              href={personal.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="GitHub profile"
-              className="ak-util-btn inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              <Github className="w-3.5 h-3.5" aria-hidden="true" />
-            </a>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="ak-util-btn inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-3.5 h-3.5" aria-hidden="true" />
-              ) : (
-                <Moon className="w-3.5 h-3.5" aria-hidden="true" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-expanded={mobileMenuOpen}
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="ak-util-btn md:hidden inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-            >
-              {mobileMenuOpen ? (
-                <X className="w-3.5 h-3.5" aria-hidden="true" />
-              ) : (
-                <Menu className="w-3.5 h-3.5" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-
-          {/* Hairline GPU reading progress bar along bottom edge of header */}
-          <div
-            ref={progressBarRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] bg-[var(--accent)] origin-left will-change-transform"
-            style={{ transform: 'scaleX(0)' }}
-          />
-        </div>
-
-        {/* Smooth Accordion Mobile Drawer */}
-        <div
-          className={`ak-accordion md:hidden ${mobileMenuOpen ? '' : 'pointer-events-none'}`}
-          data-open={mobileMenuOpen ? 'true' : 'false'}
-          aria-hidden={!mobileMenuOpen}
-        >
-          <div className="ak-accordion-inner">
-            <nav
-              aria-label="Mobile navigation"
-              className="mx-auto max-w-[48rem] border-x border-t border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-5 py-3"
-            >
-              <div className="grid grid-cols-2 gap-1.5">
-                {NAV_ITEMS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    tabIndex={mobileMenuOpen ? 0 : -1}
-                    onClick={() => jumpToSection(item.id)}
-                    className="min-h-[40px] px-3 py-2 rounded-[4px] text-left font-mono-code text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors cursor-pointer"
-                  >
-                    {item.label}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  tabIndex={mobileMenuOpen ? 0 : -1}
-                  onClick={() => jumpToSection('socials')}
-                  className="min-h-[40px] px-3 py-2 rounded-[4px] text-left font-mono-code text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors cursor-pointer"
-                >
-                  Socials
-                </button>
-              </div>
-            </nav>
-          </div>
-        </div>
-      </header>
+      {/* Floating Sticky Tactile Keycap Navbar (exact akoder.xyz architecture) */}
+      <AkoderNavbar
+        brandName={personal.shortName}
+        items={NAV_ITEMS}
+        activeSection={activeSection}
+        theme={theme}
+        mobileMenuOpen={mobileMenuOpen}
+        onToggleMobileMenu={() => setMobileMenuOpen((prev) => !prev)}
+        onCloseMobileMenu={() => setMobileMenuOpen(false)}
+        onOpenCommand={() => setCommandOpen(true)}
+        onToggleTheme={toggleTheme}
+        onJumpToSection={jumpToSection}
+      />
 
       {/* Main 48rem (768px) Solid-Bordered Editorial Column */}
       <div className="relative z-10 mx-auto w-full max-w-[48rem] border-x border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
@@ -868,43 +712,98 @@ export function App() {
             </div>
 
             <div className="px-5 sm:px-6 py-5 space-y-5">
-              {/* Featured Ongoing Venture Sub-Section: Editorial Status Header + Crisp Display Card */}
-              <a
-                href={currentlyBuilding.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group relative block overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-all duration-200 hover:border-[var(--border-strong)]"
-              >
-                <div className="flex items-center justify-between gap-3 border-b border-dashed border-[var(--border-subtle)] bg-[var(--bg-section-bar)] px-4 py-2">
-                  <div className="flex flex-wrap items-center gap-2 font-mono-code text-[10.5px]">
-                    <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent-mint)] opacity-55" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent-mint)]" />
+              {/* Currently Building — Architectural Container with Traveling Pixel Mario Digging Line */}
+              <div className="relative overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                {/* Header bar + animated Mario digging along the horizontal line */}
+                <div className="px-4 pt-3 pb-0.5">
+                  <div className="flex items-center justify-between gap-2 font-mono-code text-[11px]">
+                    <span className="inline-flex items-center gap-2 font-medium text-[var(--accent-mint)]">
+                      <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent-mint)] opacity-75" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent-mint)]" />
+                      </span>
+                      <span>{currentlyBuilding.label}</span>
                     </span>
-                    <span className="uppercase tracking-[0.1em] font-medium text-[var(--accent-mint)]">
-                      {currentlyBuilding.label}
+                    <span className="text-[10.5px] text-[var(--text-faint)]">
+                      {currentlyBuilding.items.length} active
                     </span>
-                    <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
-                    <span className="text-[var(--text-muted)]">{currentlyBuilding.role}</span>
                   </div>
-                  <span className="inline-flex items-center gap-1 font-mono-code text-[10.5px] text-[var(--text-faint)] group-hover:text-[var(--accent)] transition-colors shrink-0">
-                    <span className="hidden sm:inline">Visit</span>
-                    <ArrowUpRight
-                      className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      aria-hidden="true"
-                    />
-                  </span>
+                  <MarioDiggingLine />
                 </div>
 
-                <div className="border-l-2 border-l-[var(--accent-mint)]/75 px-4 py-3.5 space-y-1.5">
-                  <h3 className="font-serif-editorial text-[22px] leading-tight tracking-[-0.01em] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
-                    {currentlyBuilding.title}
-                  </h3>
-                  <p className="text-[13px] leading-relaxed text-[var(--text-secondary)] max-w-[58ch]">
-                    {currentlyBuilding.description}
-                  </p>
+                {/* Active Builds List (BharatMarg + Akath Publications) — Foldable per project */}
+                <div className="divide-y divide-dashed divide-[var(--border-subtle)]">
+                  {currentlyBuilding.items.map((build) => {
+                    const isBuildOpen = !!openBuilds[build.id];
+                    return (
+                      <div
+                        key={build.id}
+                        className="group relative overflow-hidden transition-colors duration-150 hover:bg-[var(--bg-section-bar)]"
+                      >
+                        <div
+                          className="ak-blueprint-bg pointer-events-none absolute inset-0 opacity-30 transition-opacity duration-150 group-hover:opacity-80"
+                          aria-hidden="true"
+                        />
+                        <div className="ak-bm-shine group-hover:opacity-100" aria-hidden="true" />
+
+                        <div className="relative z-10 flex items-center justify-between gap-3 px-4 py-3">
+                          <button
+                            type="button"
+                            aria-expanded={isBuildOpen}
+                            onClick={() =>
+                              setOpenBuilds((prev) => ({
+                                ...prev,
+                                [build.id]: !isBuildOpen,
+                              }))
+                            }
+                            className="flex flex-1 min-w-0 items-center justify-between gap-3 text-left cursor-pointer"
+                          >
+                            <div className="min-w-0 space-y-0.5">
+                              <h3 className="font-serif-editorial text-[20px] leading-snug tracking-[-0.01em] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+                                {build.title}
+                              </h3>
+                              <div className="font-mono-code text-[11px] text-[var(--text-muted)] truncate">
+                                {build.role}
+                              </div>
+                            </div>
+
+                            <ChevronDown
+                              className={`w-3.5 h-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-200 group-hover:text-[var(--accent)] ${
+                                isBuildOpen ? 'rotate-0' : '-rotate-90'
+                              }`}
+                              aria-hidden="true"
+                            />
+                          </button>
+
+                          <a
+                            href={build.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Open ${build.title} on GitHub`}
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-[var(--text-faint)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--accent)]"
+                          >
+                            <Github className="w-3.5 h-3.5" aria-hidden="true" />
+                          </a>
+                        </div>
+
+                        <div
+                          className={`ak-accordion relative z-10 ${isBuildOpen ? '' : 'pointer-events-none'}`}
+                          data-open={isBuildOpen ? 'true' : 'false'}
+                          aria-hidden={!isBuildOpen}
+                        >
+                          <div className="ak-accordion-inner">
+                            <div className="px-4 pb-3.5 pt-0.5">
+                              <p className="border-t border-dashed border-[var(--border-subtle)] pt-2.5 text-xs leading-relaxed text-[var(--text-secondary)] max-w-[58ch]">
+                                {build.description}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              </a>
+              </div>
 
               {primaryYears.map(([year, yearProjects]) => {
                 const isOpen = openYears[year] ?? true;
@@ -995,76 +894,99 @@ export function App() {
                             style={{ '--stagger-delay': `${idx * 40}ms` } as React.CSSProperties}
                           >
                             {project.flagship ? (
-                              <div className="group flex items-start justify-between gap-2 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] transition-colors mb-2">
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedProject(project)}
-                                  className="flex flex-1 min-w-0 flex-col gap-2 px-3.5 py-3 text-left cursor-pointer"
-                                >
-                                  <div className="flex items-center justify-between gap-2 w-full">
+                              <div className="group rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] transition-colors mb-2 overflow-hidden">
+                                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+                                  <button
+                                    type="button"
+                                    aria-expanded={airlyticsExpanded}
+                                    onClick={() => setAirlyticsExpanded((prev) => !prev)}
+                                    className="flex flex-1 min-w-0 items-center justify-between gap-3 text-left cursor-pointer"
+                                  >
                                     <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
                                       <span className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
                                         {project.title}
-                                      </span>
-                                      <span className="font-mono-code text-[11px] font-medium text-[var(--accent)]">
-                                        Flagship
                                       </span>
                                       <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
                                       <span className="font-mono-code text-xs text-[var(--text-muted)]">
                                         {project.subtitle}
                                       </span>
                                     </div>
-                                    <ArrowUpRight
-                                      className="w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
+                                    <ChevronDown
+                                      className={`w-3.5 h-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-200 group-hover:text-[var(--accent)] ${
+                                        airlyticsExpanded ? 'rotate-0' : '-rotate-90'
+                                      }`}
                                       aria-hidden="true"
                                     />
-                                  </div>
-                                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                                    {project.description}
-                                  </p>
+                                  </button>
 
-                                  {/* Compact Monochrome Data-Flow Pipeline Schematic */}
-                                  {project.pipelineSteps && project.pipelineSteps.length > 0 && (
-                                    <div
-                                      className="flex flex-wrap items-center gap-1.5 pt-0.5 font-mono-code text-[10px]"
-                                      aria-label="Airlytics data pipeline flow"
+                                  {project.githubUrl && (
+                                    <a
+                                      href={project.githubUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      aria-label={`Open ${project.title} on GitHub`}
+                                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-[var(--text-faint)] hover:border-[var(--border-strong)] hover:text-[var(--accent)] transition-colors"
                                     >
-                                      {project.pipelineSteps.map((step, sIdx) => (
-                                        <React.Fragment key={step.label}>
-                                          <span className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2 py-0.5 text-[var(--text-primary)]">
-                                            {step.label}
-                                          </span>
-                                          {sIdx < project.pipelineSteps!.length - 1 && (
-                                            <span className="text-[var(--accent)]" aria-hidden="true">→</span>
-                                          )}
-                                        </React.Fragment>
-                                      ))}
-                                    </div>
+                                      <Github className="w-3.5 h-3.5" aria-hidden="true" />
+                                    </a>
                                   )}
+                                </div>
 
-                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono-code text-[10px] text-[var(--text-muted)]">
-                                    {project.technologies.map((tech, tIdx) => (
-                                      <React.Fragment key={tech}>
-                                        <span>{tech}</span>
-                                        {tIdx < project.technologies.length - 1 && (
-                                          <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
-                                        )}
-                                      </React.Fragment>
-                                    ))}
+                                <div
+                                  className={`ak-accordion ${airlyticsExpanded ? '' : 'pointer-events-none'}`}
+                                  data-open={airlyticsExpanded ? 'true' : 'false'}
+                                  aria-hidden={!airlyticsExpanded}
+                                >
+                                  <div className="ak-accordion-inner">
+                                    <div className="px-3.5 pb-3.5 pt-0.5 space-y-2.5">
+                                      <p className="border-t border-dashed border-[var(--border-subtle)] pt-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                                        {project.description}
+                                      </p>
+
+                                      {/* Compact Monochrome Data-Flow Pipeline Schematic */}
+                                      {project.pipelineSteps && project.pipelineSteps.length > 0 && (
+                                        <div
+                                          className="flex flex-wrap items-center gap-1.5 font-mono-code text-[10px]"
+                                          aria-label="Airlytics data pipeline flow"
+                                        >
+                                          {project.pipelineSteps.map((step, sIdx) => (
+                                            <React.Fragment key={step.label}>
+                                              <span className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2 py-0.5 text-[var(--text-primary)]">
+                                                {step.label}
+                                              </span>
+                                              {sIdx < project.pipelineSteps!.length - 1 && (
+                                                <span className="text-[var(--accent)]" aria-hidden="true">→</span>
+                                              )}
+                                            </React.Fragment>
+                                          ))}
+                                        </div>
+                                      )}
+
+                                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono-code text-[10px] text-[var(--text-muted)]">
+                                          {project.technologies.map((tech, tIdx) => (
+                                            <React.Fragment key={tech}>
+                                              <span>{tech}</span>
+                                              {tIdx < project.technologies.length - 1 && (
+                                                <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
+                                              )}
+                                            </React.Fragment>
+                                          ))}
+                                        </div>
+
+                                        <button
+                                          type="button"
+                                          tabIndex={airlyticsExpanded ? 0 : -1}
+                                          onClick={() => setSelectedProject(project)}
+                                          className="inline-flex items-center gap-1 font-mono-code text-[11px] text-[var(--accent)] hover:underline underline-offset-4 cursor-pointer"
+                                        >
+                                          <span>Details</span>
+                                          <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                                        </button>
+                                      </div>
+                                    </div>
                                   </div>
-                                </button>
-
-                                {project.githubUrl && (
-                                  <a
-                                    href={project.githubUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label={`Open ${project.title} on GitHub`}
-                                    className="mr-1.5 mt-2.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] text-[var(--text-faint)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
-                                  >
-                                    <Github className="w-3.5 h-3.5" aria-hidden="true" />
-                                  </a>
-                                )}
+                                </div>
                               </div>
                             ) : (
                               <div className="group flex items-center justify-between gap-2 rounded-[4px] hover:bg-[var(--bg-muted)] transition-colors">
@@ -1367,7 +1289,7 @@ export function App() {
                             </p>
                           )}
 
-                          {/* Clean Editorial Case Study Card Revealed Inside Expanded Cinema */}
+                          {/* Minimal Case Study Link Inside Expanded Cinema */}
                           {item.id === 'cinema' && (
                             <a
                               href={`${CASE_STUDY_HASH_PREFIX}${BOLLYWOOD_CASE_STUDY.slug}`}
@@ -1379,48 +1301,26 @@ export function App() {
                                 e.preventDefault();
                                 openCaseStudy(BOLLYWOOD_CASE_STUDY.slug);
                               }}
-                              className="group block rounded-[6px] border border-[var(--border-subtle)] border-l-2 border-l-[var(--accent)] bg-[var(--bg-surface)] px-4 py-3.5 transition-all duration-200 hover:border-[var(--border-strong)] hover:border-l-[var(--accent)]"
+                              className="group flex items-center justify-between gap-3 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 transition-colors hover:border-[var(--border-strong)]"
                             >
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono-code text-[10px] uppercase tracking-[0.11em]">
-                                <span className="font-medium text-[var(--accent)]">Case Study</span>
-                                <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
-                                <span className="text-[var(--text-muted)]">
-                                  {BOLLYWOOD_CASE_STUDY.timeframe}
+                              <div className="min-w-0 space-y-0.5">
+                                <span className="block font-mono-code text-[10.5px] text-[var(--accent)]">
+                                  Case study · {BOLLYWOOD_CASE_STUDY.timeframe}
                                 </span>
-                                <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
-                                <span className="text-[var(--text-muted)]">
-                                  {BOLLYWOOD_CASE_STUDY.readTime}
+                                <span className="block text-[13.5px] font-medium leading-snug text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+                                  {BOLLYWOOD_CASE_STUDY.title}
                                 </span>
                               </div>
-
-                              <h4 className="mt-1.5 font-serif-editorial text-[19px] sm:text-[20px] leading-[1.26] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
-                                {BOLLYWOOD_CASE_STUDY.title}
-                              </h4>
-
-                              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
-                                {BOLLYWOOD_CASE_STUDY.subtitle}
-                              </p>
-
-                              <div className="mt-3 pt-2.5 border-t border-dashed border-[var(--border-subtle)] flex items-center justify-between gap-2 font-mono-code text-[11px]">
-                                <span className="text-[var(--text-faint)]">
-                                  {BOLLYWOOD_CASE_STUDY.boxOfficeRows.length} films · {BOLLYWOOD_CASE_STUDY.references.length} sources
-                                </span>
-                                <span className="inline-flex items-center gap-1 text-[var(--text-secondary)] group-hover:text-[var(--accent)] transition-colors">
-                                  <span>Read case study</span>
-                                  <ArrowRight
-                                    className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1"
-                                    aria-hidden="true"
-                                  />
-                                </span>
-                              </div>
+                              <ArrowRight
+                                className="w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--accent)]"
+                                aria-hidden="true"
+                              />
                             </a>
                           )}
 
-                          {item.actionLabel && item.actionHref && (
+                          {!item.actionExternal && item.actionLabel && item.actionHref && (
                             <a
                               href={item.actionHref}
-                              target={item.actionExternal ? '_blank' : undefined}
-                              rel={item.actionExternal ? 'noopener noreferrer' : undefined}
                               tabIndex={isExpanded ? 0 : -1}
                               className="inline-flex items-center gap-1 font-mono-code text-[11px] text-[var(--accent)] hover:underline"
                             >
