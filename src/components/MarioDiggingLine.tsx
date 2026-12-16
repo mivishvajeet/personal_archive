@@ -16,10 +16,10 @@ export const MarioDiggingLine: React.FC = () => {
       {/* Subtle warm progress trail illuminated under the track */}
       <div className="mario-trail-glow absolute left-0 bottom-[5px] h-[1.5px] w-full origin-left bg-[var(--accent)]/60" />
 
-      {/* Traveling Mario + Pickaxe + Pixel Dirt Chips */}
-      <div className="mario-walker-track absolute inset-x-0 bottom-[5px] h-6">
-        <div className="mario-walker-actor absolute bottom-0 left-0 h-6 w-8">
-          <div className="mario-walker-flip relative h-full w-full">
+      {/* Traveling Mario + Pickaxe + Pixel Dirt Chips (pure GPU translate3d carrier) */}
+      <div className="mario-walker-track absolute left-0 right-7 bottom-[5px] h-6">
+        <div className="mario-walker-actor relative h-full w-full">
+          <div className="mario-walker-flip relative h-6 w-8">
             {/* Pixel-art Mario sprite (crispEdges) */}
             <svg
               viewBox="0 0 24 20"

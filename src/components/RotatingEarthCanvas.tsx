@@ -170,7 +170,7 @@ export const RotatingEarthCanvas: React.FC<RotatingEarthCanvasProps> = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const landData = getLandMaskData();
+    let landData: Uint8ClampedArray | null = null;
     const palette = packPalette();
     const C_DEEP = palette[0];
     const C_OCEAN = palette[1];
@@ -180,6 +180,7 @@ export const RotatingEarthCanvas: React.FC<RotatingEarthCanvasProps> = () => {
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let rafId = 0;
     let isVisible = false;
+    let initialized = false;
     let lastTimestamp = 0;
     let elapsedMs = 0;
 
@@ -271,7 +272,7 @@ export const RotatingEarthCanvas: React.FC<RotatingEarthCanvasProps> = () => {
     };
 
     const render = () => {
-      if (canvas.width <= 1 || canvas.height <= 1 || !imgData || !pixels32) return;
+      if (!landData || canvas.width <= 1 || canvas.height <= 1 || !imgData || !pixels32) return;
       pixels32.fill(0);
 
       // Start facing India/Asia (~1.25 rad offset) and rotate smoothly west-to-east
@@ -315,6 +316,7 @@ export const RotatingEarthCanvas: React.FC<RotatingEarthCanvasProps> = () => {
     };
 
     const syncSize = () => {
+      if (!initialized) return;
       const rect = canvas.getBoundingClientRect();
       // Exact 2x crisp pixelated Bayer canvas resolution
       const w = Math.max(1, Math.round(rect.width / 2));
@@ -327,6 +329,13 @@ export const RotatingEarthCanvas: React.FC<RotatingEarthCanvasProps> = () => {
         buildLUT(w, h);
       }
       render();
+    };
+
+    const ensureInitialized = () => {
+      if (initialized) return;
+      initialized = true;
+      landData = getLandMaskData();
+      syncSize();
     };
 
     const tick = (now: number) => {
@@ -351,6 +360,7 @@ export const RotatingEarthCanvas: React.FC<RotatingEarthCanvasProps> = () => {
         rafId = 0;
       }
       lastTimestamp = 0;
+      if (!initialized) return;
       if (!isVisible || document.hidden || reducedMotionQuery.matches) {
         render();
       } else {
@@ -358,18 +368,20 @@ export const RotatingEarthCanvas: React.FC<RotatingEarthCanvasProps> = () => {
       }
     };
 
-    const io = new IntersectionObserver(([entry]) => {
-      isVisible = entry.isIntersecting;
-      syncPlayback();
-    });
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+        if (isVisible) ensureInitialized();
+        syncPlayback();
+      },
+      { rootMargin: '360px 0px' }
+    );
     const ro = new ResizeObserver(syncSize);
 
     io.observe(canvas);
     ro.observe(canvas);
     reducedMotionQuery.addEventListener('change', syncPlayback);
     document.addEventListener('visibilitychange', syncPlayback);
-
-    syncSize();
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);

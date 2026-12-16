@@ -418,13 +418,13 @@ html.theme-transitioning *::after {
   animation: ak-sticker-enter 480ms var(--motion-ease) 160ms both;
 }
 
-/* Scroll reveal sections & staggered items */
+/* Scroll reveal sections & staggered items (fast, crisp, zero waiting) */
 .reveal-section {
   opacity: 0;
-  transform: translate3d(0, 12px, 0);
+  transform: translate3d(0, 8px, 0);
   transition:
-    opacity 540ms var(--motion-ease),
-    transform 540ms var(--motion-ease);
+    opacity 280ms var(--motion-ease),
+    transform 280ms var(--motion-ease);
 }
 
 .reveal-section.is-visible {
@@ -434,10 +434,10 @@ html.theme-transitioning *::after {
 
 .reveal-stagger {
   opacity: 0;
-  transform: translate3d(0, 10px, 0);
+  transform: translate3d(0, 6px, 0);
   transition:
-    opacity 460ms var(--motion-ease) var(--stagger-delay, 0ms),
-    transform 460ms var(--motion-ease) var(--stagger-delay, 0ms);
+    opacity 240ms var(--motion-ease) var(--stagger-delay, 0ms),
+    transform 240ms var(--motion-ease) var(--stagger-delay, 0ms);
 }
 
 .reveal-section.is-visible .reveal-stagger {
@@ -1244,7 +1244,7 @@ footer[data-visible='true'] .ak-horizon-stage {
 
 .mario-walker-actor {
   animation: mario-patrol-x 18s linear infinite;
-  will-change: left;
+  will-change: transform;
 }
 
 .mario-walker-flip {
@@ -1253,6 +1253,7 @@ footer[data-visible='true'] .ak-horizon-stage {
 
 .mario-trail-glow {
   animation: mario-trail-sweep 18s linear infinite;
+  will-change: transform;
 }
 
 .mario-bob {
@@ -1291,19 +1292,19 @@ footer[data-visible='true'] .ak-horizon-stage {
 
 @keyframes mario-patrol-x {
   0% {
-    left: 0%;
+    transform: translate3d(0%, 0, 0);
   }
   48% {
-    left: calc(100% - 28px);
+    transform: translate3d(100%, 0, 0);
   }
   50% {
-    left: calc(100% - 28px);
+    transform: translate3d(100%, 0, 0);
   }
   98% {
-    left: 0%;
+    transform: translate3d(0%, 0, 0);
   }
   100% {
-    left: 0%;
+    transform: translate3d(0%, 0, 0);
   }
 }
 

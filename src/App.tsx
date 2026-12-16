@@ -27,6 +27,7 @@ import { ReadingRoomShelf } from './components/ReadingRoomShelf';
 import { EditorialFooter } from './components/EditorialFooter';
 import { ProjectModal } from './components/ProjectModal';
 import { CinemaCaseStudyPage } from './components/CinemaCaseStudyPage';
+import { initAnalytics, trackPageView } from './utils/analytics';
 
 const THEME_STORAGE_KEY = 'vvd_theme';
 const CASE_STUDY_HASH_PREFIX = '#/cinema/';
@@ -198,6 +199,17 @@ export function App() {
     };
   }, [runViewTransition]);
 
+  // Initialize non-blocking visitor analytics and record SPA route hits
+  useEffect(() => {
+    initAnalytics();
+  }, []);
+
+  useEffect(() => {
+    const path = activeCaseStudySlug ? `/cinema/${activeCaseStudySlug}` : '/';
+    const title = activeCaseStudySlug ? `${BOLLYWOOD_CASE_STUDY.title} — Vishvajeet` : 'Vishvajeet';
+    trackPageView(path, title);
+  }, [activeCaseStudySlug]);
+
   // Sync theme class + localStorage
   useEffect(() => {
     const root = document.documentElement;
@@ -295,7 +307,7 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Scroll-reveal observer for sections (re-syncs cleanly when returning from case study view)
+  // Scroll-reveal observer for sections (eager rootMargin so scrolling never waits)
   useEffect(() => {
     if (activeCaseStudySlug) return;
     const sections = Array.from(document.querySelectorAll<HTMLElement>('.reveal-section'));
@@ -307,6 +319,18 @@ export function App() {
       return;
     }
 
+    const viewportLimit = window.innerHeight + 220;
+    const pending: HTMLElement[] = [];
+    sections.forEach((s) => {
+      if (s.getBoundingClientRect().top <= viewportLimit) {
+        s.classList.add('is-visible');
+      } else {
+        pending.push(s);
+      }
+    });
+
+    if (pending.length === 0) return;
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -316,10 +340,10 @@ export function App() {
           }
         });
       },
-      { threshold: 0.05, rootMargin: '0px 0px -20px 0px' }
+      { threshold: 0.01, rootMargin: '240px 0px 240px 0px' }
     );
 
-    sections.forEach((s) => observer.observe(s));
+    pending.forEach((s) => observer.observe(s));
     return () => observer.disconnect();
   }, [activeCaseStudySlug]);
 

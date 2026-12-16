@@ -24,6 +24,7 @@ const smoothstep = (t: number) => {
 export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => {
   const [filter, setFilter] = useState<ShelfFilter>('All');
   const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({});
+  const [loadedCovers, setLoadedCovers] = useState<Record<string, boolean>>({});
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [detailBook, setDetailBook] = useState<ReadingShelfItem | null>(null);
   const [isCompact, setIsCompact] = useState<boolean>(false);
@@ -55,9 +56,54 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
     reducedMotionRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const checkCompact = () => setIsCompact(window.innerWidth < 640);
     checkCompact();
-    window.addEventListener('resize', checkCompact);
+    window.addEventListener('resize', checkCompact, { passive: true });
     return () => window.removeEventListener('resize', checkCompact);
   }, []);
+
+  // Warm & decode all local covers cleanly in background so flipping books is instantaneous
+  useEffect(() => {
+    let cancelled = false;
+    const warmCovers = () => {
+      books.forEach((book) => {
+        if (!book.coverUrl) return;
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = book.coverUrl;
+        const markReady = () => {
+          if (cancelled) return;
+          setLoadedCovers((prev) => (prev[book.id] ? prev : { ...prev, [book.id]: true }));
+        };
+        if (img.complete && img.naturalWidth >= 20) {
+          markReady();
+        } else {
+          img.onload = () => {
+            if (typeof img.decode === 'function') {
+              img.decode().then(markReady).catch(markReady);
+            } else {
+              markReady();
+            }
+          };
+        }
+      });
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(warmCovers, { timeout: 350 });
+      return () => {
+        cancelled = true;
+        win.cancelIdleCallback?.(id);
+      };
+    }
+    const timer = window.setTimeout(warmCovers, 80);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [books]);
 
   // Measure sliding filter indicator
   useEffect(() => {
@@ -428,25 +474,52 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
                   {/* 3D Front Cover Face (Rotates straight to viewer at center) */}
                   <div className="lr-face lr-cv">
                     {showCoverImage ? (
-                      <div className="relative w-full h-full bg-[var(--bg-secondary)]">
+                      <div
+                        className="relative w-full h-full overflow-hidden"
+                        style={{ backgroundColor: book.spineBg }}
+                      >
+                        {/* Instant color-matched hardcover base visible underneath until cover smoothly reveals */}
+                        <div
+                          aria-hidden="true"
+                          className={`absolute inset-0 transition-opacity duration-300 ease-out ${
+                            loadedCovers[book.id] ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                          }`}
+                        >
+                          {renderFallbackJacket(book, displayNum)}
+                        </div>
                         <img
+                          ref={(node) => {
+                            if (node && node.complete && node.naturalWidth >= 20 && !loadedCovers[book.id]) {
+                              setLoadedCovers((prev) =>
+                                prev[book.id] ? prev : { ...prev, [book.id]: true }
+                              );
+                            }
+                          }}
                           src={book.coverUrl}
                           alt={`Book cover of ${book.title} by ${book.author}`}
-                          loading="lazy"
+                          loading={Math.abs(idx - activeIndex) <= 3 ? 'eager' : 'lazy'}
+                          fetchPriority={isFocused ? 'high' : 'auto'}
                           decoding="async"
                           draggable={false}
-                          referrerPolicy="no-referrer"
                           onError={() => handleCoverError(book.id)}
                           onLoad={(e) => {
                             if (e.currentTarget.naturalWidth < 20) {
                               handleCoverError(book.id);
+                              return;
                             }
+                            setLoadedCovers((prev) =>
+                              prev[book.id] ? prev : { ...prev, [book.id]: true }
+                            );
                           }}
-                          className="w-full h-full object-cover"
+                          className={`relative z-[1] w-full h-full object-cover transition-[opacity,transform] duration-300 ease-out will-change-[opacity,transform] ${
+                            loadedCovers[book.id]
+                              ? 'opacity-100 scale-100'
+                              : 'opacity-0 scale-[1.015]'
+                          }`}
                         />
                         {/* Realistic book spine hinge crease */}
                         <div
-                          className="pointer-events-none absolute inset-y-0 left-0 w-3.5"
+                          className="pointer-events-none absolute inset-y-0 left-0 z-[2] w-3.5"
                           style={{
                             background:
                               'linear-gradient(90deg, rgba(0,0,0,0.34) 0%, rgba(255,255,255,0.22) 26%, rgba(0,0,0,0.08) 48%, transparent 100%)',
@@ -593,20 +666,46 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
                 )}
               </div>
 
-              <div className="mx-auto sm:mx-0 w-[165px] sm:w-[185px] aspect-[2/3] overflow-hidden rounded-[4px] border border-[var(--border-subtle)] shadow-xl">
+              <div
+                className="relative mx-auto sm:mx-0 w-[165px] sm:w-[185px] aspect-[2/3] overflow-hidden rounded-[4px] border border-[var(--border-subtle)] shadow-xl"
+                style={{ backgroundColor: detailBook.spineBg }}
+              >
                 {detailBook.coverUrl && !failedCovers[detailBook.id] ? (
-                  <img
-                    src={detailBook.coverUrl}
-                    alt={`Book cover of ${detailBook.title} by ${detailBook.author}`}
-                    referrerPolicy="no-referrer"
-                    onError={() => handleCoverError(detailBook.id)}
-                    onLoad={(e) => {
-                      if (e.currentTarget.naturalWidth < 20) {
-                        handleCoverError(detailBook.id);
-                      }
-                    }}
-                    className="w-full h-full object-cover"
-                  />
+                  <>
+                    <div
+                      aria-hidden="true"
+                      className={`absolute inset-0 transition-opacity duration-300 ease-out ${
+                        loadedCovers[detailBook.id] ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                      }`}
+                    >
+                      {renderFallbackJacket(
+                        detailBook,
+                        String(books.findIndex((b) => b.id === detailBook.id) + 1).padStart(2, '0'),
+                        true
+                      )}
+                    </div>
+                    <img
+                      src={detailBook.coverUrl}
+                      alt={`Book cover of ${detailBook.title} by ${detailBook.author}`}
+                      loading="eager"
+                      decoding="async"
+                      onError={() => handleCoverError(detailBook.id)}
+                      onLoad={(e) => {
+                        if (e.currentTarget.naturalWidth < 20) {
+                          handleCoverError(detailBook.id);
+                          return;
+                        }
+                        setLoadedCovers((prev) =>
+                          prev[detailBook.id] ? prev : { ...prev, [detailBook.id]: true }
+                        );
+                      }}
+                      className={`relative z-[1] w-full h-full object-cover transition-[opacity,transform] duration-300 ease-out ${
+                        loadedCovers[detailBook.id]
+                          ? 'opacity-100 scale-100'
+                          : 'opacity-0 scale-[1.015]'
+                      }`}
+                    />
+                  </>
                 ) : (
                   renderFallbackJacket(
                     detailBook,

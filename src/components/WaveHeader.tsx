@@ -33,12 +33,30 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
     let cssW = 768;
     let cssH = 164;
     let dpr = 1;
+    let cachedRect: DOMRect | null = null;
+
+    // Precomputed color lookup tables (eliminates ~40k string allocations/sec during animation)
+    const isDark = theme === 'dark';
+    const COLOR_LEVELS = 16;
+    const colorLut: string[] = Array.from({ length: COLOR_LEVELS }, (_, i) => {
+      const clamped = (i + 0.5) / COLOR_LEVELS;
+      const isCrest = clamped > 0.68;
+      const isMid = clamped > 0.44;
+      if (isDark) {
+        if (isCrest) return `rgba(240, 165, 66, ${(0.62 + clamped * 0.34).toFixed(2)})`;
+        if (isMid) return `rgba(218, 222, 232, ${(0.34 + clamped * 0.42).toFixed(2)})`;
+        return `rgba(130, 138, 156, ${(0.22 + clamped * 0.32).toFixed(2)})`;
+      }
+      if (isCrest) return `rgba(20, 71, 230, ${(0.52 + clamped * 0.34).toFixed(2)})`;
+      if (isMid) return `rgba(24, 24, 27, ${(0.3 + clamped * 0.4).toFixed(2)})`;
+      return `rgba(113, 113, 122, ${(0.2 + clamped * 0.3).toFixed(2)})`;
+    });
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const rect = stage.getBoundingClientRect();
-      cssW = Math.max(300, Math.round(rect.width));
-      cssH = Math.max(136, Math.round(rect.height));
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      cachedRect = stage.getBoundingClientRect();
+      cssW = Math.max(300, Math.round(cachedRect.width));
+      cssH = Math.max(136, Math.round(cachedRect.height));
       canvas.width = Math.round(cssW * dpr);
       canvas.height = Math.round(cssH * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -49,8 +67,8 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
     const drawAsciiFrame = (time: number) => {
       ctx.clearRect(0, 0, cssW, cssH);
 
-      const cellW = cssW < 520 ? 7.2 : 8.2;
-      const cellH = cssW < 520 ? 9.5 : 10.2;
+      const cellW = cssW < 520 ? 7.6 : 8.6;
+      const cellH = cssW < 520 ? 9.8 : 10.6;
       const cols = Math.ceil(cssW / cellW);
       const rows = Math.ceil(cssH / cellH);
 
@@ -58,8 +76,9 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
       ctx.font = `500 ${fontSize}px "Geist Mono", ui-monospace, SFMono-Regular, monospace`;
       ctx.textBaseline = 'top';
 
-      const isDark = theme === 'dark';
       const maxIdx = ASCII_RAMP.length - 1;
+      const aspect = cssH / cssW;
+      let lastColorIdx = -1;
 
       // Smoothly decay pointer ripple when cursor rests or leaves
       pointerStrength *= 0.94;
@@ -71,13 +90,14 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
         if (verticalFade <= 0.03) continue;
 
         const y = r * cellH;
+        const cosNyTerm = Math.cos(ny * 3.2 - time * 0.35);
 
         for (let c = 0; c < cols; c++) {
           const nx = c / cols;
           const x = c * cellW;
 
           // Multi-octave topographic wave interference (rich crests, troughs, and diagonal drift)
-          const w1 = Math.sin(nx * 8.4 + time * 0.85 + Math.cos(ny * 3.2 - time * 0.35)) * 0.24;
+          const w1 = Math.sin(nx * 8.4 + time * 0.85 + cosNyTerm) * 0.24;
           const w2 = Math.cos(nx * 15.6 - time * 0.62 + ny * 5.8) * 0.14;
           const w3 = Math.sin((nx * 1.35 - ny * 0.7) * 11.2 + time * 0.48) * 0.13;
           const w4 = Math.cos(nx * 24.0 + ny * 10.5 - time * 1.1) * 0.06;
@@ -86,9 +106,10 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
           let ripple = 0;
           if (pointerStrength > 0.01 && pointerX >= 0) {
             const dx = nx - pointerX;
-            const dy = (ny - pointerY) * (cssH / cssW);
-            const dist = Math.sqrt(dx * dx + dy * dy);
-            if (dist < 0.24) {
+            const dy = (ny - pointerY) * aspect;
+            const dist2 = dx * dx + dy * dy;
+            if (dist2 < 0.0576) {
+              const dist = Math.sqrt(dist2);
               ripple =
                 Math.sin(dist * 46 - time * 4.2) *
                 Math.exp(-dist * 10) *
@@ -98,41 +119,23 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
           }
 
           const raw = (0.48 + w1 + w2 + w3 + w4 + ripple) * verticalFade;
-          const clamped = Math.max(0, Math.min(0.999, raw));
-          const charIdx = Math.floor(clamped * maxIdx);
+          const clamped = raw <= 0 ? 0 : raw >= 0.999 ? 0.999 : raw;
+          const charIdx = (clamped * maxIdx) | 0;
           if (charIdx <= 0) continue;
 
-          const ch = ASCII_RAMP[charIdx];
-          const isCrest = clamped > 0.68;
-          const isMid = clamped > 0.44;
-
-          if (isDark) {
-            if (isCrest) {
-              // Warm golden-amber topographic ridges
-              ctx.fillStyle = `rgba(240, 165, 66, ${(0.62 + clamped * 0.34).toFixed(2)})`;
-            } else if (isMid) {
-              ctx.fillStyle = `rgba(218, 222, 232, ${(0.34 + clamped * 0.42).toFixed(2)})`;
-            } else {
-              ctx.fillStyle = `rgba(130, 138, 156, ${(0.22 + clamped * 0.32).toFixed(2)})`;
-            }
-          } else {
-            if (isCrest) {
-              // Crisp cobalt topographic crest accents in light mode
-              ctx.fillStyle = `rgba(20, 71, 230, ${(0.52 + clamped * 0.34).toFixed(2)})`;
-            } else if (isMid) {
-              ctx.fillStyle = `rgba(24, 24, 27, ${(0.3 + clamped * 0.4).toFixed(2)})`;
-            } else {
-              ctx.fillStyle = `rgba(113, 113, 122, ${(0.2 + clamped * 0.3).toFixed(2)})`;
-            }
+          const colorIdx = (clamped * COLOR_LEVELS) | 0;
+          if (colorIdx !== lastColorIdx) {
+            ctx.fillStyle = colorLut[colorIdx];
+            lastColorIdx = colorIdx;
           }
 
-          ctx.fillText(ch, x, y);
+          ctx.fillText(ASCII_RAMP[charIdx], x, y);
         }
       }
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      const rect = stage.getBoundingClientRect();
+      const rect = cachedRect ?? stage.getBoundingClientRect();
       pointerX = (e.clientX - rect.left) / rect.width;
       pointerY = (e.clientY - rect.top) / rect.height;
       pointerStrength = 1;
