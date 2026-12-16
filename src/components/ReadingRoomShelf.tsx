@@ -112,11 +112,13 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
         // Rotate book prism from 0deg (Spine facing front) to -90deg (Cover facing front)
         const rotY = -90 * open;
 
-        // Subtle forward pop for the centered book and slight recession for outer spines
-        const z = 26 * open - Math.min(44, absD * 7);
+        // Keep the centered front cover plane at exact Z = 0 (cancels .lr-cv translateZ(+spineW/2))
+        // so browsers render the cover at sharp 1:1 Retina DPR without 3D upscaling blur,
+        // while receding neighboring spines into negative depth for clean 3D separation.
+        const z = -spineW / 2 - Math.min(54, absD * 12);
 
-        // Depth shading on outer books
-        const shade = clamp((absD - 0.75) * 0.085, 0, 0.44);
+        // Depth shading on outer books (strictly 0 when centered)
+        const shade = absD < 0.15 ? 0 : clamp((absD - 0.75) * 0.085, 0, 0.44);
 
         // Fade books far outside the viewport stage
         const maxVisible = isCompact ? 4.8 : 6.8;
@@ -129,7 +131,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
         el.style.pointerEvents = opacity < 0.15 ? 'none' : 'auto';
       }
     },
-    [baseSpacing, expandSpread, isCompact, visibleBooks.length]
+    [baseSpacing, expandSpread, isCompact, spineW, visibleBooks.length]
   );
 
   const tick = useCallback(() => {

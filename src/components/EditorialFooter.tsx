@@ -134,8 +134,44 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
     setSatIndex((prev) => (prev + 1) % ISRO_SATELLITES.length);
   };
 
+  const playCopyChime = () => {
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+
+      const playTone = (freq: number, start: number, duration: number, peakGain: number) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(peakGain, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+      };
+
+      // Crisp two-note soft confirmation chime (A5 -> E6)
+      playTone(880, now, 0.11, 0.09);
+      playTone(1318.5, now + 0.065, 0.16, 0.08);
+
+      window.setTimeout(() => {
+        ctx.close().catch(() => {});
+      }, 400);
+    } catch {
+      // Ignore if audio playback is blocked or unsupported
+    }
+  };
+
   const handleCopyEmail = () => {
     navigator.clipboard.writeText(personal.email);
+    playCopyChime();
     setCopiedEmail(true);
     window.setTimeout(() => setCopiedEmail(false), 2000);
   };
@@ -220,7 +256,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
             className="ak-footer-item mt-1.5 font-mono-code text-[10.5px] tracking-[0.06em] text-[var(--text-faint)]"
             style={{ '--item-delay': '180ms' } as React.CSSProperties}
           >
-            © {new Date().getFullYear()} {personal.name} · {personal.location}
+            © {new Date().getFullYear()} {personal.name}
           </p>
         </div>
       ) : (
@@ -252,11 +288,41 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           {/* Personal Sign-Off Line */}
           <p
             className="ak-footer-item mt-5 inline-flex items-center justify-center gap-1.5 text-center font-mono-code text-[11px] leading-relaxed tracking-[0.04em] text-[var(--text-muted)]"
-            style={{ '--item-delay': '240ms' } as React.CSSProperties}
+            style={{ '--item-delay': '220ms' } as React.CSSProperties}
           >
             <span>Made with curiosity.</span>
             <span className="text-xs leading-none" aria-hidden="true">✨</span>
           </p>
+
+          {/* Away From The Keyboard Note with Crisp Standard SVG */}
+          <div
+            className="ak-footer-item mt-3 flex flex-col items-center gap-0.5 text-center font-mono-code text-[11px] leading-relaxed"
+            style={{ '--item-delay': '280ms' } as React.CSSProperties}
+          >
+            <p className="inline-flex items-center justify-center gap-1.5 text-[var(--text-secondary)]">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-[var(--accent)] shrink-0"
+                aria-hidden="true"
+              >
+                <path d="M10 2v2" />
+                <path d="M14 2v2" />
+                <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />
+                <path d="M6 2v2" />
+              </svg>
+              <span>Away from the keyboard</span>
+            </p>
+            <p className="text-[10.5px] text-[var(--text-muted)]">
+              Leave a message, I will reply.
+            </p>
+          </div>
 
           {/* Compact Utility & Social Row */}
           <div
@@ -313,7 +379,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
             className="ak-footer-item mt-3 font-mono-code text-[10px] text-[var(--text-faint)]"
             style={{ '--item-delay': '420ms' } as React.CSSProperties}
           >
-            © {new Date().getFullYear()} {personal.name} · {personal.location}
+            © {new Date().getFullYear()} {personal.name}
           </p>
         </div>
       )}

@@ -574,7 +574,6 @@ footer[data-visible='true'] .ak-horizon-stage {
   width: 0;
   height: 0;
   transform-style: preserve-3d;
-  will-change: transform;
   background: transparent;
   border: 0;
   padding: 0;

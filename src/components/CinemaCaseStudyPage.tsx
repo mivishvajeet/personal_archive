@@ -42,11 +42,11 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [referencesOpen, setReferencesOpen] = useState(false);
 
-  // Start cleanly at top while keeping browser tab title as Vishvajeet Dhawale
+  // Start cleanly at top while keeping browser tab title strictly as Vishvajeet
   useEffect(() => {
-    document.title = personal.name;
+    document.title = 'Vishvajeet';
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [personal.name]);
+  }, []);
 
   // Escape key returns smoothly to portfolio
   useEffect(() => {
