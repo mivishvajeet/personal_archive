@@ -14,7 +14,7 @@ import {
 export interface CommandItem {
   id: string;
   label: string;
-  group: 'Sections' | 'Actions' | 'Links';
+  group: 'Sections' | 'Cinema' | 'Actions' | 'Links';
   hint?: string;
   onSelect: () => void;
 }
@@ -69,7 +69,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   if (!isOpen) return null;
 
-  const groups: CommandItem['group'][] = ['Sections', 'Actions', 'Links'];
+  const groups: CommandItem['group'][] = ['Sections', 'Cinema', 'Actions', 'Links'];
 
   const renderIcon = (item: CommandItem) => {
     if (item.id === 'theme') {
@@ -88,7 +88,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (item.id === 'reading-room') {
       return <BookOpen className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />;
     }
-    if (item.id === 'letterboxd') {
+    if (item.id === 'letterboxd' || item.id === 'cinema-case-study') {
       return <Film className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />;
     }
     return <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />;

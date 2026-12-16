@@ -518,6 +518,21 @@ footer[data-visible='true'] .ak-horizon-stage {
   animation: telemetry-ping 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
+@keyframes ak-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ak-page-enter {
+  animation: ak-page-enter 320ms var(--motion-ease) both;
+}
+
 .is-offscreen .nocturne-anim-a,
 .is-offscreen .earth-dome-anim,
 .is-offscreen .earth-glow-anim,
@@ -526,6 +541,331 @@ footer[data-visible='true'] .ak-horizon-stage {
 .is-offscreen .telemetry-flow-anim,
 .is-offscreen .telemetry-ping-anim {
   animation-play-state: paused !important;
+}
+
+/* =========================================================================
+   3D ROTATING BOOKSHELF CAROUSEL (layoffsandhires.com/engineering inspired)
+   ========================================================================= */
+
+.lr-shelf {
+  position: relative;
+  width: 100%;
+  perspective: 1150px;
+  perspective-origin: 50% 48%;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+.lr-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.lr-book {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.lr-face {
+  position: absolute;
+  height: var(--book-h);
+  top: calc(var(--book-h) * -0.5);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 2.5px;
+  overflow: hidden;
+}
+
+.lr-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #000000;
+  opacity: var(--shade, 0);
+  pointer-events: none;
+}
+
+.lr-sp {
+  width: var(--book-ws);
+  left: calc(var(--book-ws) * -0.5);
+  transform: translateZ(calc(var(--book-dd) / 2));
+  color: var(--fg);
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.24) 0%,
+      rgba(0, 0, 0, 0) 16%,
+      rgba(255, 255, 255, 0.09) 50%,
+      rgba(0, 0, 0, 0) 84%,
+      rgba(0, 0, 0, 0.28) 100%
+    ),
+    var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.22);
+}
+
+.lr-band {
+  width: 100%;
+  height: 12%;
+  flex: none;
+  background: var(--band);
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.lr-st {
+  writing-mode: vertical-rl;
+  text-align: center;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 0;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: -0.005em;
+  line-height: 1.08;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lr-au {
+  writing-mode: vertical-rl;
+  flex: none;
+  max-height: 30%;
+  padding-bottom: 10px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 7.5px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  line-height: 1;
+  opacity: 0.82;
+  overflow: hidden;
+}
+
+.lr-cv {
+  width: var(--book-dd);
+  left: calc(var(--book-dd) * -0.5);
+  transform: rotateY(90deg) translateZ(calc(var(--book-ws) / 2));
+  background-color: var(--bg);
+  box-shadow: 0 28px 54px -22px rgba(0, 0, 0, 0.58);
+}
+
+.lr-cv-pages {
+  position: absolute;
+  width: var(--book-ws);
+  height: calc(var(--book-h) - 6px);
+  top: calc((var(--book-h) - 6px) * -0.5);
+  left: calc(var(--book-ws) * -0.5);
+  transform: rotateY(180deg) translateZ(calc(var(--book-dd) / 2));
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 1px;
+  background: repeating-linear-gradient(
+    90deg,
+    #e7e4dc 0px,
+    #e7e4dc 1.5px,
+    #d5d1c6 1.5px,
+    #d5d1c6 3px
+  );
+  box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.25);
+}
+
+/* =========================================================================
+   EXACT AKODER.XYZ BOOKMARK GRID CARDS (Blueprint Crosshatch + Dark Icons)
+   ========================================================================= */
+
+.ak-blueprint-bg {
+  background-image:
+    repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(0, 0, 0, 0.025) 10px 11px),
+    repeating-linear-gradient(-45deg, transparent, transparent 10px, rgba(0, 0, 0, 0.025) 10px 11px);
+}
+
+.dark .ak-blueprint-bg {
+  background-image:
+    repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(255, 255, 255, 0.018) 10px 11px),
+    repeating-linear-gradient(-45deg, transparent, transparent 10px, rgba(255, 255, 255, 0.018) 10px 11px);
+}
+
+.ak-bm-card {
+  position: relative;
+}
+
+.ak-bm-link {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  padding: 1.25rem 1rem;
+  transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ak-bm-link:hover,
+.ak-bm-link:focus-visible {
+  background-color: color-mix(in oklab, var(--bg-muted) 45%, transparent);
+}
+
+.dark .ak-bm-link:hover,
+.dark .ak-bm-link:focus-visible {
+  background-color: rgba(255, 255, 255, 0.028);
+}
+
+.ak-bm-row {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.ak-bm-iconBox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text-muted) 14%, transparent);
+  transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dark .ak-bm-iconBox {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.ak-bm-card:hover .ak-bm-iconBox,
+.ak-bm-card:focus-within .ak-bm-iconBox {
+  color: var(--text-primary);
+}
+
+.ak-bm-meta {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.ak-bm-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  color: var(--text-secondary);
+  transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ak-bm-card:hover .ak-bm-title,
+.ak-bm-card:focus-within .ak-bm-title {
+  color: var(--text-primary);
+}
+
+.ak-bm-domain {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+  margin-top: 2px;
+}
+
+.ak-bm-arrow {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+  margin-left: auto;
+  color: color-mix(in oklab, var(--text-muted) 45%, transparent);
+  transition:
+    transform 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ak-bm-card:hover .ak-bm-arrow,
+.ak-bm-card:focus-within .ak-bm-arrow {
+  color: var(--accent);
+  transform: translate(2px, -2px);
+}
+
+.ak-bm-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text-muted) 12%, transparent);
+}
+
+.dark .ak-bm-ring {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.ak-bm-hatch {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ak-bm-card:hover .ak-bm-hatch,
+.ak-bm-card:focus-within .ak-bm-hatch {
+  opacity: 1;
+}
+
+.ak-bm-shine {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 1px;
+  pointer-events: none;
+  opacity: 0;
+  background-image: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in oklab, var(--text-primary) 12%, transparent),
+    transparent
+  );
+  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ak-bm-card:hover .ak-bm-shine,
+.ak-bm-card:focus-within .ak-bm-shine {
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -549,6 +889,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   .ak-quote-word,
   .ak-footer-item,
   .ak-horizon-stage,
+  .ak-page-enter,
   .nocturne-anim-a,
   .earth-dome-anim,
   .earth-glow-anim,

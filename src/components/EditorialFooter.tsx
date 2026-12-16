@@ -11,6 +11,7 @@ interface EditorialFooterProps {
     linkedin: string;
   };
   theme: 'dark' | 'light';
+  minimal?: boolean;
 }
 
 interface FooterStar {
@@ -68,6 +69,7 @@ const ISRO_SATELLITES: IsroSatellite[] = [
 export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   personal,
   theme,
+  minimal = false,
 }) => {
   const footerRef = useRef<HTMLElement | null>(null);
   const orbitSvgRef = useRef<SVGSVGElement | null>(null);
@@ -205,99 +207,116 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
         )}
       </div>
 
-      {/* Centered Stoic Quote & Personal Colophon Stack */}
-      <div className="ak-footer-stack relative z-10 mx-auto flex max-w-[48rem] flex-col items-center px-6 pt-12 pb-2 sm:pt-14">
-        <figure className="max-w-sm text-center">
-          <blockquote className="text-balance font-serif-editorial text-2xl italic leading-snug text-[var(--text-primary)]">
-            <p>
-              {QUOTE_WORDS.map((word, idx) => (
-                <React.Fragment key={idx}>
-                  <span
-                    className="ak-quote-word inline-block"
-                    style={{ '--word-delay': `${idx * 65}ms` } as React.CSSProperties}
-                  >
-                    {word}
-                  </span>
-                  {idx < QUOTE_WORDS.length - 1 ? ' ' : ''}
-                </React.Fragment>
-              ))}
-            </p>
-          </blockquote>
-          <figcaption
-            className="ak-footer-item mt-3 font-mono-code text-[10px] tracking-[0.14em] text-[var(--accent)]"
-            style={{ '--item-delay': '120ms' } as React.CSSProperties}
+      {/* Centered Colophon Stack (full on landing page, name-only on case study) */}
+      {minimal ? (
+        <div className="ak-footer-stack relative z-10 mx-auto flex max-w-[48rem] flex-col items-center px-6 pt-10 pb-2 sm:pt-12">
+          <p
+            className="ak-footer-item font-serif-editorial italic text-xl leading-snug text-[var(--text-primary)]"
+            style={{ '--item-delay': '80ms' } as React.CSSProperties}
           >
-            Marcus Aurelius
-          </figcaption>
-        </figure>
-
-        {/* Personal Sign-Off Line */}
-        <p
-          className="ak-footer-item mt-5 inline-flex items-center justify-center gap-1.5 text-center font-mono-code text-[11px] leading-relaxed tracking-[0.04em] text-[var(--text-muted)]"
-          style={{ '--item-delay': '240ms' } as React.CSSProperties}
-        >
-          <span>Made with curiosity.</span>
-          <span className="text-xs leading-none" aria-hidden="true">✨</span>
-        </p>
-
-        {/* Compact Utility & Social Row */}
-        <div
-          className="ak-footer-item no-print mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-[var(--text-secondary)]"
-          style={{ '--item-delay': '340ms' } as React.CSSProperties}
-        >
-          <a
-            href={personal.github}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group inline-flex items-center gap-1 py-1 font-mono-code text-xs hover:text-[var(--accent)] transition-colors"
+            {personal.name}
+          </p>
+          <p
+            className="ak-footer-item mt-1.5 font-mono-code text-[10.5px] tracking-[0.06em] text-[var(--text-faint)]"
+            style={{ '--item-delay': '180ms' } as React.CSSProperties}
           >
-            <span>GitHub</span>
-            <ArrowUpRight className="w-3 h-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
-          </a>
-          <a
-            href={personal.linkedin}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group inline-flex items-center gap-1 py-1 font-mono-code text-xs hover:text-[var(--accent)] transition-colors"
-          >
-            <span>LinkedIn</span>
-            <ArrowUpRight className="w-3 h-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
-          </a>
-          <button
-            type="button"
-            onClick={handleCopyEmail}
-            className="inline-flex items-center gap-1 py-1 font-mono-code text-xs hover:text-[var(--accent)] transition-colors cursor-pointer"
-          >
-            {copiedEmail ? (
-              <>
-                <Check className="w-3 h-3 text-[var(--accent-mint)]" aria-hidden="true" />
-                <span className="text-[var(--accent-mint)]">Email copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3 h-3" aria-hidden="true" />
-                <span>{personal.email}</span>
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={scrollToTop}
-            aria-label="Scroll back to top"
-            className="inline-flex items-center gap-1 min-h-[30px] px-2.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-          >
-            <ArrowUp className="w-3 h-3" aria-hidden="true" />
-            <span className="font-mono-code text-[11px]">Top</span>
-          </button>
+            © {new Date().getFullYear()} {personal.name} · {personal.location}
+          </p>
         </div>
+      ) : (
+        <div className="ak-footer-stack relative z-10 mx-auto flex max-w-[48rem] flex-col items-center px-6 pt-12 pb-2 sm:pt-14">
+          <figure className="max-w-sm text-center">
+            <blockquote className="text-balance font-serif-editorial text-2xl italic leading-snug text-[var(--text-primary)]">
+              <p>
+                {QUOTE_WORDS.map((word, idx) => (
+                  <React.Fragment key={idx}>
+                    <span
+                      className="ak-quote-word inline-block"
+                      style={{ '--word-delay': `${idx * 65}ms` } as React.CSSProperties}
+                    >
+                      {word}
+                    </span>
+                    {idx < QUOTE_WORDS.length - 1 ? ' ' : ''}
+                  </React.Fragment>
+                ))}
+              </p>
+            </blockquote>
+            <figcaption
+              className="ak-footer-item mt-3 font-mono-code text-[10px] tracking-[0.14em] text-[var(--accent)]"
+              style={{ '--item-delay': '120ms' } as React.CSSProperties}
+            >
+              Marcus Aurelius
+            </figcaption>
+          </figure>
 
-        <p
-          className="ak-footer-item mt-3 font-mono-code text-[10px] text-[var(--text-faint)]"
-          style={{ '--item-delay': '420ms' } as React.CSSProperties}
-        >
-          © {new Date().getFullYear()} {personal.name} · {personal.location}
-        </p>
-      </div>
+          {/* Personal Sign-Off Line */}
+          <p
+            className="ak-footer-item mt-5 inline-flex items-center justify-center gap-1.5 text-center font-mono-code text-[11px] leading-relaxed tracking-[0.04em] text-[var(--text-muted)]"
+            style={{ '--item-delay': '240ms' } as React.CSSProperties}
+          >
+            <span>Made with curiosity.</span>
+            <span className="text-xs leading-none" aria-hidden="true">✨</span>
+          </p>
+
+          {/* Compact Utility & Social Row */}
+          <div
+            className="ak-footer-item no-print mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-[var(--text-secondary)]"
+            style={{ '--item-delay': '340ms' } as React.CSSProperties}
+          >
+            <a
+              href={personal.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-1 py-1 font-mono-code text-xs hover:text-[var(--accent)] transition-colors"
+            >
+              <span>GitHub</span>
+              <ArrowUpRight className="w-3 h-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+            </a>
+            <a
+              href={personal.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-1 py-1 font-mono-code text-xs hover:text-[var(--accent)] transition-colors"
+            >
+              <span>LinkedIn</span>
+              <ArrowUpRight className="w-3 h-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+            </a>
+            <button
+              type="button"
+              onClick={handleCopyEmail}
+              className="inline-flex items-center gap-1 py-1 font-mono-code text-xs hover:text-[var(--accent)] transition-colors cursor-pointer"
+            >
+              {copiedEmail ? (
+                <>
+                  <Check className="w-3 h-3 text-[var(--accent-mint)]" aria-hidden="true" />
+                  <span className="text-[var(--accent-mint)]">Email copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3 h-3" aria-hidden="true" />
+                  <span>{personal.email}</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={scrollToTop}
+              aria-label="Scroll back to top"
+              className="inline-flex items-center gap-1 min-h-[30px] px-2.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+            >
+              <ArrowUp className="w-3 h-3" aria-hidden="true" />
+              <span className="font-mono-code text-[11px]">Top</span>
+            </button>
+          </div>
+
+          <p
+            className="ak-footer-item mt-3 font-mono-code text-[10px] text-[var(--text-faint)]"
+            style={{ '--item-delay': '420ms' } as React.CSSProperties}
+          >
+            © {new Date().getFullYear()} {personal.name} · {personal.location}
+          </p>
+        </div>
+      )}
 
       {/* Exact akoder.xyz Bayer-Dithered 3D Rotating Earth + Concentric ISRO Satellite Orbit (unified 1000×330 stage) */}
       <div

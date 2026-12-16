@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   ArrowUpRight,
+  Bookmark,
   Check,
   ChevronDown,
   Command,
@@ -15,9 +17,11 @@ import {
   X,
 } from 'lucide-react';
 import {
+  BookmarkKind,
   PORTFOLIO_CONFIG,
   ProjectItem,
 } from './data/portfolioData';
+import { BOLLYWOOD_CASE_STUDY } from './data/cinemaCaseStudies';
 import { WaveHeader } from './components/WaveHeader';
 import { FrameGutters } from './components/FrameGutters';
 import { CommandItem, CommandPalette } from './components/CommandPalette';
@@ -26,8 +30,20 @@ import { StackIcon } from './components/StackIcon';
 import { ReadingRoomShelf } from './components/ReadingRoomShelf';
 import { EditorialFooter } from './components/EditorialFooter';
 import { ProjectModal } from './components/ProjectModal';
+import { CinemaCaseStudyPage } from './components/CinemaCaseStudyPage';
 
 const THEME_STORAGE_KEY = 'vvd_theme';
+const CASE_STUDY_HASH_PREFIX = '#/cinema/';
+
+function getCaseStudySlugFromHash(): string | null {
+  if (typeof window === 'undefined') return null;
+  const h = window.location.hash;
+  if (h.startsWith(CASE_STUDY_HASH_PREFIX)) {
+    const slug = h.slice(CASE_STUDY_HASH_PREFIX.length).split('#')[0].trim();
+    return slug === BOLLYWOOD_CASE_STUDY.slug ? slug : null;
+  }
+  return null;
+}
 
 type WorkFilter = 'all' | 'data' | 'web';
 type StackFilter = 'all' | 'hands-on' | 'exploring';
@@ -116,6 +132,78 @@ export function App() {
 
   // Stack level filter
   const [stackFilter, setStackFilter] = useState<StackFilter>('all');
+
+  // Bookmarks expand/collapse (exact akoder.xyz 4 -> View all behavior)
+  const [showAllBookmarks, setShowAllBookmarks] = useState(false);
+
+  // Hash-routed same-tab Cinema Case Study view + smooth scroll restoration
+  const [activeCaseStudySlug, setActiveCaseStudySlug] = useState<string | null>(
+    getCaseStudySlugFromHash
+  );
+  const savedPortfolioScrollRef = useRef<number | null>(null);
+
+  const runViewTransition = useCallback((update: () => void) => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => void;
+    };
+    if (!reduced && typeof doc.startViewTransition === 'function') {
+      doc.startViewTransition(update);
+    } else {
+      update();
+    }
+  }, []);
+
+  const openCaseStudy = useCallback(
+    (slug: string) => {
+      savedPortfolioScrollRef.current = window.scrollY;
+      setMobileMenuOpen(false);
+      setCommandOpen(false);
+      const nextHash = `${CASE_STUDY_HASH_PREFIX}${slug}`;
+      if (window.location.hash !== nextHash) {
+        window.history.pushState(null, '', nextHash);
+      }
+      runViewTransition(() => setActiveCaseStudySlug(slug));
+    },
+    [runViewTransition]
+  );
+
+  const closeCaseStudy = useCallback(() => {
+    const restoreY = savedPortfolioScrollRef.current;
+    if (window.location.hash.startsWith(CASE_STUDY_HASH_PREFIX)) {
+      window.history.pushState(null, '', window.location.pathname + window.location.search);
+    }
+    runViewTransition(() => setActiveCaseStudySlug(null));
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (restoreY !== null) {
+          window.scrollTo({ top: restoreY, behavior: 'instant' as ScrollBehavior });
+        } else {
+          const el = document.getElementById('interests');
+          if (el) el.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' });
+        }
+      });
+    });
+  }, [runViewTransition]);
+
+  useEffect(() => {
+    const onHashOrPop = () => {
+      const nextSlug = getCaseStudySlugFromHash();
+      runViewTransition(() => setActiveCaseStudySlug(nextSlug));
+      if (!nextSlug && savedPortfolioScrollRef.current !== null) {
+        const y = savedPortfolioScrollRef.current;
+        window.requestAnimationFrame(() => {
+          window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
+        });
+      }
+    };
+    window.addEventListener('hashchange', onHashOrPop);
+    window.addEventListener('popstate', onHashOrPop);
+    return () => {
+      window.removeEventListener('hashchange', onHashOrPop);
+      window.removeEventListener('popstate', onHashOrPop);
+    };
+  }, [runViewTransition]);
 
   // Sync theme class + localStorage
   useEffect(() => {
@@ -240,13 +328,14 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Scroll-reveal observer for sections
+  // Scroll-reveal observer for sections (re-syncs cleanly when returning from case study view)
   useEffect(() => {
+    if (activeCaseStudySlug) return;
     const sections = Array.from(document.querySelectorAll<HTMLElement>('.reveal-section'));
     if (sections.length === 0) return;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || typeof IntersectionObserver === 'undefined') {
+    if (reduced || typeof IntersectionObserver === 'undefined' || savedPortfolioScrollRef.current !== null) {
       sections.forEach((s) => s.classList.add('is-visible'));
       return;
     }
@@ -265,7 +354,7 @@ export function App() {
 
     sections.forEach((s) => observer.observe(s));
     return () => observer.disconnect();
-  }, []);
+  }, [activeCaseStudySlug]);
 
   const handleCopyEmail = useCallback(() => {
     navigator.clipboard.writeText(personal.email);
@@ -353,6 +442,13 @@ export function App() {
         onSelect: () => window.location.assign(personal.github),
       },
       {
+        id: 'cinema-case-study',
+        label: 'Case Study: Why Bollywood Keeps Making Bad Big-Budget Movies',
+        group: 'Cinema',
+        hint: '2024–2026',
+        onSelect: () => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug),
+      },
+      {
         id: 'letterboxd',
         label: 'Open Letterboxd (@mivishvajeet)',
         group: 'Links',
@@ -360,7 +456,16 @@ export function App() {
         onSelect: () => window.location.assign(personal.letterboxd),
       },
     ],
-    [handleCopyEmail, jumpToSection, personal.email, personal.github, personal.letterboxd, theme, toggleTheme]
+    [
+      handleCopyEmail,
+      jumpToSection,
+      openCaseStudy,
+      personal.email,
+      personal.github,
+      personal.letterboxd,
+      theme,
+      toggleTheme,
+    ]
   );
 
   const renderSocialIcon = (id: string) => {
@@ -369,6 +474,52 @@ export function App() {
     if (id === 'linkedin') return <Linkedin className={cls} aria-hidden="true" />;
     return <Mail className={cls} aria-hidden="true" />;
   };
+
+  const renderBookmarkIcon = (kind: BookmarkKind) => {
+    if (kind === 'youtube') {
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 576 512"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M549.655 124.083c-6.281-23.65-24.787-42.276-48.284-48.597C458.781 64 288 64 288 64S117.22 64 74.629 75.486c-23.497 6.322-42.003 24.947-48.284 48.597-11.412 42.867-11.412 132.305-11.412 132.305s0 89.438 11.412 132.305c6.281 23.65 24.787 41.5 48.284 47.821C117.22 448 288 448 288 448s170.78 0 213.371-11.486c23.497-6.321 42.003-24.171 48.284-47.821 11.412-42.867 11.412-132.305 11.412-132.305s0-89.438-11.412-132.305zm-317.51 213.508V175.185l142.739 81.205-142.739 81.201z" />
+        </svg>
+      );
+    }
+    if (kind === 'x') {
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m3 21l7.5-7.5m3-3L21 3M8 3H3l13 18h5Z" />
+        </svg>
+      );
+    }
+    return <Bookmark className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden="true" />;
+  };
+
+  if (activeCaseStudySlug === BOLLYWOOD_CASE_STUDY.slug) {
+    return (
+      <CinemaCaseStudyPage
+        study={BOLLYWOOD_CASE_STUDY}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onBack={closeCaseStudy}
+        personal={personal}
+      />
+    );
+  }
 
   return (
     <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
@@ -717,31 +868,41 @@ export function App() {
             </div>
 
             <div className="px-5 sm:px-6 py-5 space-y-5">
-              {/* Featured Ongoing Venture Sub-Section: Clean Hairline Bordered Card */}
+              {/* Featured Ongoing Venture Sub-Section: Editorial Status Header + Crisp Display Card */}
               <a
                 href={currentlyBuilding.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group block rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 hover:border-[var(--border-strong)] transition-colors"
+                className="group relative block overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-all duration-200 hover:border-[var(--border-strong)]"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5 font-mono-code text-[11px]">
-                      <span className="text-[var(--accent-mint)]">{currentlyBuilding.label}</span>
-                      <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
-                      <span className="text-[var(--text-muted)]">{currentlyBuilding.role}</span>
-                    </div>
-                    <h3 className="font-display text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
-                      {currentlyBuilding.title}
-                    </h3>
-                    <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                      {currentlyBuilding.description}
-                    </p>
+                <div className="flex items-center justify-between gap-3 border-b border-dashed border-[var(--border-subtle)] bg-[var(--bg-section-bar)] px-4 py-2">
+                  <div className="flex flex-wrap items-center gap-2 font-mono-code text-[10.5px]">
+                    <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent-mint)] opacity-55" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent-mint)]" />
+                    </span>
+                    <span className="uppercase tracking-[0.1em] font-medium text-[var(--accent-mint)]">
+                      {currentlyBuilding.label}
+                    </span>
+                    <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
+                    <span className="text-[var(--text-muted)]">{currentlyBuilding.role}</span>
                   </div>
-                  <ArrowUpRight
-                    className="w-4 h-4 mt-0.5 shrink-0 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
-                    aria-hidden="true"
-                  />
+                  <span className="inline-flex items-center gap-1 font-mono-code text-[10.5px] text-[var(--text-faint)] group-hover:text-[var(--accent)] transition-colors shrink-0">
+                    <span className="hidden sm:inline">Visit</span>
+                    <ArrowUpRight
+                      className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </div>
+
+                <div className="border-l-2 border-l-[var(--accent-mint)]/75 px-4 py-3.5 space-y-1.5">
+                  <h3 className="font-serif-editorial text-[22px] leading-tight tracking-[-0.01em] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+                    {currentlyBuilding.title}
+                  </h3>
+                  <p className="text-[13px] leading-relaxed text-[var(--text-secondary)] max-w-[58ch]">
+                    {currentlyBuilding.description}
+                  </p>
                 </div>
               </a>
 
@@ -755,46 +916,65 @@ export function App() {
                       onClick={() =>
                         setOpenYears((prev) => ({ ...prev, [year]: !isOpen }))
                       }
-                      className="group inline-flex items-center gap-2.5 py-1 text-left cursor-pointer"
+                      className="group flex w-full items-center gap-2.5 py-1.5 text-left cursor-pointer"
                     >
+                      {/* Clean Architectural Layered Folder Icon with Open/Closed State */}
                       <span
-                        className="inline-flex h-6 w-7 items-center justify-center rounded-[4px] border border-amber-500/40 bg-amber-500/12 -rotate-6 transition-transform duration-200 group-hover:rotate-0"
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-section-bar)] group-hover:border-[var(--border-strong)] transition-colors"
                         aria-hidden="true"
                       >
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                          {/* Folder back tab */}
                           <path
-                            d="M3 7.5C3 6.4 3.9 5.5 5 5.5H9.4L11.4 8H19C20.1 8 21 8.9 21 10V17.5C21 18.6 20.1 19.5 19 19.5H5C3.9 19.5 3 18.6 3 17.5V7.5Z"
-                            fill="#f59e0b"
-                            stroke="#b45309"
-                            strokeWidth="1.4"
+                            d="M3 7.25C3 6.01 4.01 5 5.25 5H9.1C9.68 5 10.23 5.25 10.6 5.69L11.75 7.05H18.75C19.99 7.05 21 8.06 21 9.3V17.25C21 18.49 19.99 19.5 18.75 19.5H5.25C4.01 19.5 3 18.49 3 17.25V7.25Z"
+                            fill="var(--accent)"
+                            fillOpacity="0.22"
+                            stroke="var(--accent)"
+                            strokeWidth="1.45"
                             strokeLinejoin="round"
                           />
+                          {/* Subtle document edge peeking out when open */}
+                          {isOpen && (
+                            <path
+                              d="M6.5 9.2H17.5"
+                              stroke="var(--text-primary)"
+                              strokeOpacity="0.65"
+                              strokeWidth="1.2"
+                              strokeLinecap="round"
+                            />
+                          )}
+                          {/* Front flap — lifts cleanly when expanded */}
                           <path
-                            d="M3 10.5H21V17.5C21 18.6 20.1 19.5 19 19.5H5C3.9 19.5 3 18.6 3 17.5V10.5Z"
-                            fill="#fbbf24"
-                            stroke="#b45309"
-                            strokeWidth="1.35"
+                            d={
+                              isOpen
+                                ? 'M3 11.4L4.2 10.6H19.8L21 11.4L19.8 18.3C19.68 19 19.08 19.5 18.38 19.5H5.62C4.92 19.5 4.32 19 4.2 18.3L3 11.4Z'
+                                : 'M3 10.2H21V17.25C21 18.49 19.99 19.5 18.75 19.5H5.25C4.01 19.5 3 18.49 3 17.25V10.2Z'
+                            }
+                            fill="var(--accent)"
+                            fillOpacity={isOpen ? '0.42' : '0.32'}
+                            stroke="var(--accent)"
+                            strokeWidth="1.4"
                             strokeLinejoin="round"
+                            className="transition-all duration-200"
                           />
                         </svg>
                       </span>
 
-                      <span className="relative inline-flex items-center px-2.5 py-0.5 -rotate-2 torn-paper-patch border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
-                        <span
-                          className="pointer-events-none absolute inset-0 torn-paper-dots opacity-20"
-                          aria-hidden="true"
-                        />
-                        <span className="relative font-serif-editorial italic text-base leading-none text-[var(--text-primary)]">
-                          {year}
-                        </span>
+                      <span className="font-serif-editorial text-[21px] leading-none tracking-[-0.01em] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors tabular-nums">
+                        {year}
                       </span>
 
-                      <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
-                        {yearProjects.length}
+                      <span
+                        className="flex-1 border-t border-dashed border-[var(--border-subtle)]"
+                        aria-hidden="true"
+                      />
+
+                      <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
+                        {yearProjects.length} {yearProjects.length === 1 ? 'project' : 'projects'}
                       </span>
 
                       <ChevronDown
-                        className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform duration-200 ${
+                        className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform duration-200 group-hover:text-[var(--accent)] ${
                           isOpen ? 'rotate-0' : '-rotate-90'
                         }`}
                         aria-hidden="true"
@@ -1174,7 +1354,7 @@ export function App() {
                       aria-hidden={!isExpanded}
                     >
                       <div className="ak-accordion-inner">
-                        <div className="pb-3.5 pl-8.5 pr-2 space-y-2">
+                        <div className="pb-4 pl-8.5 pr-1 space-y-3">
                           <p className="font-mono-code text-xs leading-relaxed text-[var(--text-secondary)]">
                             {item.detail}
                           </p>
@@ -1186,6 +1366,56 @@ export function App() {
                               {item.highlights.join(' · ')}
                             </p>
                           )}
+
+                          {/* Clean Editorial Case Study Card Revealed Inside Expanded Cinema */}
+                          {item.id === 'cinema' && (
+                            <a
+                              href={`${CASE_STUDY_HASH_PREFIX}${BOLLYWOOD_CASE_STUDY.slug}`}
+                              tabIndex={isExpanded ? 0 : -1}
+                              onClick={(e) => {
+                                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                                  return;
+                                }
+                                e.preventDefault();
+                                openCaseStudy(BOLLYWOOD_CASE_STUDY.slug);
+                              }}
+                              className="group block rounded-[6px] border border-[var(--border-subtle)] border-l-2 border-l-[var(--accent)] bg-[var(--bg-surface)] px-4 py-3.5 transition-all duration-200 hover:border-[var(--border-strong)] hover:border-l-[var(--accent)]"
+                            >
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono-code text-[10px] uppercase tracking-[0.11em]">
+                                <span className="font-medium text-[var(--accent)]">Case Study</span>
+                                <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
+                                <span className="text-[var(--text-muted)]">
+                                  {BOLLYWOOD_CASE_STUDY.timeframe}
+                                </span>
+                                <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
+                                <span className="text-[var(--text-muted)]">
+                                  {BOLLYWOOD_CASE_STUDY.readTime}
+                                </span>
+                              </div>
+
+                              <h4 className="mt-1.5 font-serif-editorial text-[19px] sm:text-[20px] leading-[1.26] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+                                {BOLLYWOOD_CASE_STUDY.title}
+                              </h4>
+
+                              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                                {BOLLYWOOD_CASE_STUDY.subtitle}
+                              </p>
+
+                              <div className="mt-3 pt-2.5 border-t border-dashed border-[var(--border-subtle)] flex items-center justify-between gap-2 font-mono-code text-[11px]">
+                                <span className="text-[var(--text-faint)]">
+                                  {BOLLYWOOD_CASE_STUDY.boxOfficeRows.length} films · {BOLLYWOOD_CASE_STUDY.references.length} sources
+                                </span>
+                                <span className="inline-flex items-center gap-1 text-[var(--text-secondary)] group-hover:text-[var(--accent)] transition-colors">
+                                  <span>Read case study</span>
+                                  <ArrowRight
+                                    className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                                    aria-hidden="true"
+                                  />
+                                </span>
+                              </div>
+                            </a>
+                          )}
+
                           {item.actionLabel && item.actionHref && (
                             <a
                               href={item.actionHref}
@@ -1208,7 +1438,7 @@ export function App() {
           </section>
 
           {/* ===============================================================
-              7. READING ROOM — Minimal Physical Bookshelf (Hover/Tap Shows Cover)
+              7. READING ROOM — 3D Interactive Rotating Bookshelf
              =============================================================== */}
           <section
             id="reading-room"
@@ -1220,7 +1450,7 @@ export function App() {
                 {readingRoom.heading}
               </h2>
               <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
-                Hover or tap · {readingRoom.books.length} books
+                Drag or click · {readingRoom.books.length} books
               </span>
             </div>
 
@@ -1230,7 +1460,7 @@ export function App() {
           </section>
 
           {/* ===============================================================
-              8. BOOKMARKS — Curated Essays, Data Links & Projects
+              8. BOOKMARKS — Exact akoder.xyz 2-Column Blueprint Card Grid
              =============================================================== */}
           <section
             id="bookmarks"
@@ -1246,44 +1476,53 @@ export function App() {
               </span>
             </div>
 
-            <div className="px-5 sm:px-6 py-4">
-              <ul className="space-y-0.5">
-                {bookmarks.map((bm) => (
-                  <li key={bm.id}>
-                    <a
-                      href={bm.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group flex min-h-10 w-full items-center justify-between gap-3 rounded-[4px] px-2.5 py-2 hover:bg-[var(--bg-muted)] transition-colors"
-                    >
-                      <div className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
-                        <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
-                          {bm.title}
-                        </span>
-                        <span className="font-mono-code text-xs text-[var(--text-muted)] truncate">
-                          {bm.description}
-                        </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2">
+              {(showAllBookmarks ? bookmarks : bookmarks.slice(0, 4)).map((bm) => (
+                <div key={bm.id} className="ak-bm-card">
+                  <a
+                    href={bm.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ak-bm-link"
+                  >
+                    <div className="ak-bm-row">
+                      <div className="ak-bm-iconBox">{renderBookmarkIcon(bm.kind)}</div>
+                      <div className="ak-bm-meta">
+                        <h3 className="ak-bm-title">{bm.title}</h3>
+                        <p className="ak-bm-domain">{bm.source}</p>
                       </div>
-                      <span className="inline-flex items-center gap-1.5 shrink-0">
-                        <span className="hidden sm:inline font-mono-code text-[11px] text-[var(--accent)]">
-                          {bm.category}
-                        </span>
-                        <span className="hidden md:inline text-[var(--text-faint)]" aria-hidden="true">
-                          ·
-                        </span>
-                        <span className="hidden md:inline font-mono-code text-[11px] text-[var(--text-faint)]">
-                          {bm.source}
-                        </span>
-                        <ArrowUpRight
-                          className="w-3.5 h-3.5 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
-                          aria-hidden="true"
-                        />
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
+                      <ArrowUpRight className="ak-bm-arrow" aria-hidden="true" />
+                    </div>
+                  </a>
+                  <div className="ak-bm-ring" aria-hidden="true" />
+                  <div className="ak-blueprint-bg ak-bm-hatch" aria-hidden="true" />
+                  <div className="ak-bm-shine" aria-hidden="true" />
+                </div>
+              ))}
             </div>
+
+            {bookmarks.length > 4 && (
+              <div className="flex items-center justify-center border-t border-[var(--border-subtle)] py-3.5">
+                <button
+                  type="button"
+                  aria-expanded={showAllBookmarks}
+                  onClick={() => setShowAllBookmarks((prev) => !prev)}
+                  className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                >
+                  <span>
+                    {showAllBookmarks
+                      ? 'Show fewer bookmarks'
+                      : `View all ${bookmarks.length} bookmarks`}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      showAllBookmarks ? 'rotate-180' : 'rotate-0'
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+            )}
           </section>
 
           {/* ===============================================================
