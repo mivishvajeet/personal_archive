@@ -5,6 +5,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // This app is published at https://mivishvajeet.github.io/ (domain root).
+    base: '/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
