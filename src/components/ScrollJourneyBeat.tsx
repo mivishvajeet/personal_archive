@@ -34,13 +34,15 @@ const STAGE_CONFIG: Record<JourneyStageId, StageConfig> = {
 
 const YOUTUBE_VIDEO_ID = 'oR30PyN0CPg';
 const START_SECONDS = 73; // 1:13
-const DESKTOP_VOLUME = 26; // Soft, comfortable desktop listening level
-const MOBILE_VOLUME = 48; // Audible yet gentle on mobile speakers
+const DESKTOP_VOLUME = 28; // Soft, clear desktop listening level
+const MOBILE_VOLUME = 56; // Clear, smooth, non-harsh mobile speaker level
+const PRE_FADE_VOLUME = 3; // Silent-safe baseline to eliminate digital click/pop transients
 
 interface YTPlayerInstance {
   playVideo: () => void;
   pauseVideo: () => void;
   seekTo: (seconds: number, allowSeekAhead?: boolean) => void;
+  cueVideoById?: (opts: { videoId: string; startSeconds?: number }) => void;
   setVolume: (volume: number) => void;
   getVolume: () => number;
   unMute?: () => void;
@@ -126,23 +128,29 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
   const playerReadyRef = useRef<boolean>(false);
   const pendingPlayRef = useRef<boolean>(false);
   const isPlayingRef = useRef<boolean>(false);
+  const hasFadedInRef = useRef<boolean>(false);
   const fadeRafRef = useRef<number>(0);
   const watchdogTimerRef = useRef<number>(0);
+  const settleTimerRef = useRef<number>(0);
 
   const [entered, setEntered] = useState(false);
   const [cycle, setCycle] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isBuffering, setIsBuffering] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(false);
   const [showInlineEmbed, setShowInlineEmbed] = useState(false);
 
   const config = STAGE_CONFIG[stage];
   const letters = config.phrase.split('');
   const isRock = stage === 'rock';
 
-  const clearWatchdog = useCallback(() => {
+  const clearTimers = useCallback(() => {
     if (watchdogTimerRef.current) {
       window.clearTimeout(watchdogTimerRef.current);
       watchdogTimerRef.current = 0;
+    }
+    if (settleTimerRef.current) {
+      window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = 0;
     }
   }, []);
 
@@ -178,8 +186,11 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
       durationMs: number,
       onDone?: () => void
     ) => {
-      if (fadeRafRef.current) window.cancelAnimationFrame(fadeRafRef.current);
-      const start = performance.now();
+      if (fadeRafRef.current) window.clearInterval(fadeRafRef.current);
+      const stepMs = 45;
+      const totalSteps = Math.max(1, Math.round(durationMs / stepMs));
+      let currentStep = 0;
+
       try {
         player.setVolume(Math.round(from));
       } catch {
@@ -187,73 +198,64 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
         return;
       }
 
-      const step = (now: number) => {
-        const progress = Math.min(1, (now - start) / durationMs);
-        const eased = progress * (2 - progress);
+      fadeRafRef.current = window.setInterval(() => {
+        currentStep += 1;
+        const progress = Math.min(1, currentStep / totalSteps);
+        // Smooth S-curve (ease-in-out sine) with low postMessage frequency so mobile audio never stutters
+        const eased = 0.5 - 0.5 * Math.cos(Math.PI * progress);
         const vol = Math.round(Math.max(0, Math.min(100, from + (to - from) * eased)));
         try {
           player.setVolume(vol);
         } catch {
           // Ignore mobile hardware-volume restrictions
         }
-        if (progress < 1) {
-          fadeRafRef.current = window.requestAnimationFrame(step);
-        } else {
+        if (progress >= 1) {
+          window.clearInterval(fadeRafRef.current);
           fadeRafRef.current = 0;
           onDone?.();
         }
-      };
-      fadeRafRef.current = window.requestAnimationFrame(step);
+      }, stepMs);
     },
     []
   );
 
   const armMobilePlaybackWatchdog = useCallback(() => {
-    clearWatchdog();
+    clearTimers();
     watchdogTimerRef.current = window.setTimeout(() => {
       watchdogTimerRef.current = 0;
       if (!isPlayingRef.current) {
-        // Mobile Safari / strict WebViews block cross-origin JS unmuted playVideo();
-        // reveal the pre-cued 1:13 YouTube mini-card so a single direct tap starts sound immediately.
-        setIsBuffering(false);
+        // Reveal pre-cued player directly if strict mobile browser blocks JS autoplay
+        setIsConnecting(false);
         setShowInlineEmbed(true);
       }
-    }, 1350);
-  }, [clearWatchdog]);
+    }, 1500);
+  }, [clearTimers]);
 
   const startFromClip = useCallback(
     (player: YTPlayerInstance) => {
       pendingPlayRef.current = false;
-      const isCoarse =
-        typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
-      const targetVol = getTargetVolume();
-
-      setIsBuffering(true);
+      hasFadedInRef.current = false;
+      setIsConnecting(true);
       armMobilePlaybackWatchdog();
 
       try {
         player.unMute?.();
-        // Never set volume to 0 right before playVideo on mobile devices, as mobile hardware
-        // players often ignore subsequent rAF volume ramps.
-        player.setVolume(isCoarse ? targetVol : 8);
-        const currentTime = player.getCurrentTime?.() ?? 0;
-        if (currentTime > 0 && currentTime < START_SECONDS - 1) {
+        // Start softly at PRE_FADE_VOLUME and bloom only after PLAYING stabilizes
+        player.setVolume(PRE_FADE_VOLUME);
+        const t = player.getCurrentTime?.() ?? START_SECONDS;
+        if (t > 0 && t < START_SECONDS - 0.5) {
           player.seekTo(START_SECONDS, true);
         }
         player.playVideo();
-        if (!isCoarse) {
-          fadeVolume(player, 8, targetVol, 420);
-        }
       } catch {
-        setIsBuffering(false);
+        setIsConnecting(false);
         setShowInlineEmbed(true);
       }
     },
-    [armMobilePlaybackWatchdog, fadeVolume]
+    [armMobilePlaybackWatchdog]
   );
 
-  // Eagerly initialize the YouTube IFrame Player API when I rock mounts so it is
-  // already ready inside the user's very first tap gesture on mobile and desktop.
+  // Eagerly initialize & pre-cue YouTube IFrame Player API at 1:13 so playback never hits 0:00
   useEffect(() => {
     if (!isRock) return;
     let cancelled = false;
@@ -284,9 +286,9 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
               playerReadyRef.current = true;
               try {
                 target.unMute?.();
-                target.setVolume(getTargetVolume());
+                target.setVolume(PRE_FADE_VOLUME);
               } catch {
-                // Ignore mobile OS hardware volume limitations
+                // Ignore mobile OS volume limits
               }
               if (pendingPlayRef.current) {
                 startFromClip(target);
@@ -296,42 +298,75 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
               if (cancelled) return;
               const { PLAYING, PAUSED, ENDED, BUFFERING } = YT.PlayerState;
               if (data === PLAYING) {
-                clearWatchdog();
-                setIsBuffering(false);
-                // Enforce 1:13+ only: if user or player started earlier than 1:13, jump to 1:13
-                if (target.getCurrentTime() < START_SECONDS - 1) {
-                  target.seekTo(START_SECONDS, true);
-                }
-                try {
-                  target.unMute?.();
-                  target.setVolume(getTargetVolume());
-                } catch {
-                  // Ignore mobile volume limitations
-                }
+                clearTimers();
+                setIsConnecting(false);
+
                 isPlayingRef.current = true;
                 setIsPlaying(true);
+
+                const currentTime = target.getCurrentTime?.() ?? START_SECONDS;
+                if (currentTime < START_SECONDS - 0.5) {
+                  // Keep volume whisper-low during re-seek so no 0:00 glitch leaks out
+                  try {
+                    target.setVolume(PRE_FADE_VOLUME);
+                    target.seekTo(START_SECONDS, true);
+                  } catch {
+                    // Ignore
+                  }
+                  settleTimerRef.current = window.setTimeout(() => {
+                    if (cancelled || !isPlayingRef.current || hasFadedInRef.current) return;
+                    hasFadedInRef.current = true;
+                    fadeVolume(target, PRE_FADE_VOLUME, getTargetVolume(), 480);
+                  }, 140);
+                } else if (!hasFadedInRef.current) {
+                  // Delay volume ramp slightly after decoder lock so mobile speaker pop never hits
+                  settleTimerRef.current = window.setTimeout(() => {
+                    if (cancelled || !isPlayingRef.current || hasFadedInRef.current) return;
+                    hasFadedInRef.current = true;
+                    try {
+                      target.unMute?.();
+                    } catch {
+                      // Ignore
+                    }
+                    fadeVolume(target, PRE_FADE_VOLUME, getTargetVolume(), 480);
+                  }, 100);
+                }
               } else if (data === BUFFERING) {
-                setIsBuffering(true);
+                if (settleTimerRef.current) {
+                  window.clearTimeout(settleTimerRef.current);
+                  settleTimerRef.current = 0;
+                }
+                setIsConnecting(true);
               } else if (data === PAUSED) {
                 isPlayingRef.current = false;
+                hasFadedInRef.current = false;
                 setIsPlaying(false);
-                setIsBuffering(false);
+                setIsConnecting(false);
               } else if (data === ENDED) {
-                // Reset cleanly back to 1:13 so only the 1:13+ section ever plays
-                clearWatchdog();
+                clearTimers();
                 isPlayingRef.current = false;
+                hasFadedInRef.current = false;
                 setIsPlaying(false);
-                setIsBuffering(false);
-                target.seekTo(START_SECONDS, true);
-                target.pauseVideo();
+                setIsConnecting(false);
+                try {
+                  target.setVolume(PRE_FADE_VOLUME);
+                  target.cueVideoById?.({
+                    videoId: YOUTUBE_VIDEO_ID,
+                    startSeconds: START_SECONDS,
+                  });
+                } catch {
+                  target.seekTo(START_SECONDS, true);
+                  target.pauseVideo();
+                }
               }
             },
             onError: () => {
-              clearWatchdog();
+              clearTimers();
               isPlayingRef.current = false;
+              hasFadedInRef.current = false;
               pendingPlayRef.current = false;
               setIsPlaying(false);
-              setIsBuffering(false);
+              setIsConnecting(false);
             },
           },
         });
@@ -342,8 +377,8 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
 
     return () => {
       cancelled = true;
-      clearWatchdog();
-      if (fadeRafRef.current) window.cancelAnimationFrame(fadeRafRef.current);
+      clearTimers();
+      if (fadeRafRef.current) window.clearInterval(fadeRafRef.current);
       if (playerRef.current) {
         try {
           playerRef.current.destroy();
@@ -354,37 +389,45 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
       }
       playerReadyRef.current = false;
     };
-  }, [clearWatchdog, isRock, startFromClip]);
+  }, [clearTimers, fadeVolume, isRock, startFromClip]);
 
   const handleClick = () => {
     setCycle((c) => c + 1);
+
+    try {
+      navigator.vibrate?.(10);
+    } catch {
+      // Ignore unsupported haptic APIs
+    }
 
     if (!isRock) return;
 
     const player = playerRef.current;
     if (!player || !playerReadyRef.current) {
       pendingPlayRef.current = true;
-      setIsBuffering(true);
+      setIsConnecting(true);
       armMobilePlaybackWatchdog();
       return;
     }
 
     if (isPlayingRef.current) {
-      clearWatchdog();
+      clearTimers();
       isPlayingRef.current = false;
+      hasFadedInRef.current = false;
       setIsPlaying(false);
-      setIsBuffering(false);
-      const isCoarse = window.matchMedia('(pointer: coarse)').matches;
-      if (isCoarse) {
+      setIsConnecting(false);
+      const currentVol = player.getVolume?.() ?? getTargetVolume();
+      fadeVolume(player, currentVol, PRE_FADE_VOLUME, 180, () => {
         player.pauseVideo();
-        player.seekTo(START_SECONDS, true);
-      } else {
-        const currentVol = player.getVolume?.() ?? DESKTOP_VOLUME;
-        fadeVolume(player, currentVol, 0, 220, () => {
-          player.pauseVideo();
+        try {
+          player.cueVideoById?.({
+            videoId: YOUTUBE_VIDEO_ID,
+            startSeconds: START_SECONDS,
+          });
+        } catch {
           player.seekTo(START_SECONDS, true);
-        });
-      }
+        }
+      });
     } else {
       startFromClip(player);
     }
@@ -411,10 +454,10 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
         aria-pressed={isRock ? isPlaying : undefined}
         aria-label={
           isRock
-            ? `${config.phrase} — ${isPlaying ? 'Pause' : 'Play'} Vintage Vuitton from 1:13`
+            ? `${config.phrase} — ${isPlaying ? 'Pause' : 'Play'} Vintage Vuitton`
             : `${config.phrase} — click to replay animation`
         }
-        className="group relative overflow-hidden px-5 sm:px-6 py-3 select-none cursor-pointer transition-colors duration-200 hover:bg-[var(--bg-section-bar)]/70 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+        className="group relative overflow-hidden px-5 sm:px-6 py-3 select-none cursor-pointer transition-[background-color,transform] duration-200 active:scale-[0.994] hover:bg-[var(--bg-section-bar)]/70 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
       >
         {/* Traveling light pulse along the top dashed boundary */}
         <div
@@ -699,7 +742,7 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
               ))}
             </span>
 
-            {/* Soft click-to-play track cue only on "I rock" */}
+            {/* Always-steady track label ("Vintage Vuitton") with zero timestamp text flicker */}
             {isRock && (
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono-code text-[10px] transition-all duration-200 ${
@@ -720,8 +763,13 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
                   </>
                 ) : (
                   <>
-                    <Play className="w-2.5 h-2.5 shrink-0 fill-current" aria-hidden="true" />
-                    <span>{isBuffering ? 'Starting 1:13…' : 'Vintage Vuitton'}</span>
+                    <Play
+                      className={`w-2.5 h-2.5 shrink-0 fill-current ${
+                        isConnecting ? 'animate-pulse opacity-65' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>Vintage Vuitton</span>
                   </>
                 )}
               </span>
@@ -753,8 +801,7 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
         </div>
       </div>
 
-      {/* Persistent in-viewport YouTube player host (stays non-zero size & inside viewport so mobile
-          browsers never suspend audio; expands into a clean tap-to-play card if iOS blocks JS play) */}
+      {/* Persistent in-viewport YouTube player host */}
       {isRock && (
         <div
           className={
@@ -766,7 +813,7 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
         >
           {showInlineEmbed && (
             <div className="flex items-center justify-between gap-2 text-[11px] font-mono-code text-[var(--text-muted)]">
-              <span>Tap play below for mobile sound (cued at 1:13)</span>
+              <span>Tap play below — Vintage Vuitton</span>
               <button
                 type="button"
                 onClick={() => setShowInlineEmbed(false)}
