@@ -21,46 +21,77 @@ const smoothstep = (t: number) => {
   return c * c * (3 - 2 * c);
 };
 
+interface BookRefs {
+  el: HTMLButtonElement | null;
+  sp: HTMLDivElement | null;
+  cv: HTMLDivElement | null;
+  lift: number;
+  visible: boolean;
+}
+
 export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => {
   const [filter, setFilter] = useState<ShelfFilter>('All');
   const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({});
   const [loadedCovers, setLoadedCovers] = useState<Record<string, boolean>>({});
-  const [activeIndex, setActiveIndex] = useState<number>(0);
   const [detailBook, setDetailBook] = useState<ReadingShelfItem | null>(null);
-  const [isCompact, setIsCompact] = useState<boolean>(false);
+  const [isCompact, setIsCompact] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
 
-  // Sliding filter indicator refs (matching layoffsandhires.com/engineering)
+  // Sliding filter indicator refs
   const filterTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [indicator, setIndicator] = useState<{ left: number; width: number }>({ left: 4, width: 0 });
 
-  // 3D spring animation refs (zero React re-renders during drag/spring motion)
+  // Direct DOM refs for caption & book nodes (ZERO React re-renders during drag/scroll/spring!)
   const shelfRef = useRef<HTMLDivElement | null>(null);
-  const bookNodeRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const currentPosRef = useRef<number>(0);
-  const targetPosRef = useRef<number>(0);
-  const rafRef = useRef<number>(0);
-  const draggingRef = useRef<boolean>(false);
-  const dragStartXRef = useRef<number>(0);
-  const dragStartPosRef = useRef<number>(0);
-  const dragMovedRef = useRef<boolean>(false);
-  const activeIndexRef = useRef<number>(0);
-  const reducedMotionRef = useRef<boolean>(false);
+  const captionNumRef = useRef<HTMLSpanElement | null>(null);
+  const captionTitleRef = useRef<HTMLHeadingElement | null>(null);
+  const captionAuthorRef = useRef<HTMLSpanElement | null>(null);
+  const captionNoteRef = useRef<HTMLParagraphElement | null>(null);
+  const counterRef = useRef<HTMLSpanElement | null>(null);
+  const bookRefs = useRef<BookRefs[]>([]);
 
   const visibleBooks = useMemo(() => {
     if (filter === 'All') return books;
     return books.filter((b) => b.group === filter);
   }, [books, filter]);
 
-  // Responsive dimensions for the 3D book prisms
-  useEffect(() => {
-    reducedMotionRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const checkCompact = () => setIsCompact(window.innerWidth < 640);
-    checkCompact();
-    window.addEventListener('resize', checkCompact, { passive: true });
-    return () => window.removeEventListener('resize', checkCompact);
-  }, []);
+  const bookH = isCompact ? 206 : 244;
+  const spineW = isCompact ? 36 : 42;
+  const coverW = Math.round(bookH * 0.67);
+  const spineGap = isCompact ? 6 : 8;
 
-  // Warm & decode all local covers cleanly in background so flipping books is instantaneous
+  // All mutable physics state in a single ref object — completely detached from React render cycle
+  const physRef = useRef({
+    pos: 0,
+    target: 0,
+    active: 0,
+    dragging: false,
+    down: false,
+    moved: false,
+    startX: 0,
+    startTarget: 0,
+    mouseX: -1,
+    mouseY: -1,
+    over: false,
+    hoverIdx: -1,
+    tiltX: 0,
+    tiltY: 0,
+    shelfCenterX: 0,
+    shelfCenterY: 0,
+    halfCullW: 900,
+    inView: true,
+    reducedMotion: false,
+    rafId: 0,
+    lastTime: 0,
+    wheelSnapTimer: 0,
+  });
+
+  // Sync latest layout constants into a ref for rAF loop
+  const dimsRef = useRef({ bookH, spineW, coverW, spineGap, books: visibleBooks });
+  dimsRef.current = { bookH, spineW, coverW, spineGap, books: visibleBooks };
+
+  // Pre-decode all local covers on idle so flipping through shelf is 100% instant
   useEffect(() => {
     let cancelled = false;
     const warmCovers = () => {
@@ -92,20 +123,29 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
       cancelIdleCallback?: (id: number) => void;
     };
     if (typeof win.requestIdleCallback === 'function') {
-      const id = win.requestIdleCallback(warmCovers, { timeout: 350 });
+      const id = win.requestIdleCallback(warmCovers, { timeout: 250 });
       return () => {
         cancelled = true;
         win.cancelIdleCallback?.(id);
       };
     }
-    const timer = window.setTimeout(warmCovers, 80);
+    const timer = window.setTimeout(warmCovers, 60);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
   }, [books]);
 
-  // Measure sliding filter indicator
+  // Responsive breakpoint check
+  useEffect(() => {
+    physRef.current.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const checkCompact = () => setIsCompact(window.innerWidth < 640);
+    checkCompact();
+    window.addEventListener('resize', checkCompact, { passive: true });
+    return () => window.removeEventListener('resize', checkCompact);
+  }, []);
+
+  // Measure sliding category indicator
   useEffect(() => {
     const updateIndicator = () => {
       const btn = filterTabRefs.current[filter];
@@ -113,11 +153,11 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
       setIndicator({ left: btn.offsetLeft, width: btn.offsetWidth });
     };
     updateIndicator();
-    window.addEventListener('resize', updateIndicator);
+    window.addEventListener('resize', updateIndicator, { passive: true });
     return () => window.removeEventListener('resize', updateIndicator);
   }, [filter]);
 
-  // Lock body scroll & Escape-to-close when book detail modal is open
+  // Lock body scroll & Escape when detail modal is open
   useEffect(() => {
     if (!detailBook) return;
     const prevOverflow = document.body.style.overflow;
@@ -132,169 +172,300 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
     };
   }, [detailBook]);
 
-  const bookH = isCompact ? 206 : 244;
-  const spineW = isCompact ? 36 : 42;
-  const coverW = Math.round(bookH * 0.67);
-  const baseSpacing = spineW + 7;
-  const expandSpread = (coverW - spineW) / 2 + (isCompact ? 14 : 20);
+  // Update caption bar via direct DOM writes (0 React re-renders!)
+  const syncCaptionDom = useCallback((idx: number) => {
+    const list = dimsRef.current.books;
+    const book = list[idx];
+    if (!book) return;
+    if (captionNumRef.current) captionNumRef.current.textContent = String(idx + 1).padStart(2, '0');
+    if (captionTitleRef.current) captionTitleRef.current.textContent = book.title;
+    if (captionAuthorRef.current) captionAuthorRef.current.textContent = book.author;
+    if (captionNoteRef.current) captionNoteRef.current.textContent = book.note;
+    if (counterRef.current) counterRef.current.textContent = `${idx + 1}/${list.length}`;
+  }, []);
 
-  const apply3DLayout = useCallback(
-    (pos: number) => {
-      const nodes = bookNodeRefs.current;
-      for (let i = 0; i < visibleBooks.length; i++) {
-        const el = nodes[i];
-        if (!el) continue;
+  // Core GPU physics step — exact C² sine parting curve + exponential damping + cover parallax tilt
+  const stepPhysics = useCallback(
+    (now: number): boolean => {
+      const p = physRef.current;
+      const { bookH: H, spineW: ws, coverW: dd, spineGap: gap, books: list } = dimsRef.current;
+      const len = list.length;
+      if (len === 0) return false;
 
-        const d = i - pos;
-        const absD = Math.abs(d);
-        const sign = d < 0 ? -1 : d > 0 ? 1 : 0;
+      const dt = p.lastTime ? Math.min(0.05, (now - p.lastTime) / 1000) : 1 / 60;
+      p.lastTime = now;
 
-        // Openness smoothly transitions 1 -> 0 as book moves away from center
-        const open = smoothstep(1 - absD);
-
-        // Non-overlapping horizontal placement: tight spine row that parts smoothly for the rotated cover
-        const x = d * baseSpacing + sign * expandSpread * Math.min(1, absD);
-
-        // Rotate book prism from 0deg (Spine facing front) to -90deg (Cover facing front)
-        const rotY = -90 * open;
-
-        // Keep the centered front cover plane at exact Z = 0 (cancels .lr-cv translateZ(+spineW/2))
-        // so browsers render the cover at sharp 1:1 Retina DPR without 3D upscaling blur,
-        // while receding neighboring spines into negative depth for clean 3D separation.
-        const z = -spineW / 2 - Math.min(54, absD * 12);
-
-        // Depth shading on outer books (strictly 0 when centered)
-        const shade = absD < 0.15 ? 0 : clamp((absD - 0.75) * 0.085, 0, 0.44);
-
-        // Fade books far outside the viewport stage
-        const maxVisible = isCompact ? 4.8 : 6.8;
-        const opacity = absD > maxVisible ? 0 : clamp(1 - (absD - (maxVisible - 1.2)) / 1.2, 0, 1);
-
-        el.style.transform = `translate3d(${x.toFixed(2)}px, 0px, ${z.toFixed(2)}px) rotateY(${rotY.toFixed(2)}deg)`;
-        el.style.zIndex = String(Math.round(60 - absD * 5));
-        el.style.opacity = opacity.toFixed(3);
-        el.style.setProperty('--shade', shade.toFixed(3));
-        el.style.pointerEvents = opacity < 0.15 ? 'none' : 'auto';
+      // Frame-rate independent exponential spring (matches layoffsandhires.com/engineering)
+      const springRate = p.dragging ? 18 : 6.2;
+      if (p.reducedMotion) {
+        p.pos = p.target;
+      } else {
+        const alpha = 1 - Math.exp(-springRate * dt);
+        const nextPos = p.pos + (p.target - p.pos) * alpha;
+        p.pos = Math.abs(p.target - nextPos) < 0.0004 ? p.target : nextPos;
       }
+
+      // Sync active book caption directly in DOM when nearest index changes
+      const nearest = clamp(Math.round(p.pos), 0, len - 1);
+      if (nearest !== p.active) {
+        p.active = nearest;
+        syncCaptionDom(nearest);
+      }
+
+      // Subtle mouse-driven 3D parallax tilt on centered front cover
+      const onCover =
+        p.over &&
+        !p.dragging &&
+        Math.abs(p.mouseX - p.shelfCenterX) < 0.56 * dd &&
+        Math.abs(p.mouseY - p.shelfCenterY) < 0.54 * H &&
+        Math.abs(p.target - p.pos) < 0.3;
+
+      const targetTiltY = onCover
+        ? clamp(((p.mouseX - p.shelfCenterX) / (0.56 * dd)) * 9, -9, 9)
+        : 0;
+      const targetTiltX = onCover
+        ? clamp((-(p.mouseY - p.shelfCenterY) / (H * 0.54)) * 6, -6, 6)
+        : 0;
+
+      const tiltAlpha = p.reducedMotion ? 1 : 1 - Math.exp(-8 * dt);
+      p.tiltX += (targetTiltX - p.tiltX) * tiltAlpha;
+      p.tiltY += (targetTiltY - p.tiltY) * tiltAlpha;
+      if (Math.abs(targetTiltX - p.tiltX) < 0.01) p.tiltX = targetTiltX;
+      if (Math.abs(targetTiltY - p.tiltY) < 0.01) p.tiltY = targetTiltY;
+
+      const liftAlpha = p.reducedMotion ? 1 : 1 - Math.exp(-13 * dt);
+      let anyAnimating =
+        Math.abs(p.target - p.pos) > 0.0004 ||
+        Math.abs(targetTiltX - p.tiltX) > 0.01 ||
+        Math.abs(targetTiltY - p.tiltY) > 0.01;
+
+      const spread = dd - ws + 1.6 * gap;
+      const stepUnit = ws + gap;
+      const refs = bookRefs.current;
+
+      for (let i = 0; i < len; i++) {
+        const ref = refs[i];
+        if (!ref || !ref.el) continue;
+
+        const d = i - p.pos;
+        const absD = Math.abs(d);
+
+        // Smooth spine hover lift for non-focused books
+        const wantsLift = p.over && !p.dragging && p.hoverIdx === i && absD > 0.5 ? 1 : 0;
+        ref.lift += (wantsLift - ref.lift) * liftAlpha;
+        if (Math.abs(wantsLift - ref.lift) < 0.002) {
+          ref.lift = wantsLift;
+        } else {
+          anyAnimating = true;
+        }
+
+        // C² smooth sine parting curve: zero snap/kink as books part around center!
+        const x =
+          d * stepUnit +
+          spread * (absD < 1 ? (d + Math.sin(Math.PI * d) / Math.PI) / 2 : 0.5 * Math.sign(d));
+
+        // Cull books off the visible stage without mutating opacity (never break preserve-3d!)
+        if (Math.abs(x) > p.halfCullW) {
+          if (ref.visible) {
+            ref.el.style.visibility = 'hidden';
+            ref.visible = false;
+          }
+          continue;
+        }
+        if (!ref.visible) {
+          ref.el.style.visibility = '';
+          ref.visible = true;
+        }
+
+        const open = smoothstep(1 - absD);
+        const y = -0.025 * open * H - 0.045 * ref.lift * H;
+        const z = 0.2 * open * H - ws * 0.5;
+        const rotZ = -4.5 * open;
+        const rotX = p.tiltX * open;
+        const rotY = -90 * open + p.tiltY * open;
+
+        ref.el.style.transform = `perspective(2200px) translate3d(${x.toFixed(2)}px, ${y.toFixed(
+          2
+        )}px, ${z.toFixed(2)}px) rotateZ(${rotZ.toFixed(2)}deg) rotateX(${rotX.toFixed(
+          2
+        )}deg) rotateY(${rotY.toFixed(2)}deg)`;
+        ref.el.style.zIndex = String(Math.round(100 - 4 * absD));
+
+        if (ref.sp) ref.sp.style.setProperty('--shade', (0.55 * open).toFixed(3));
+        if (ref.cv) ref.cv.style.setProperty('--shade', ((1 - open) * 0.5).toFixed(3));
+      }
+
+      return anyAnimating || p.dragging || (p.over && onCover);
     },
-    [baseSpacing, expandSpread, isCompact, spineW, visibleBooks.length]
+    [syncCaptionDom]
   );
 
-  const tick = useCallback(() => {
-    rafRef.current = 0;
-    const diff = targetPosRef.current - currentPosRef.current;
-
-    if (reducedMotionRef.current || Math.abs(diff) < 0.0018) {
-      currentPosRef.current = targetPosRef.current;
-      apply3DLayout(currentPosRef.current);
-    } else {
-      currentPosRef.current += diff * (draggingRef.current ? 0.34 : 0.15);
-      apply3DLayout(currentPosRef.current);
-      rafRef.current = window.requestAnimationFrame(tick);
-    }
-
-    const nearest = clamp(Math.round(currentPosRef.current), 0, Math.max(0, visibleBooks.length - 1));
-    if (nearest !== activeIndexRef.current) {
-      activeIndexRef.current = nearest;
-      setActiveIndex(nearest);
-    }
-  }, [apply3DLayout, visibleBooks.length]);
-
-  const scheduleTick = useCallback(() => {
-    if (!rafRef.current) {
-      rafRef.current = window.requestAnimationFrame(tick);
-    }
-  }, [tick]);
-
-  // Reset position cleanly when switching category filter or resizing
-  useEffect(() => {
-    const startIdx = filter === 'All' && visibleBooks.length > 0 ? 0 : 0;
-    currentPosRef.current = startIdx;
-    targetPosRef.current = startIdx;
-    activeIndexRef.current = startIdx;
-    setActiveIndex(startIdx);
-    apply3DLayout(startIdx);
-    return () => {
-      if (rafRef.current) {
-        window.cancelAnimationFrame(rafRef.current);
-        rafRef.current = 0;
+  const wakeLoop = useCallback(() => {
+    const p = physRef.current;
+    if (p.rafId || !p.inView) return;
+    p.lastTime = 0;
+    const loop = (now: number) => {
+      p.rafId = 0;
+      const keepGoing = stepPhysics(now);
+      if (keepGoing && p.inView) {
+        p.rafId = window.requestAnimationFrame(loop);
       }
     };
-  }, [apply3DLayout, filter, visibleBooks.length]);
+    p.rafId = window.requestAnimationFrame(loop);
+  }, [stepPhysics]);
+
+  // Measure shelf geometry without forced layout reads during frames
+  useEffect(() => {
+    const shelf = shelfRef.current;
+    if (!shelf) return;
+
+    const measure = () => {
+      const rect = shelf.getBoundingClientRect();
+      physRef.current.shelfCenterX = rect.left + rect.width / 2;
+      physRef.current.shelfCenterY = rect.top + rect.height / 2;
+      physRef.current.halfCullW = rect.width / 2 + dimsRef.current.coverW * 1.6;
+    };
+    measure();
+
+    const ro = new ResizeObserver(measure);
+    ro.observe(shelf);
+    window.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('resize', measure, { passive: true });
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        physRef.current.inView = entry.isIntersecting;
+        if (entry.isIntersecting) {
+          measure();
+          wakeLoop();
+        }
+      },
+      { rootMargin: '160px 0px' }
+    );
+    io.observe(shelf);
+
+    return () => {
+      ro.disconnect();
+      io.disconnect();
+      window.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+    };
+  }, [wakeLoop]);
+
+  // Sync initial layout immediately when filter or dimensions change
+  useEffect(() => {
+    const p = physRef.current;
+    p.pos = 0;
+    p.target = 0;
+    p.active = 0;
+    p.hoverIdx = -1;
+    p.lastTime = 0;
+    syncCaptionDom(0);
+    stepPhysics(performance.now());
+
+    return () => {
+      if (p.rafId) {
+        window.cancelAnimationFrame(p.rafId);
+        p.rafId = 0;
+      }
+    };
+  }, [filter, isCompact, visibleBooks.length, stepPhysics, syncCaptionDom]);
+
+  // Native { passive: false } wheel scrubbing + global window pointer drag tracking
+  useEffect(() => {
+    const shelf = shelfRef.current;
+    if (!shelf) return;
+
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || dimsRef.current.books.length <= 1) return;
+      const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      if (!horizontal && !e.shiftKey) return;
+
+      e.preventDefault();
+      const p = physRef.current;
+      const delta = horizontal ? e.deltaX : e.deltaY;
+      const maxIdx = Math.max(0, dimsRef.current.books.length - 1);
+      p.target = clamp(p.target + (delta / (dimsRef.current.spineW + dimsRef.current.spineGap)) * 0.52, 0, maxIdx);
+      wakeLoop();
+
+      window.clearTimeout(p.wheelSnapTimer);
+      p.wheelSnapTimer = window.setTimeout(() => {
+        p.target = clamp(Math.round(p.target), 0, maxIdx);
+        wakeLoop();
+      }, 160);
+    };
+
+    const onWindowPointerMove = (e: PointerEvent) => {
+      const p = physRef.current;
+      p.mouseX = e.clientX;
+      p.mouseY = e.clientY;
+
+      if (p.down) {
+        const dx = e.clientX - p.startX;
+        if (!p.dragging && Math.abs(dx) > 5) {
+          p.dragging = true;
+          p.moved = true;
+        }
+        if (p.dragging) {
+          const maxIdx = Math.max(0, dimsRef.current.books.length - 1);
+          const stepPx = dimsRef.current.spineW + dimsRef.current.spineGap + 24;
+          p.target = clamp(p.startTarget - dx / stepPx, -0.35, maxIdx + 0.35);
+          wakeLoop();
+        }
+      } else if (p.over) {
+        wakeLoop();
+      }
+    };
+
+    const stopDrag = () => {
+      const p = physRef.current;
+      if (!p.down && !p.dragging) return;
+      if (p.dragging) {
+        const maxIdx = Math.max(0, dimsRef.current.books.length - 1);
+        p.target = clamp(Math.round(p.target), 0, maxIdx);
+        wakeLoop();
+      }
+      p.dragging = false;
+      p.down = false;
+    };
+
+    shelf.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('pointermove', onWindowPointerMove, { passive: true });
+    window.addEventListener('pointerup', stopDrag);
+    window.addEventListener('pointercancel', stopDrag);
+
+    return () => {
+      window.clearTimeout(physRef.current.wheelSnapTimer);
+      shelf.removeEventListener('wheel', onWheel);
+      window.removeEventListener('pointermove', onWindowPointerMove);
+      window.removeEventListener('pointerup', stopDrag);
+      window.removeEventListener('pointercancel', stopDrag);
+    };
+  }, [wakeLoop]);
 
   const goToIndex = useCallback(
     (nextIndex: number) => {
       if (visibleBooks.length === 0) return;
-      const clamped = clamp(nextIndex, 0, visibleBooks.length - 1);
-      targetPosRef.current = clamped;
-      scheduleTick();
+      physRef.current.target = clamp(nextIndex, 0, visibleBooks.length - 1);
+      wakeLoop();
     },
-    [scheduleTick, visibleBooks.length]
+    [visibleBooks.length, wakeLoop]
   );
 
   const stepBy = useCallback(
     (delta: number) => {
       if (visibleBooks.length === 0) return;
-      const base = Math.round(targetPosRef.current);
-      const wrapped = (base + delta + visibleBooks.length) % visibleBooks.length;
-      targetPosRef.current = wrapped;
-      scheduleTick();
+      const p = physRef.current;
+      const base = Math.round(p.target);
+      p.target = (base + delta + visibleBooks.length) % visibleBooks.length;
+      wakeLoop();
     },
-    [scheduleTick, visibleBooks.length]
+    [visibleBooks.length, wakeLoop]
   );
 
-  // Drag-to-browse pointer handlers
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    draggingRef.current = true;
-    dragMovedRef.current = false;
-    dragStartXRef.current = e.clientX;
-    dragStartPosRef.current = targetPosRef.current;
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!draggingRef.current) return;
-    const dx = e.clientX - dragStartXRef.current;
-    if (Math.abs(dx) > 6) {
-      dragMovedRef.current = true;
-    }
-    const sensitivity = isCompact ? 74 : 96;
-    const nextPos = clamp(
-      dragStartPosRef.current - dx / sensitivity,
-      -0.35,
-      visibleBooks.length - 1 + 0.35
-    );
-    targetPosRef.current = nextPos;
-    scheduleTick();
-  };
-
-  const handlePointerUpOrCancel = () => {
-    if (!draggingRef.current) return;
-    draggingRef.current = false;
-    const snapped = clamp(Math.round(targetPosRef.current), 0, Math.max(0, visibleBooks.length - 1));
-    targetPosRef.current = snapped;
-    scheduleTick();
-  };
-
-  // Horizontal trackpad / shift-wheel scrubbing
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    const horizontalDelta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
-    if (Math.abs(horizontalDelta) < 2) return;
-    e.preventDefault();
-    const nextPos = clamp(
-      targetPosRef.current + horizontalDelta / 180,
-      0,
-      Math.max(0, visibleBooks.length - 1)
-    );
-    targetPosRef.current = nextPos;
-    scheduleTick();
-  };
-
-  const handleCoverError = (id: string) => {
-    setFailedCovers((prev) => ({ ...prev, [id]: true }));
-  };
-
-  const activeBook = visibleBooks[activeIndex] ?? visibleBooks[0];
+  const handleCoverError = useCallback((id: string) => {
+    setFailedCovers((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  }, []);
 
   const renderFallbackJacket = (book: ReadingShelfItem, displayNum: string, large = false) => (
     <div
@@ -348,9 +519,11 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
     </div>
   );
 
+  const initialBook = visibleBooks[0];
+
   return (
     <div className="space-y-4">
-      {/* Sliding-Indicator Category Bar (layoffsandhires.com/engineering style) */}
+      {/* Sliding-Indicator Category Bar */}
       <div className="flex justify-center">
         <div
           role="tablist"
@@ -393,7 +566,6 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
 
       {/* 3D Perspective Rotating Bookshelf Stage */}
       <div className="relative">
-        {/* Soft edge fades to frame the 3D shelf seamlessly */}
         <div
           className="pointer-events-none absolute inset-y-0 left-0 z-20 w-8 sm:w-12 bg-gradient-to-r from-[var(--bg-canvas)] to-transparent"
           aria-hidden="true"
@@ -408,12 +580,34 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
           role="region"
           tabIndex={0}
           aria-label="3D interactive bookshelf — drag horizontally, click any spine, or use left and right arrow keys"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUpOrCancel}
-          onPointerCancel={handlePointerUpOrCancel}
-          onPointerLeave={handlePointerUpOrCancel}
-          onWheel={handleWheel}
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            const p = physRef.current;
+            p.down = true;
+            p.dragging = false;
+            p.moved = false;
+            p.startX = e.clientX;
+            p.startTarget = p.target;
+          }}
+          onPointerEnter={(e) => {
+            if (e.pointerType === 'mouse') {
+              const shelf = shelfRef.current;
+              if (shelf) {
+                const rect = shelf.getBoundingClientRect();
+                physRef.current.shelfCenterX = rect.left + rect.width / 2;
+                physRef.current.shelfCenterY = rect.top + rect.height / 2;
+                physRef.current.halfCullW = rect.width / 2 + dimsRef.current.coverW * 1.6;
+              }
+              physRef.current.over = true;
+              wakeLoop();
+            }
+          }}
+          onPointerLeave={() => {
+            const p = physRef.current;
+            p.over = false;
+            p.hoverIdx = -1;
+            wakeLoop();
+          }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowRight') {
               e.preventDefault();
@@ -421,32 +615,43 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
             } else if (e.key === 'ArrowLeft') {
               e.preventDefault();
               stepBy(-1);
-            } else if (e.key === 'Enter' && activeBook) {
+            } else if (e.key === 'Enter') {
               e.preventDefault();
-              setDetailBook(activeBook);
+              const current = visibleBooks[physRef.current.active];
+              if (current) setDetailBook(current);
             }
           }}
-          style={{ height: `${bookH + 66}px` }}
+          style={{ height: `${bookH + 68}px` }}
           className="lr-shelf cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] rounded-[6px]"
         >
           <div className="lr-stage">
             {visibleBooks.map((book, idx) => {
               const displayNum = String(idx + 1).padStart(2, '0');
-              const isFocused = idx === activeIndex;
               const showCoverImage = Boolean(book.coverUrl && !failedCovers[book.id]);
 
               return (
                 <button
                   key={book.id}
                   ref={(node) => {
-                    bookNodeRefs.current[idx] = node;
+                    if (!bookRefs.current[idx]) {
+                      bookRefs.current[idx] = { el: null, sp: null, cv: null, lift: 0, visible: true };
+                    }
+                    if (bookRefs.current[idx].el !== node) {
+                      bookRefs.current[idx].el = node;
+                      bookRefs.current[idx].lift = 0;
+                      bookRefs.current[idx].visible = true;
+                    }
                   }}
                   type="button"
-                  aria-label={`${book.title} by ${book.author}${isFocused ? ' — open notes' : ' — bring to front'}`}
-                  aria-pressed={isFocused}
+                  aria-label={`${book.title} by ${book.author}`}
+                  onPointerEnter={() => {
+                    physRef.current.hoverIdx = idx;
+                    wakeLoop();
+                  }}
                   onClick={() => {
-                    if (dragMovedRef.current) return;
-                    if (Math.abs(idx - targetPosRef.current) < 0.25) {
+                    const p = physRef.current;
+                    if (p.moved) return;
+                    if (Math.abs(idx - p.pos) < 0.35) {
                       setDetailBook(book);
                     } else {
                       goToIndex(idx);
@@ -464,21 +669,36 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
                   }
                   className="lr-book cursor-pointer focus:outline-none"
                 >
-                  {/* 3D Spine Face (Numbered Colored Band + Vertical Title + Author) */}
-                  <div className="lr-face lr-sp">
+                  {/* 3D Spine Face */}
+                  <div
+                    ref={(node) => {
+                      if (!bookRefs.current[idx]) {
+                        bookRefs.current[idx] = { el: null, sp: null, cv: null, lift: 0, visible: true };
+                      }
+                      bookRefs.current[idx].sp = node;
+                    }}
+                    className="lr-face lr-sp"
+                  >
                     <i className="lr-band">{displayNum}</i>
                     <span className="lr-st">{book.title}</span>
                     <span className="lr-au">{book.shortAuthor}</span>
                   </div>
 
-                  {/* 3D Front Cover Face (Rotates straight to viewer at center) */}
-                  <div className="lr-face lr-cv">
+                  {/* 3D Front Cover Face */}
+                  <div
+                    ref={(node) => {
+                      if (!bookRefs.current[idx]) {
+                        bookRefs.current[idx] = { el: null, sp: null, cv: null, lift: 0, visible: true };
+                      }
+                      bookRefs.current[idx].cv = node;
+                    }}
+                    className="lr-face lr-cv"
+                  >
                     {showCoverImage ? (
                       <div
                         className="relative w-full h-full overflow-hidden"
                         style={{ backgroundColor: book.spineBg }}
                       >
-                        {/* Instant color-matched hardcover base visible underneath until cover smoothly reveals */}
                         <div
                           aria-hidden="true"
                           className={`absolute inset-0 transition-opacity duration-300 ease-out ${
@@ -497,8 +717,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
                           }}
                           src={book.coverUrl}
                           alt={`Book cover of ${book.title} by ${book.author}`}
-                          loading={Math.abs(idx - activeIndex) <= 3 ? 'eager' : 'lazy'}
-                          fetchPriority={isFocused ? 'high' : 'auto'}
+                          loading="eager"
                           decoding="async"
                           draggable={false}
                           onError={() => handleCoverError(book.id)}
@@ -511,13 +730,10 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
                               prev[book.id] ? prev : { ...prev, [book.id]: true }
                             );
                           }}
-                          className={`relative z-[1] w-full h-full object-cover transition-[opacity,transform] duration-300 ease-out will-change-[opacity,transform] ${
-                            loadedCovers[book.id]
-                              ? 'opacity-100 scale-100'
-                              : 'opacity-0 scale-[1.015]'
+                          className={`relative z-[1] w-full h-full object-cover transition-opacity duration-300 ease-out ${
+                            loadedCovers[book.id] ? 'opacity-100' : 'opacity-0'
                           }`}
                         />
-                        {/* Realistic book spine hinge crease */}
                         <div
                           className="pointer-events-none absolute inset-y-0 left-0 z-[2] w-3.5"
                           style={{
@@ -531,7 +747,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
                     )}
                   </div>
 
-                  {/* Subtle Book Page Edges on Backside */}
+                  {/* Subtle Book Page Edges */}
                   <div className="lr-cv-pages" aria-hidden="true" />
                 </button>
               );
@@ -540,32 +756,46 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
         </div>
       </div>
 
-      {/* Focused Book Caption + Controls Bar */}
-      {activeBook && (
+      {/* Focused Book Caption + Controls Bar (updated via direct DOM refs for 0 re-render lag) */}
+      {initialBook && (
         <div className="px-2 pt-1 border-t border-dashed border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div className="min-w-0 space-y-1 pt-2.5">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span className="font-mono-code text-[11px] font-medium text-[var(--accent)] tabular-nums">
-                {String(activeIndex + 1).padStart(2, '0')}
+              <span
+                ref={captionNumRef}
+                className="font-mono-code text-[11px] font-medium text-[var(--accent)] tabular-nums"
+              >
+                01
               </span>
-              <h3 className="font-serif-editorial text-xl leading-snug text-[var(--text-primary)]">
-                {activeBook.title}
+              <h3
+                ref={captionTitleRef}
+                className="font-serif-editorial text-xl leading-snug text-[var(--text-primary)]"
+              >
+                {initialBook.title}
               </h3>
               <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
-              <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
-                {activeBook.author}
+              <span
+                ref={captionAuthorRef}
+                className="font-mono-code text-[11px] text-[var(--text-muted)]"
+              >
+                {initialBook.author}
               </span>
             </div>
-            <p className="font-mono-code text-[11.5px] leading-relaxed text-[var(--text-secondary)] max-w-[60ch]">
-              {activeBook.note}
+            <p
+              ref={captionNoteRef}
+              className="font-mono-code text-[11.5px] leading-relaxed text-[var(--text-secondary)] max-w-[60ch]"
+            >
+              {initialBook.note}
             </p>
           </div>
 
-          {/* Stepper + Open Book Notes Button */}
           <div className="flex items-center gap-1.5 shrink-0 sm:pt-2.5">
             <button
               type="button"
-              onClick={() => setDetailBook(activeBook)}
+              onClick={() => {
+                const current = visibleBooks[physRef.current.active] ?? visibleBooks[0];
+                if (current) setDetailBook(current);
+              }}
               className="inline-flex h-8 items-center gap-1.5 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 font-mono-code text-[11px] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer whitespace-nowrap"
             >
               <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
@@ -579,8 +809,11 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
             >
               <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
-            <span className="font-mono-code text-[10.5px] text-[var(--text-faint)] px-1 tabular-nums">
-              {activeIndex + 1}/{visibleBooks.length}
+            <span
+              ref={counterRef}
+              className="font-mono-code text-[10.5px] text-[var(--text-faint)] px-1 tabular-nums"
+            >
+              1/{visibleBooks.length}
             </span>
             <button
               type="button"
@@ -594,7 +827,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
         </div>
       )}
 
-      {/* Editorial Two-Column Book Detail Modal (layoffsandhires.com/engineering spread inspired) */}
+      {/* Editorial Two-Column Book Detail Modal */}
       {detailBook && (
         <div
           role="dialog"
@@ -699,10 +932,8 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
                           prev[detailBook.id] ? prev : { ...prev, [detailBook.id]: true }
                         );
                       }}
-                      className={`relative z-[1] w-full h-full object-cover transition-[opacity,transform] duration-300 ease-out ${
-                        loadedCovers[detailBook.id]
-                          ? 'opacity-100 scale-100'
-                          : 'opacity-0 scale-[1.015]'
+                      className={`relative z-[1] w-full h-full object-cover transition-opacity duration-300 ease-out ${
+                        loadedCovers[detailBook.id] ? 'opacity-100' : 'opacity-0'
                       }`}
                     />
                   </>

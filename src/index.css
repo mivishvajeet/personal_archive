@@ -550,12 +550,11 @@ footer[data-visible='true'] .ak-horizon-stage {
 .lr-shelf {
   position: relative;
   width: 100%;
-  perspective: 1150px;
-  perspective-origin: 50% 48%;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
   overflow: hidden;
+  contain: layout style;
 }
 
 .lr-stage {
@@ -564,7 +563,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   left: 50%;
   width: 0;
   height: 0;
-  transform-style: preserve-3d;
+  isolation: isolate;
 }
 
 .lr-book {
@@ -574,6 +573,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   width: 0;
   height: 0;
   transform-style: preserve-3d;
+  will-change: transform;
   background: transparent;
   border: 0;
   padding: 0;
@@ -677,7 +677,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   left: calc(var(--book-dd) * -0.5);
   transform: rotateY(90deg) translateZ(calc(var(--book-ws) / 2));
   background-color: var(--bg);
-  box-shadow: 0 28px 54px -22px rgba(0, 0, 0, 0.58);
+  box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.45);
 }
 
 .lr-cv-pages {
