@@ -1602,45 +1602,82 @@ footer[data-visible='true'] .ak-horizon-stage {
   animation-duration: 1.7s;
 }
 
-/* STAGE 04: I grow — rising sprout letters + self-drawing stem & unfurling leaves */
+/* STAGE 04: I grow — rooted germination -> curved stem -> branch -> veined leaves -> ascending sparks */
 .sj-beat[data-entered='true'] .sj-phrase-grow .sj-char {
-  animation: sj-char-grow 760ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--char-i) * 48ms) both;
+  transform-origin: 50% 100%;
+  animation: sj-char-grow 820ms cubic-bezier(0.22, 1.24, 0.36, 1) calc(var(--char-i) * 48ms) both;
+}
+
+.sj-grow-seed {
+  transform-box: view-box;
+  transform-origin: 18px 23px;
+  opacity: 0;
+}
+
+.sj-beat[data-entered='true'] .sj-grow-seed {
+  animation: sj-seed-pulse 760ms cubic-bezier(0.22, 1, 0.36, 1) 20ms both;
 }
 
 .sj-grow-stem {
-  stroke-dasharray: 22;
-  stroke-dashoffset: 22;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
 }
 
 .sj-beat[data-entered='true'] .sj-grow-stem {
-  animation: sj-draw-stem 820ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+  animation: sj-draw-stem 780ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.sj-grow-branch {
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+}
+
+.sj-beat[data-entered='true'] .sj-grow-branch {
+  animation: sj-draw-stem 560ms cubic-bezier(0.22, 1, 0.36, 1) 360ms both;
 }
 
 .sj-grow-leaf-l {
   transform-box: view-box;
-  transform-origin: 14px 14px;
+  transform-origin: 17.4px 16.5px;
   opacity: 0;
 }
 
 .sj-grow-leaf-r {
   transform-box: view-box;
-  transform-origin: 14px 11px;
+  transform-origin: 17.8px 12.2px;
+  opacity: 0;
+}
+
+.sj-grow-leaf-tip {
+  transform-box: view-box;
+  transform-origin: 27.2px 9.2px;
   opacity: 0;
 }
 
 .sj-grow-bud,
-.sj-grow-halo {
+.sj-grow-halo,
+.sj-grow-ring {
   transform-box: view-box;
-  transform-origin: 14px 3.5px;
+  transform-origin: 18.4px 5.8px;
   opacity: 0;
 }
 
 .sj-beat[data-entered='true'] .sj-grow-leaf-l {
-  animation: sj-leaf-unfurl 640ms cubic-bezier(0.22, 1, 0.36, 1) 380ms both;
+  animation:
+    sj-leaf-unfurl 640ms cubic-bezier(0.22, 1.28, 0.36, 1) 340ms both,
+    sj-leaf-breathe-l 3.6s ease-in-out 1050ms infinite;
 }
 
 .sj-beat[data-entered='true'] .sj-grow-leaf-r {
-  animation: sj-leaf-unfurl-r 640ms cubic-bezier(0.22, 1, 0.36, 1) 520ms both;
+  animation:
+    sj-leaf-unfurl-r 640ms cubic-bezier(0.22, 1.28, 0.36, 1) 480ms both,
+    sj-leaf-breathe-r 3.8s ease-in-out 1200ms infinite;
+}
+
+.sj-beat[data-entered='true'] .sj-grow-leaf-tip {
+  animation:
+    sj-leaf-unfurl-r 540ms cubic-bezier(0.22, 1.28, 0.36, 1) 620ms both,
+    sj-leaf-breathe-r 3.2s ease-in-out 1300ms infinite;
 }
 
 .sj-beat[data-entered='true'] .sj-grow-bud {
@@ -1648,13 +1685,42 @@ footer[data-visible='true'] .ak-horizon-stage {
 }
 
 .sj-beat[data-entered='true'] .sj-grow-halo {
-  animation: sj-grow-halo-pulse 2.6s ease-in-out 900ms infinite;
+  animation: sj-grow-halo-pulse 2.8s ease-in-out 880ms infinite;
+}
+
+.sj-beat[data-entered='true'] .sj-grow-ring {
+  animation: sj-grow-ring-expand 2.8s cubic-bezier(0.22, 1, 0.36, 1) 920ms infinite;
 }
 
 .sj-beat[data-entered='true'] .sj-grow-sway {
   transform-box: view-box;
-  transform-origin: 14px 20px;
-  animation: sj-sprout-breeze 4.2s ease-in-out 1.1s infinite;
+  transform-origin: 18px 23px;
+  animation: sj-sprout-breeze 4.4s ease-in-out 1.1s infinite;
+}
+
+.sj-grow-spark {
+  opacity: 0;
+}
+
+.sj-beat[data-entered='true'] .sj-spark-1 {
+  animation: sj-grow-spark-rise 2.4s ease-out 850ms infinite;
+}
+
+.sj-beat[data-entered='true'] .sj-spark-2 {
+  animation: sj-grow-spark-rise 2.7s ease-out 1250ms infinite;
+}
+
+.sj-beat[data-entered='true'] .sj-spark-3 {
+  animation: sj-grow-spark-rise 2.5s ease-out 1650ms infinite;
+}
+
+.sj-beat:hover .sj-grow-sway {
+  animation-duration: 2.2s;
+}
+
+.sj-beat:hover .sj-grow-halo,
+.sj-beat:hover .sj-grow-ring {
+  animation-duration: 1.5s;
 }
 
 @keyframes sj-sweep-across {
@@ -1856,15 +1922,31 @@ footer[data-visible='true'] .ak-horizon-stage {
 @keyframes sj-char-grow {
   0% {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scaleY(0.72);
+    transform: translate3d(0, 10px, 0) scaleY(0.35) scaleX(1.14);
   }
-  68% {
+  58% {
     opacity: 1;
-    transform: translate3d(0, -2px, 0) scaleY(1.05);
+    color: var(--accent-mint);
+    transform: translate3d(0, -2.5px, 0) scaleY(1.08) scaleX(0.96);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scaleY(1);
+    transform: translate3d(0, 0, 0) scaleY(1) scaleX(1);
+  }
+}
+
+@keyframes sj-seed-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  38% {
+    opacity: 0.95;
+    transform: scale(1.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
   }
 }
 
@@ -1877,7 +1959,7 @@ footer[data-visible='true'] .ak-horizon-stage {
 @keyframes sj-leaf-unfurl {
   0% {
     opacity: 0;
-    transform: scale(0.2) rotate(24deg);
+    transform: scale(0.18) rotate(26deg);
   }
   100% {
     opacity: 1;
@@ -1888,11 +1970,31 @@ footer[data-visible='true'] .ak-horizon-stage {
 @keyframes sj-leaf-unfurl-r {
   0% {
     opacity: 0;
-    transform: scale(0.2) rotate(-24deg);
+    transform: scale(0.18) rotate(-26deg);
   }
   100% {
     opacity: 1;
     transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes sj-leaf-breathe-l {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(-4.5deg) scale(1.04);
+  }
+}
+
+@keyframes sj-leaf-breathe-r {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(4.5deg) scale(1.04);
   }
 }
 
@@ -1910,12 +2012,38 @@ footer[data-visible='true'] .ak-horizon-stage {
 @keyframes sj-grow-halo-pulse {
   0%,
   100% {
-    opacity: 0.12;
-    transform: scale(0.8);
+    opacity: 0.16;
+    transform: scale(0.85);
   }
   50% {
-    opacity: 0.45;
-    transform: scale(1.35);
+    opacity: 0.55;
+    transform: scale(1.38);
+  }
+}
+
+@keyframes sj-grow-ring-expand {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.15);
+  }
+}
+
+@keyframes sj-grow-spark-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.4);
+  }
+  30% {
+    opacity: 0.92;
+    transform: translate3d(-1px, -1px, 0) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(1px, -9px, 0) scale(0.35);
   }
 }
 
@@ -1925,7 +2053,7 @@ footer[data-visible='true'] .ak-horizon-stage {
     transform: rotate(-3.5deg);
   }
   50% {
-    transform: rotate(3.5deg);
+    transform: rotate(3.8deg);
   }
 }
 
@@ -1978,11 +2106,16 @@ footer[data-visible='true'] .ak-horizon-stage {
   .sj-bloom-inner,
   .sj-bloom-core,
   .sj-bloom-mote,
+  .sj-grow-seed,
   .sj-grow-stem,
+  .sj-grow-branch,
   .sj-grow-leaf-l,
   .sj-grow-leaf-r,
+  .sj-grow-leaf-tip,
   .sj-grow-bud,
   .sj-grow-halo,
+  .sj-grow-ring,
+  .sj-grow-spark,
   .sj-grow-sway,
   .ak-planet-float,
   .ak-heart-beat,
