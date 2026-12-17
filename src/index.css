@@ -1458,6 +1458,477 @@ footer[data-visible='true'] .ak-horizon-stage {
   }
 }
 
+/* =========================================================================
+   4-STAGE SCROLL JOURNEY ANIMATIONS (I ROCK / I ROLL / I BLOOM / I GROW)
+   ========================================================================= */
+
+.sj-beat[data-entered='false'] .sj-char {
+  opacity: 0;
+}
+
+/* Traveling accent hairline sweep on entrance & hover */
+.sj-hairline-sweep {
+  background: linear-gradient(90deg, transparent 0%, var(--accent) 50%, transparent 100%);
+}
+
+.sj-beat[data-entered='true'] .sj-hairline-sweep {
+  animation: sj-sweep-across 1200ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+}
+
+.sj-beat:hover .sj-hairline-sweep {
+  animation: sj-sweep-across 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* STAGE 01: I rock — damped letter chord + rocking pick + live playing equalizer */
+.sj-beat[data-entered='true'] .sj-phrase-rock .sj-char {
+  transform-origin: 50% 80%;
+  animation: sj-char-rock 860ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--char-i) * 44ms) both;
+}
+
+.sj-beat[data-entered='true'] .sj-rock-body {
+  transform-box: view-box;
+  transform-origin: 20px 16px;
+  animation: sj-rock-pendulum 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.sj-beat[data-entered='true'] .sj-rock-wave {
+  transform-box: view-box;
+  transform-origin: 20px 11px;
+  animation: sj-rock-string 1.15s ease-in-out infinite;
+}
+
+.sj-beat[data-entered='true'] .sj-rock-arc {
+  animation: sj-rock-pulse 1.9s ease-out infinite;
+}
+
+.sj-beat[data-entered='true'] .sj-rock-arc-r {
+  animation-delay: 140ms;
+}
+
+.sj-beat[data-playing='true'] .sj-rock-body,
+.sj-beat:hover .sj-rock-body {
+  animation-duration: 0.95s;
+}
+
+.sj-beat[data-playing='true'] .sj-rock-wave,
+.sj-beat:hover .sj-rock-wave {
+  animation-duration: 0.42s;
+}
+
+.sj-beat[data-playing='true'] .sj-rock-arc {
+  animation-duration: 0.95s;
+}
+
+.sj-eq-bar {
+  transform-origin: bottom center;
+}
+
+.sj-eq-1 {
+  animation: sj-eq-dance 0.62s ease-in-out infinite alternate;
+}
+
+.sj-eq-2 {
+  animation: sj-eq-dance 0.5s ease-in-out 140ms infinite alternate;
+}
+
+.sj-eq-3 {
+  animation: sj-eq-dance 0.7s ease-in-out 260ms infinite alternate;
+}
+
+/* STAGE 02: I roll — silky wave letters + continuous one-way rolling wheel */
+.sj-beat[data-entered='true'] .sj-phrase-roll .sj-char {
+  transform-origin: 50% 60%;
+  animation: sj-char-roll 740ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--char-i) * 40ms) both;
+}
+
+.sj-beat[data-entered='true'] .sj-roll-wheel-wrap {
+  animation: sj-roll-glide 2.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.sj-beat[data-entered='true'] .sj-roll-wheel {
+  animation: sj-wheel-spin 2.4s linear infinite;
+}
+
+.sj-beat[data-entered='true'] .sj-roll-streak-1 {
+  animation: sj-streak-zip 2.4s ease-out infinite;
+}
+
+.sj-beat[data-entered='true'] .sj-roll-streak-2 {
+  animation: sj-streak-zip 2.4s ease-out 160ms infinite;
+}
+
+.sj-beat:hover .sj-roll-wheel-wrap,
+.sj-beat:hover .sj-roll-wheel {
+  animation-duration: 1.3s;
+}
+
+/* STAGE 03: I bloom — blur-to-crisp unfurl + dual petal blossom + drifting motes */
+.sj-beat[data-entered='true'] .sj-phrase-bloom .sj-char {
+  animation: sj-char-bloom 800ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--char-i) * 42ms) both;
+}
+
+.sj-beat[data-entered='true'] .sj-bloom-outer {
+  transform-box: view-box;
+  transform-origin: 13px 11px;
+  animation: sj-petal-outer 3.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.sj-beat[data-entered='true'] .sj-bloom-inner {
+  transform-box: view-box;
+  transform-origin: 13px 11px;
+  animation: sj-petal-inner 3.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.sj-beat[data-entered='true'] .sj-bloom-core {
+  transform-box: view-box;
+  transform-origin: 13px 11px;
+  animation: sj-core-breathe 2.6s ease-in-out infinite;
+}
+
+.sj-beat[data-entered='true'] .sj-bloom-mote {
+  animation: sj-mote-drift 2.8s ease-in-out infinite;
+}
+
+.sj-beat[data-entered='true'] .sj-mote-2 {
+  animation-delay: 0.7s;
+}
+
+.sj-beat[data-entered='true'] .sj-mote-3 {
+  animation-delay: 1.3s;
+}
+
+.sj-beat:hover .sj-bloom-outer,
+.sj-beat:hover .sj-bloom-inner {
+  animation-duration: 1.7s;
+}
+
+/* STAGE 04: I grow — rising sprout letters + self-drawing stem & unfurling leaves */
+.sj-beat[data-entered='true'] .sj-phrase-grow .sj-char {
+  animation: sj-char-grow 760ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--char-i) * 48ms) both;
+}
+
+.sj-grow-stem {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 22;
+}
+
+.sj-beat[data-entered='true'] .sj-grow-stem {
+  animation: sj-draw-stem 820ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+}
+
+.sj-grow-leaf-l {
+  transform-box: view-box;
+  transform-origin: 14px 14px;
+  opacity: 0;
+}
+
+.sj-grow-leaf-r {
+  transform-box: view-box;
+  transform-origin: 14px 11px;
+  opacity: 0;
+}
+
+.sj-grow-bud,
+.sj-grow-halo {
+  transform-box: view-box;
+  transform-origin: 14px 3.5px;
+  opacity: 0;
+}
+
+.sj-beat[data-entered='true'] .sj-grow-leaf-l {
+  animation: sj-leaf-unfurl 640ms cubic-bezier(0.22, 1, 0.36, 1) 380ms both;
+}
+
+.sj-beat[data-entered='true'] .sj-grow-leaf-r {
+  animation: sj-leaf-unfurl-r 640ms cubic-bezier(0.22, 1, 0.36, 1) 520ms both;
+}
+
+.sj-beat[data-entered='true'] .sj-grow-bud {
+  animation: sj-bud-pop 600ms cubic-bezier(0.34, 1.56, 0.64, 1) 660ms both;
+}
+
+.sj-beat[data-entered='true'] .sj-grow-halo {
+  animation: sj-grow-halo-pulse 2.6s ease-in-out 900ms infinite;
+}
+
+.sj-beat[data-entered='true'] .sj-grow-sway {
+  transform-box: view-box;
+  transform-origin: 14px 20px;
+  animation: sj-sprout-breeze 4.2s ease-in-out 1.1s infinite;
+}
+
+@keyframes sj-sweep-across {
+  0% {
+    opacity: 0;
+    transform: translate3d(-140px, 0, 0);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  75% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(780px, 0, 0);
+  }
+}
+
+@keyframes sj-char-rock {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) rotate(-13deg);
+  }
+  42% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) rotate(7deg);
+  }
+  70% {
+    transform: rotate(-3.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes sj-rock-pendulum {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes sj-rock-string {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(-0.85);
+  }
+}
+
+@keyframes sj-rock-pulse {
+  0% {
+    opacity: 0.25;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0.25;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes sj-eq-dance {
+  0% {
+    transform: scaleY(0.32);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes sj-char-roll {
+  0% {
+    opacity: 0;
+    transform: translate3d(-12px, 3px, 0) rotate(-32deg) scale(0.86);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(2px, -1px, 0) rotate(6deg) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes sj-roll-glide {
+  0% {
+    opacity: 0;
+    transform: translate3d(-2px, 0, 0);
+  }
+  16% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(32px, 0, 0);
+  }
+}
+
+@keyframes sj-wheel-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(540deg);
+  }
+}
+
+@keyframes sj-streak-zip {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scaleX(0.4);
+  }
+  30% {
+    opacity: 0.75;
+    transform: translate3d(8px, 0, 0) scaleX(1.1);
+  }
+  60% {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0) scaleX(0.3);
+  }
+}
+
+@keyframes sj-char-bloom {
+  0% {
+    opacity: 0;
+    filter: blur(4px);
+    transform: scale(0.68) translate3d(0, 3px, 0);
+  }
+  65% {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1.06) translate3d(0, -1px, 0);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sj-petal-outer {
+  0%,
+  100% {
+    transform: scale(0.78) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.08) rotate(45deg);
+  }
+}
+
+@keyframes sj-petal-inner {
+  0%,
+  100% {
+    transform: scale(0.86) rotate(22.5deg);
+  }
+  50% {
+    transform: scale(1.06) rotate(-22.5deg);
+  }
+}
+
+@keyframes sj-core-breathe {
+  0%,
+  100% {
+    transform: scale(0.9);
+  }
+  50% {
+    transform: scale(1.22);
+  }
+}
+
+@keyframes sj-mote-drift {
+  0%,
+  100% {
+    opacity: 0.12;
+    transform: translate3d(0, 2px, 0) scale(0.75);
+  }
+  50% {
+    opacity: 0.92;
+    transform: translate3d(0, -3px, 0) scale(1.25);
+  }
+}
+
+@keyframes sj-char-grow {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scaleY(0.72);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) scaleY(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scaleY(1);
+  }
+}
+
+@keyframes sj-draw-stem {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sj-leaf-unfurl {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(24deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes sj-leaf-unfurl-r {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-24deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes sj-bud-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sj-grow-halo-pulse {
+  0%,
+  100% {
+    opacity: 0.12;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes sj-sprout-breeze {
+  0%,
+  100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1494,6 +1965,25 @@ footer[data-visible='true'] .ak-horizon-stage {
   .mario-bob,
   .mario-pickaxe,
   .mario-chip,
+  .sj-char,
+  .sj-hairline-sweep,
+  .sj-rock-body,
+  .sj-rock-wave,
+  .sj-rock-arc,
+  .sj-eq-bar,
+  .sj-roll-wheel-wrap,
+  .sj-roll-wheel,
+  .sj-roll-streak,
+  .sj-bloom-outer,
+  .sj-bloom-inner,
+  .sj-bloom-core,
+  .sj-bloom-mote,
+  .sj-grow-stem,
+  .sj-grow-leaf-l,
+  .sj-grow-leaf-r,
+  .sj-grow-bud,
+  .sj-grow-halo,
+  .sj-grow-sway,
   .ak-planet-float,
   .ak-heart-beat,
   .nocturne-anim-a,
@@ -1512,6 +2002,7 @@ footer[data-visible='true'] .ak-horizon-stage {
     opacity: 1 !important;
     filter: none !important;
     transform: none !important;
+    stroke-dashoffset: 0 !important;
   }
 }
 

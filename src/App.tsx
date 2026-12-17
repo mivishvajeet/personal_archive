@@ -27,6 +27,7 @@ import { ReadingRoomShelf } from './components/ReadingRoomShelf';
 import { EditorialFooter } from './components/EditorialFooter';
 import { ProjectModal } from './components/ProjectModal';
 import { CinemaCaseStudyPage } from './components/CinemaCaseStudyPage';
+import { ScrollJourneyBeat } from './components/ScrollJourneyBeat';
 import { initAnalytics, trackPageView } from './utils/analytics';
 
 const THEME_STORAGE_KEY = 'vvd_theme';
@@ -707,6 +708,7 @@ export function App() {
           {/* ===============================================================
               3. WORK — Starts Right After "Hello there !" (Verified 2026 Years)
              =============================================================== */}
+          <ScrollJourneyBeat stage="rock" />
           <section id="work" className="reveal-section scroll-mt-14" aria-labelledby="work-heading">
             <div className="ak-section-heading flex flex-wrap items-center justify-between gap-2">
               <h2 id="work-heading" className="text-xl font-medium">
@@ -1158,6 +1160,7 @@ export function App() {
           {/* ===============================================================
               5. STACK — Numbered Rows with Logos + 04 Workflow & AI
              =============================================================== */}
+          <ScrollJourneyBeat stage="roll" />
           <section id="stack" className="reveal-section scroll-mt-14" aria-labelledby="stack-heading">
             <div className="ak-section-heading flex flex-wrap items-center justify-between gap-2">
               <h2 id="stack-heading" className="text-xl font-medium">
@@ -1235,6 +1238,7 @@ export function App() {
           {/* ===============================================================
               6. CURIOSITIES — Minimal Compact Expandable Rows
              =============================================================== */}
+          <ScrollJourneyBeat stage="bloom" />
           <section id="interests" className="reveal-section scroll-mt-14" aria-labelledby="interests-heading">
             <div className="ak-section-heading flex items-center justify-between gap-3">
               <h2 id="interests-heading" className="text-xl font-medium">
@@ -1501,6 +1505,8 @@ export function App() {
             </div>
           </section>
         </main>
+
+        <ScrollJourneyBeat stage="grow" />
 
         {/* Akoder Centered Blur-Reveal Quote + Chai Colophon + Rising Nocturne Horizon Footer */}
         <EditorialFooter personal={personal} theme={theme} />
