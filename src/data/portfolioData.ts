@@ -733,7 +733,7 @@ export const PORTFOLIO_CONFIG = {
       source: 'youtube.com',
       category: 'Playlist',
       description: 'A collected playlist of standout tracks and hard-to-find listens.',
-      url: 'https://www.youtube.com/watch?v=Nqk_nWAjBus&list=PLRb5ckAX3fnU',
+      url: 'https://www.youtube.com/playlist?list=PLRb5ckAX3fnU',
       kind: 'youtube',
     },
     {

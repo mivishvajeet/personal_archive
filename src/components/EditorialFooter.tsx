@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { RotatingEarthCanvas } from './RotatingEarthCanvas';
+import { loadYouTubeIframeApi, type YTPlayerInstance } from '../utils/youtubeApi';
 
 interface EditorialFooterProps {
   personal: {
@@ -16,6 +18,8 @@ interface EditorialFooterProps {
 interface FooterStar {
   left: string;
   top: string;
+  xPct: number;
+  yPct: number;
   size: number;
   kind: 'sparkle' | 'dot';
   dur: string;
@@ -40,22 +44,13 @@ const QUOTE_WORDS = [
   'thoughts.',
 ];
 
-// Subtle, evenly spaced twinkling stars across the overall footer (both dark & light themes)
+// Minimal, quiet stars across the outer footer margins (both dark & light themes)
 const FOOTER_STARS: FooterStar[] = [
-  { left: '6%', top: '10%', size: 8, kind: 'sparkle', dur: '4.4s', delay: '0.2s' },
-  { left: '15%', top: '30%', size: 2.5, kind: 'dot', dur: '3.8s', delay: '1.1s' },
-  { left: '10%', top: '54%', size: 7, kind: 'sparkle', dur: '5.0s', delay: '0.7s' },
-  { left: '22%', top: '16%', size: 2.5, kind: 'dot', dur: '4.2s', delay: '1.8s' },
-  { left: '28%', top: '46%', size: 2, kind: 'dot', dur: '3.6s', delay: '0.4s' },
-  { left: '37%', top: '9%', size: 6.5, kind: 'sparkle', dur: '4.7s', delay: '1.4s' },
-  { left: '64%', top: '10%', size: 7, kind: 'sparkle', dur: '4.9s', delay: '0.5s' },
-  { left: '74%', top: '22%', size: 2.5, kind: 'dot', dur: '3.9s', delay: '1.6s' },
-  { left: '84%', top: '13%', size: 8, kind: 'sparkle', dur: '4.3s', delay: '0.9s' },
-  { left: '92%', top: '33%', size: 2.5, kind: 'dot', dur: '4.6s', delay: '0.3s' },
-  { left: '89%', top: '52%', size: 7, kind: 'sparkle', dur: '5.1s', delay: '1.2s' },
-  { left: '72%', top: '48%', size: 2, kind: 'dot', dur: '4.1s', delay: '0.8s' },
-  { left: '17%', top: '68%', size: 2.5, kind: 'dot', dur: '3.7s', delay: '1.5s' },
-  { left: '83%', top: '66%', size: 2.5, kind: 'dot', dur: '4.5s', delay: '0.6s' },
+  { left: '8%', top: '14%', xPct: 0.08, yPct: 0.14, size: 6.5, kind: 'sparkle', dur: '5.2s', delay: '0.3s' },
+  { left: '16%', top: '42%', xPct: 0.16, yPct: 0.42, size: 2.2, kind: 'dot', dur: '4.4s', delay: '1.2s' },
+  { left: '26%', top: '18%', xPct: 0.26, yPct: 0.18, size: 2.2, kind: 'dot', dur: '4.8s', delay: '0.6s' },
+  { left: '76%', top: '16%', xPct: 0.76, yPct: 0.16, size: 2.2, kind: 'dot', dur: '4.5s', delay: '1.5s' },
+  { left: '88%', top: '28%', xPct: 0.88, yPct: 0.28, size: 6.5, kind: 'sparkle', dur: '5.4s', delay: '0.9s' },
 ];
 
 const ISRO_SATELLITES: IsroSatellite[] = [
@@ -65,6 +60,19 @@ const ISRO_SATELLITES: IsroSatellite[] = [
   { name: 'Oceansat-3', orbit: 'SSO · 742 km' },
 ];
 
+const DREAM_VIDEO_ID = 'P-X-iHTe5PI';
+const DREAM_START_SEC = 16; // 0:16
+const DREAM_END_SEC = 110; // 1:50
+const DREAM_FADE_OUT_AT = 108.4;
+const DREAM_PRE_FADE_VOL = 3;
+const DREAM_DESKTOP_VOL = 28;
+const DREAM_MOBILE_VOL = 56;
+
+function getDreamTargetVolume(): number {
+  if (typeof window === 'undefined') return DREAM_DESKTOP_VOL;
+  return window.matchMedia('(pointer: coarse)').matches ? DREAM_MOBILE_VOL : DREAM_DESKTOP_VOL;
+}
+
 export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   personal,
   theme,
@@ -72,11 +80,330 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
 }) => {
   const footerRef = useRef<HTMLElement | null>(null);
   const orbitSvgRef = useRef<SVGSVGElement | null>(null);
+  const sparkleCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const ytMountRef = useRef<HTMLDivElement | null>(null);
+  const playerRef = useRef<YTPlayerInstance | null>(null);
+  const playerReadyRef = useRef(false);
+  const pendingPlayRef = useRef(false);
+  const isPlayingRef = useRef(false);
+  const hasFadedInRef = useRef(false);
+  const isFadingOutRef = useRef(false);
+  const fadeIntervalRef = useRef<number>(0);
+  const watchdogTimerRef = useRef<number>(0);
+  const settleTimerRef = useRef<number>(0);
+  const endMonitorRef = useRef<number>(0);
+  const burstTriggerRef = useRef<(() => void) | null>(null);
+
   const [isVisible, setIsVisible] = useState(false);
   const [inViewport, setInViewport] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [satHovered, setSatHovered] = useState(false);
   const [satIndex, setSatIndex] = useState(0);
+  const [isPlayingSong, setIsPlayingSong] = useState(false);
+  const [showInlineEmbed, setShowInlineEmbed] = useState(false);
+
+  const clearAudioTimers = useCallback(() => {
+    if (watchdogTimerRef.current) {
+      window.clearTimeout(watchdogTimerRef.current);
+      watchdogTimerRef.current = 0;
+    }
+    if (settleTimerRef.current) {
+      window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = 0;
+    }
+    if (endMonitorRef.current) {
+      window.clearInterval(endMonitorRef.current);
+      endMonitorRef.current = 0;
+    }
+  }, []);
+
+  const fadeVolume = useCallback(
+    (
+      player: YTPlayerInstance,
+      from: number,
+      to: number,
+      durationMs: number,
+      onDone?: () => void
+    ) => {
+      if (fadeIntervalRef.current) window.clearInterval(fadeIntervalRef.current);
+      const stepMs = 45;
+      const totalSteps = Math.max(1, Math.round(durationMs / stepMs));
+      let step = 0;
+
+      try {
+        player.setVolume(Math.round(from));
+      } catch {
+        onDone?.();
+        return;
+      }
+
+      fadeIntervalRef.current = window.setInterval(() => {
+        step += 1;
+        const progress = Math.min(1, step / totalSteps);
+        const eased = 0.5 - 0.5 * Math.cos(Math.PI * progress);
+        const vol = Math.round(Math.max(0, Math.min(100, from + (to - from) * eased)));
+        try {
+          player.setVolume(vol);
+        } catch {
+          // Ignore mobile hardware volume lock
+        }
+        if (progress >= 1) {
+          window.clearInterval(fadeIntervalRef.current);
+          fadeIntervalRef.current = 0;
+          onDone?.();
+        }
+      }, stepMs);
+    },
+    []
+  );
+
+  const resetToClipStart = useCallback(
+    (player: YTPlayerInstance) => {
+      clearAudioTimers();
+      isPlayingRef.current = false;
+      hasFadedInRef.current = false;
+      isFadingOutRef.current = false;
+      setIsPlayingSong(false);
+      const currentVol = player.getVolume?.() ?? getDreamTargetVolume();
+      fadeVolume(player, currentVol, DREAM_PRE_FADE_VOL, 180, () => {
+        player.pauseVideo();
+        try {
+          player.cueVideoById?.({
+            videoId: DREAM_VIDEO_ID,
+            startSeconds: DREAM_START_SEC,
+            endSeconds: DREAM_END_SEC,
+          });
+        } catch {
+          player.seekTo(DREAM_START_SEC, true);
+        }
+      });
+    },
+    [clearAudioTimers, fadeVolume]
+  );
+
+  const armMobileWatchdog = useCallback(() => {
+    if (watchdogTimerRef.current) window.clearTimeout(watchdogTimerRef.current);
+    watchdogTimerRef.current = window.setTimeout(() => {
+      watchdogTimerRef.current = 0;
+      if (!isPlayingRef.current) {
+        setShowInlineEmbed(true);
+      }
+    }, 1500);
+  }, []);
+
+  const startDreamClip = useCallback(
+    (player: YTPlayerInstance) => {
+      pendingPlayRef.current = false;
+      hasFadedInRef.current = false;
+      isFadingOutRef.current = false;
+      armMobileWatchdog();
+
+      window.dispatchEvent(
+        new CustomEvent('portfolio:audio-play', { detail: { id: 'am-i-dreaming' } })
+      );
+
+      try {
+        player.unMute?.();
+        player.setVolume(DREAM_PRE_FADE_VOL);
+        const cur = player.getCurrentTime?.() ?? DREAM_START_SEC;
+        if (cur > 0 && (cur < DREAM_START_SEC - 0.5 || cur >= DREAM_END_SEC - 0.5)) {
+          player.seekTo(DREAM_START_SEC, true);
+        }
+        player.playVideo();
+      } catch {
+        setShowInlineEmbed(true);
+      }
+    },
+    [armMobileWatchdog]
+  );
+
+  // Listen for other portfolio track playing so only one track plays at a time
+  useEffect(() => {
+    const onOtherAudioPlay = (e: Event) => {
+      const detail = (e as CustomEvent<{ id?: string }>).detail;
+      if (detail?.id && detail.id !== 'am-i-dreaming' && isPlayingRef.current && playerRef.current) {
+        resetToClipStart(playerRef.current);
+      }
+    };
+    window.addEventListener('portfolio:audio-play', onOtherAudioPlay);
+    return () => window.removeEventListener('portfolio:audio-play', onOtherAudioPlay);
+  }, [resetToClipStart]);
+
+  // Eagerly initialize YouTube player for Am I Dreaming (0:16 -> 1:50)
+  useEffect(() => {
+    let cancelled = false;
+
+    loadYouTubeIframeApi()
+      .then((YT) => {
+        if (cancelled || !ytMountRef.current || playerRef.current) return;
+        playerRef.current = new YT.Player(ytMountRef.current, {
+          width: 240,
+          height: 135,
+          videoId: DREAM_VIDEO_ID,
+          playerVars: {
+            autoplay: 0,
+            controls: 1,
+            disablekb: 0,
+            enablejsapi: 1,
+            fs: 0,
+            iv_load_policy: 3,
+            modestbranding: 1,
+            playsinline: 1,
+            rel: 0,
+            start: DREAM_START_SEC,
+            end: DREAM_END_SEC,
+            origin: window.location.origin,
+          },
+          events: {
+            onReady: ({ target }) => {
+              if (cancelled) return;
+              playerReadyRef.current = true;
+              try {
+                target.unMute?.();
+                target.setVolume(DREAM_PRE_FADE_VOL);
+              } catch {
+                // Ignore mobile volume lock
+              }
+              if (pendingPlayRef.current) {
+                startDreamClip(target);
+              }
+            },
+            onStateChange: ({ data, target }) => {
+              if (cancelled) return;
+              const { PLAYING, PAUSED, ENDED, BUFFERING } = YT.PlayerState;
+              if (data === PLAYING) {
+                if (watchdogTimerRef.current) {
+                  window.clearTimeout(watchdogTimerRef.current);
+                  watchdogTimerRef.current = 0;
+                }
+                isPlayingRef.current = true;
+                setIsPlayingSong(true);
+
+                const cur = target.getCurrentTime?.() ?? DREAM_START_SEC;
+                if (cur < DREAM_START_SEC - 0.5) {
+                  try {
+                    target.setVolume(DREAM_PRE_FADE_VOL);
+                    target.seekTo(DREAM_START_SEC, true);
+                  } catch {
+                    // Ignore
+                  }
+                  settleTimerRef.current = window.setTimeout(() => {
+                    if (cancelled || !isPlayingRef.current || hasFadedInRef.current) return;
+                    hasFadedInRef.current = true;
+                    fadeVolume(target, DREAM_PRE_FADE_VOL, getDreamTargetVolume(), 480);
+                  }, 140);
+                } else if (!hasFadedInRef.current) {
+                  settleTimerRef.current = window.setTimeout(() => {
+                    if (cancelled || !isPlayingRef.current || hasFadedInRef.current) return;
+                    hasFadedInRef.current = true;
+                    try {
+                      target.unMute?.();
+                    } catch {
+                      // Ignore
+                    }
+                    fadeVolume(target, DREAM_PRE_FADE_VOL, getDreamTargetVolume(), 480);
+                  }, 100);
+                }
+
+                // Monitor playback window strictly (0:16 -> 1:50) with smooth fade-out before 1:50
+                if (!endMonitorRef.current) {
+                  endMonitorRef.current = window.setInterval(() => {
+                    if (!isPlayingRef.current || !playerRef.current) return;
+                    const t = playerRef.current.getCurrentTime?.() ?? DREAM_START_SEC;
+                    if (t >= DREAM_FADE_OUT_AT && !isFadingOutRef.current) {
+                      isFadingOutRef.current = true;
+                      const currentVol = playerRef.current.getVolume?.() ?? getDreamTargetVolume();
+                      fadeVolume(playerRef.current, currentVol, DREAM_PRE_FADE_VOL, 1200, () => {
+                        if (playerRef.current && isPlayingRef.current) {
+                          resetToClipStart(playerRef.current);
+                        }
+                      });
+                    } else if (t >= DREAM_END_SEC) {
+                      resetToClipStart(playerRef.current);
+                    }
+                  }, 250);
+                }
+              } else if (data === BUFFERING) {
+                if (settleTimerRef.current) {
+                  window.clearTimeout(settleTimerRef.current);
+                  settleTimerRef.current = 0;
+                }
+              } else if (data === PAUSED) {
+                clearAudioTimers();
+                isPlayingRef.current = false;
+                hasFadedInRef.current = false;
+                isFadingOutRef.current = false;
+                setIsPlayingSong(false);
+              } else if (data === ENDED) {
+                clearAudioTimers();
+                isPlayingRef.current = false;
+                hasFadedInRef.current = false;
+                isFadingOutRef.current = false;
+                setIsPlayingSong(false);
+                try {
+                  target.setVolume(DREAM_PRE_FADE_VOL);
+                  target.cueVideoById?.({
+                    videoId: DREAM_VIDEO_ID,
+                    startSeconds: DREAM_START_SEC,
+                    endSeconds: DREAM_END_SEC,
+                  });
+                } catch {
+                  target.seekTo(DREAM_START_SEC, true);
+                  target.pauseVideo();
+                }
+              }
+            },
+            onError: () => {
+              clearAudioTimers();
+              isPlayingRef.current = false;
+              pendingPlayRef.current = false;
+              hasFadedInRef.current = false;
+              setIsPlayingSong(false);
+            },
+          },
+        });
+      })
+      .catch(() => {
+        // Ignore network errors cleanly
+      });
+
+    return () => {
+      cancelled = true;
+      clearAudioTimers();
+      if (fadeIntervalRef.current) window.clearInterval(fadeIntervalRef.current);
+      if (playerRef.current) {
+        try {
+          playerRef.current.destroy();
+        } catch {
+          // Ignore teardown errors
+        }
+        playerRef.current = null;
+      }
+      playerReadyRef.current = false;
+    };
+  }, [clearAudioTimers, fadeVolume, resetToClipStart, startDreamClip]);
+
+  const handleToggleDreamingSong = () => {
+    try {
+      navigator.vibrate?.(10);
+    } catch {
+      // Ignore unsupported haptics
+    }
+
+    const player = playerRef.current;
+    if (!player || !playerReadyRef.current) {
+      pendingPlayRef.current = true;
+      armMobileWatchdog();
+      return;
+    }
+
+    if (isPlayingRef.current) {
+      resetToClipStart(player);
+    } else {
+      startDreamClip(player);
+      window.setTimeout(() => burstTriggerRef.current?.(), 40);
+    }
+  };
 
   useEffect(() => {
     setReducedMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -110,6 +437,377 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
     };
   }, []);
 
+  // Interactive cursor sparkles (desktop) + autonomous well-behaved collapsing stars (mobile & idle)
+  useEffect(() => {
+    const canvas = sparkleCanvasRef.current;
+    const footerEl = footerRef.current;
+    if (!canvas || !footerEl || !isPlayingSong || !inViewport || reducedMotion) {
+      burstTriggerRef.current = null;
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx?.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      return;
+    }
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    interface SparkleParticle {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      size: number;
+      alpha: number;
+      life: number;
+      maxLife: number;
+      color: string;
+      star: boolean;
+      rot: number;
+      vRot: number;
+    }
+
+    interface FallingStar {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      gravity: number;
+      life: number;
+      maxLife: number;
+      color: string;
+      emberTick: number;
+      trail: Array<{ x: number; y: number }>;
+    }
+
+    interface DreamMote {
+      x: number;
+      y: number;
+      baseX: number;
+      vy: number;
+      phase: number;
+      swayAmp: number;
+      radius: number;
+      life: number;
+      maxLife: number;
+      alpha: number;
+      color: string;
+    }
+
+    const palette =
+      theme === 'dark'
+        ? ['#fbbf24', '#fde68a', '#f3f4f6', '#34d399']
+        : ['#1447e6', '#38bdf8', '#059669', '#6366f1'];
+
+    const particles: SparkleParticle[] = [];
+    const fallingStars: FallingStar[] = [];
+    const motes: DreamMote[] = [];
+    let rafId = 0;
+    let lastEmitX = -999;
+    let lastEmitY = -999;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let width = footerEl.clientWidth;
+    let height = footerEl.clientHeight;
+    let fallingStarClock = 0;
+    let moteClock = 0;
+
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = footerEl.clientWidth;
+      height = footerEl.clientHeight;
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+
+    const ro =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    ro?.observe(footerEl);
+
+    const spawnParticles = (x: number, y: number, count: number, spread = 0.42) => {
+      for (let i = 0; i < count; i += 1) {
+        if (particles.length >= 10) particles.shift();
+        const angle = Math.random() * Math.PI * 2;
+        const speed = (0.09 + Math.random() * 0.24) * spread;
+        particles.push({
+          x: x + (Math.random() - 0.5) * 4,
+          y: y + (Math.random() - 0.5) * 4,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - (0.14 + Math.random() * 0.18),
+          size: 0.9 + Math.random() * 1.0,
+          alpha: 0.62 + Math.random() * 0.18,
+          life: 0,
+          maxLife: 36 + Math.random() * 16,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          star: Math.random() > 0.35,
+          rot: Math.random() * Math.PI,
+          vRot: (Math.random() - 0.5) * 0.03,
+        });
+      }
+    };
+
+    const spawnFallingStar = (customX?: number, customY?: number) => {
+      if (fallingStars.length >= 2) fallingStars.shift();
+      const leftToRight = customX !== undefined ? customX < width * 0.5 : Math.random() > 0.38;
+      const startX =
+        customX ??
+        (leftToRight
+          ? width * (0.06 + Math.random() * 0.26)
+          : width * (0.68 + Math.random() * 0.26));
+      const startY = customY ?? height * (0.06 + Math.random() * 0.22);
+      const speedScale = Math.max(0.55, Math.min(1.08, width / 820));
+      const speedX = (3.3 + Math.random() * 1.4) * speedScale * (leftToRight ? 1 : -1);
+      const speedY = (0.85 + Math.random() * 0.5) * Math.max(0.75, speedScale);
+
+      fallingStars.push({
+        x: startX,
+        y: startY,
+        vx: speedX,
+        vy: speedY,
+        gravity: 0.022,
+        life: 0,
+        maxLife: 54 + Math.random() * 16,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        emberTick: 0,
+        trail: [{ x: startX, y: startY }],
+      });
+    };
+
+    const spawnDreamMote = (initial = false) => {
+      if (motes.length >= 7) return;
+      const onLeft = Math.random() > 0.5;
+      const edgeBand = width < 520 ? 0.18 : 0.26;
+      const baseX = onLeft
+        ? width * (0.04 + Math.random() * edgeBand)
+        : width * (1 - 0.04 - Math.random() * edgeBand);
+      const y = initial
+        ? height * (0.14 + Math.random() * 0.58)
+        : height * (0.55 + Math.random() * 0.22);
+      motes.push({
+        x: baseX,
+        y,
+        baseX,
+        vy: -(0.12 + Math.random() * 0.14),
+        phase: Math.random() * Math.PI * 2,
+        swayAmp: 6 + Math.random() * 9,
+        radius: 2.2 + Math.random() * 2.8,
+        life: initial ? Math.random() * 90 : 0,
+        maxLife: 210 + Math.random() * 90,
+        alpha: 0.24 + Math.random() * 0.18,
+        color: palette[Math.floor(Math.random() * palette.length)],
+      });
+    };
+
+    // Seed gentle weightless bokeh motes + opening falling star immediately on activation
+    for (let i = 0; i < 5; i += 1) spawnDreamMote(true);
+    spawnFallingStar(width * 0.16, height * 0.14);
+
+    burstTriggerRef.current = () => {
+      spawnFallingStar(width * 0.18, Math.min(height * 0.16, 76));
+    };
+
+    const drawSparkleStar = (
+      cx: number,
+      cy: number,
+      r: number,
+      rot: number,
+      color: string,
+      opacity: number,
+      withBloom = false
+    ) => {
+      if (r <= 0.1 || opacity <= 0.01) return;
+      ctx.save();
+      if (withBloom) {
+        const bloomR = r * 3.2;
+        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, bloomR);
+        grad.addColorStop(0, color);
+        grad.addColorStop(1, 'transparent');
+        ctx.globalAlpha = opacity * 0.26;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, bloomR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+      ctx.globalAlpha = opacity;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      const inner = r * 0.22;
+      for (let i = 0; i < 4; i += 1) {
+        const a = (i * Math.PI) / 2;
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        ctx.lineTo(Math.cos(a + Math.PI / 4) * inner, Math.sin(a + Math.PI / 4) * inner);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = footerEl.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const dist = Math.hypot(x - lastEmitX, y - lastEmitY);
+      if (dist < 28) return;
+      lastEmitX = x;
+      lastEmitY = y;
+      spawnParticles(x, y, 1, 0.7);
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return;
+      const rect = footerEl.getBoundingClientRect();
+      spawnFallingStar(e.clientX - rect.left, e.clientY - rect.top);
+    };
+
+    footerEl.addEventListener('pointermove', onPointerMove, { passive: true });
+    footerEl.addEventListener('pointerdown', onPointerDown, { passive: true });
+
+    let prevTime = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(2.2, (now - prevTime) / 16.67);
+      prevTime = now;
+
+      fallingStarClock += dt;
+      if (fallingStarClock >= 195) {
+        fallingStarClock = 0;
+        spawnFallingStar();
+      }
+
+      moteClock += dt;
+      if (moteClock >= 55) {
+        moteClock = 0;
+        spawnDreamMote(false);
+      }
+
+      ctx.clearRect(0, 0, width, height);
+
+      // 1) Weightless drifting lunar bokeh motes (calm, slow, dreamy)
+      for (let i = motes.length - 1; i >= 0; i -= 1) {
+        const m = motes[i];
+        m.life += dt;
+        if (m.life >= m.maxLife) {
+          motes.splice(i, 1);
+          continue;
+        }
+        m.y += m.vy * dt;
+        m.x = m.baseX + Math.sin(m.life * 0.025 + m.phase) * m.swayAmp;
+
+        const prog = m.life / m.maxLife;
+        const env = Math.sin(prog * Math.PI);
+        const opacity = m.alpha * env;
+        if (opacity <= 0.01) continue;
+
+        ctx.save();
+        const grad = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.radius * 2.4);
+        grad.addColorStop(0, m.color);
+        grad.addColorStop(0.45, m.color);
+        grad.addColorStop(1, 'transparent');
+        ctx.globalAlpha = opacity;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.radius * 2.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 2) Graceful curved falling stars with silky tapered wake & stardust embers
+      for (let i = fallingStars.length - 1; i >= 0; i -= 1) {
+        const s = fallingStars[i];
+        s.life += dt;
+        if (s.life >= s.maxLife) {
+          fallingStars.splice(i, 1);
+          continue;
+        }
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vy += s.gravity * dt;
+        s.trail.push({ x: s.x, y: s.y });
+        if (s.trail.length > 16) s.trail.shift();
+
+        s.emberTick += dt;
+        if (s.emberTick >= 9 && particles.length < 9) {
+          s.emberTick = 0;
+          spawnParticles(s.x, s.y, 1, 0.25);
+        }
+
+        const p = s.life / s.maxLife;
+        const env = p < 0.16 ? p / 0.16 : 1 - (p - 0.16) / 0.84;
+        const opacity = Math.max(0, Math.min(1, env * 0.9));
+
+        if (s.trail.length > 1) {
+          const tailStart = s.trail[0];
+          const grad = ctx.createLinearGradient(tailStart.x, tailStart.y, s.x, s.y);
+          grad.addColorStop(0, 'transparent');
+          grad.addColorStop(0.55, s.color);
+          grad.addColorStop(1, theme === 'dark' ? '#ffffff' : s.color);
+
+          ctx.save();
+          ctx.globalAlpha = opacity * 0.85;
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.65;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(tailStart.x, tailStart.y);
+          for (let j = 1; j < s.trail.length; j += 1) {
+            ctx.lineTo(s.trail[j].x, s.trail[j].y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        drawSparkleStar(s.x, s.y, 2.8, p * 0.9, theme === 'dark' ? '#ffffff' : s.color, opacity, true);
+      }
+
+      // 3) Subtle interactive pointer sparkles & falling-star embers
+      for (let i = particles.length - 1; i >= 0; i -= 1) {
+        const p = particles[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          particles.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.985;
+        p.vy = p.vy * 0.985 - 0.004 * dt;
+        p.rot += p.vRot * dt;
+
+        const progress = p.life / p.maxLife;
+        const fade = progress < 0.2 ? progress / 0.2 : 1 - (progress - 0.2) / 0.8;
+        const opacity = Math.max(0, p.alpha * fade);
+
+        if (p.star) {
+          drawSparkleStar(p.x, p.y, p.size * 1.45, p.rot, p.color, opacity, true);
+        } else {
+          ctx.save();
+          ctx.globalAlpha = opacity;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.58, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      burstTriggerRef.current = null;
+      window.cancelAnimationFrame(rafId);
+      footerEl.removeEventListener('pointermove', onPointerMove);
+      footerEl.removeEventListener('pointerdown', onPointerDown);
+      ro?.disconnect();
+      ctx.clearRect(0, 0, width, height);
+    };
+  }, [inViewport, isPlayingSong, reducedMotion, theme]);
+
   const handleSatEnter = () => {
     setSatHovered(true);
     try {
@@ -141,16 +839,126 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   const starColorClass = isDark ? 'text-amber-200/80' : 'text-[#1447e6]/45';
   const dotColorClass = isDark ? 'bg-zinc-200/70' : 'bg-zinc-500/45';
 
+  const renderDreamingTrigger = (extraClassName = '') => (
+    <button
+      type="button"
+      onClick={handleToggleDreamingSong}
+      aria-pressed={isPlayingSong}
+      aria-label={`Just a person interested in everything — ${isPlayingSong ? 'Pause' : 'Play'} Am I Dreaming`}
+      className={`ak-footer-item group relative inline-flex min-h-[44px] sm:min-h-0 flex-wrap items-center justify-center gap-2 px-2 py-2 sm:py-1 text-center font-mono-code text-[11px] leading-relaxed tracking-[0.03em] transition-colors duration-300 cursor-pointer touch-manipulation active:scale-[0.99] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${
+        isPlayingSong
+          ? 'text-[var(--text-primary)]'
+          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+      } ${extraClassName}`}
+      style={{ '--item-delay': minimal ? '80ms' : '240ms' } as React.CSSProperties}
+    >
+      <span
+        className={`transition-colors duration-300 ${
+          isPlayingSong ? 'text-[var(--text-primary)]' : 'group-hover:text-[var(--accent)]'
+        }`}
+      >
+        Just a person interested in everything
+      </span>
+
+      {/* Ringed Saturn with dual whisper-soft acoustic waves while dreaming */}
+      <span className="relative inline-flex items-center justify-center" aria-hidden="true">
+        {isPlayingSong && (
+          <>
+            <span className="dream-sonic-ring pointer-events-none absolute h-5 w-5 rounded-full border border-[var(--accent)]/45" />
+            <span
+              className="dream-sonic-ring pointer-events-none absolute h-7 w-7 rounded-full border border-[var(--accent)]/20"
+              style={{ animationDelay: '0.9s' }}
+            />
+          </>
+        )}
+        <span
+          className={`inline-block text-[13.5px] leading-none transition-transform duration-300 ${
+            isPlayingSong ? 'dream-planet-active' : 'ak-planet-float'
+          }`}
+        >
+          🪐
+        </span>
+      </span>
+
+      {/* Ultra-minimal inline song label & dancing equalizer (zero timer/box clutter) */}
+      {isPlayingSong && (
+        <span className="dream-capsule-in inline-flex items-center gap-1.5 pl-0.5 text-[10.5px] text-[var(--accent)]">
+          <span className="inline-flex h-2.5 items-end gap-[1.5px]" aria-hidden="true">
+            <span className="sj-eq-bar sj-eq-1 w-[1.5px] h-2 rounded-full bg-current" />
+            <span className="sj-eq-bar sj-eq-2 w-[1.5px] h-2.5 rounded-full bg-current" />
+            <span className="sj-eq-bar sj-eq-3 w-[1.5px] h-1.5 rounded-full bg-current" />
+          </span>
+          <span className="tracking-tight opacity-95">Am I Dreaming</span>
+        </span>
+      )}
+    </button>
+  );
+
   return (
     <footer
       ref={footerRef}
       id="contact"
       data-visible={isVisible ? 'true' : 'false'}
+      data-dreaming={isPlayingSong ? 'true' : 'false'}
       className={`relative z-10 w-full overflow-hidden border-t border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] ${
         inViewport ? '' : 'is-offscreen'
       }`}
       aria-label="Site footer"
     >
+      {/* Subtle interactive cursor-following stardust canvas while dreamstate is active */}
+      <canvas
+        ref={sparkleCanvasRef}
+        className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+        aria-hidden="true"
+      />
+
+      {/* Deep black fade + soft dreamy nebula wash & falling star while "Am I Dreaming" plays */}
+      <div
+        className={`dream-aurora-wrap pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-1000 ${
+          isPlayingSong ? 'opacity-100' : 'opacity-0'
+        }`}
+        aria-hidden="true"
+      >
+        {/* Velvety black fade gradient across the footer stage */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background: isDark
+              ? 'radial-gradient(ellipse at 50% 42%, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.88) 72%, rgba(0, 0, 0, 0.96) 100%)'
+              : 'radial-gradient(ellipse at 50% 46%, rgba(10, 12, 20, 0.04) 24%, rgba(6, 8, 15, 0.16) 72%, rgba(0, 0, 0, 0.28) 100%)',
+          }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background: isDark
+              ? 'linear-gradient(180deg, rgba(0, 0, 0, 0.86) 0%, rgba(4, 6, 12, 0.62) 52%, rgba(0, 0, 0, 0.78) 100%)'
+              : 'linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.03) 48%, rgba(0, 0, 0, 0.16) 100%)',
+          }}
+        />
+
+        {/* Soft edge-free dreamy nebula clouds suspended inside the black fade */}
+        <div
+          className="dream-aurora-a absolute -top-12 left-1/2 h-80 w-[48rem] -translate-x-1/2 rounded-full blur-3xl"
+          style={{
+            background: isDark
+              ? 'radial-gradient(circle at 38% 50%, rgba(240, 165, 66, 0.15), rgba(99, 102, 241, 0.11) 48%, transparent 74%)'
+              : 'radial-gradient(circle at 38% 50%, rgba(20, 71, 230, 0.11), rgba(14, 165, 233, 0.08) 50%, transparent 74%)',
+          }}
+        />
+        <div
+          className="dream-aurora-b absolute bottom-8 left-1/2 h-64 w-[50rem] -translate-x-1/2 rounded-full blur-3xl"
+          style={{
+            background: isDark
+              ? 'radial-gradient(circle at 62% 55%, rgba(52, 211, 153, 0.11), rgba(129, 140, 248, 0.09) 46%, transparent 72%)'
+              : 'radial-gradient(circle at 62% 55%, rgba(5, 150, 105, 0.08), rgba(99, 102, 241, 0.07) 48%, transparent 72%)',
+          }}
+        />
+        {isPlayingSong && !reducedMotion && (
+          <span className="dream-shooting-star dream-shoot-1" />
+        )}
+      </div>
+
       {/* Tasteful twinkling sparkle stars across the overall footer (both dark & light themes) */}
       <div
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden select-none"
@@ -195,27 +1003,21 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
         )}
       </div>
 
-      {/* Centered Colophon Stack (full on landing page, name-only on case study) */}
+      {/* Centered Colophon Stack (generous breathing room on landing and case study pages) */}
       {minimal ? (
-        <div className="ak-footer-stack relative z-10 mx-auto flex max-w-[48rem] flex-col items-center px-6 pt-10 pb-2 sm:pt-12">
+        <div className="ak-footer-stack relative z-10 mx-auto flex max-w-[48rem] flex-col items-center px-6 pt-14 pb-5 sm:pt-16 sm:pb-6">
+          {renderDreamingTrigger()}
           <p
-            className="ak-footer-item inline-flex items-center justify-center gap-1.5 text-center font-mono-code text-[11px] leading-relaxed tracking-[0.03em] text-[var(--text-muted)]"
-            style={{ '--item-delay': '80ms' } as React.CSSProperties}
-          >
-            <span>Just a person interested in everything</span>
-            <span className="ak-planet-float inline-block text-[13px] leading-none" aria-hidden="true">🪐</span>
-          </p>
-          <p
-            className="ak-footer-item mt-1.5 font-mono-code text-[10px] text-[var(--text-faint)]"
+            className="ak-footer-item mt-2 font-mono-code text-[10px] text-[var(--text-faint)]"
             style={{ '--item-delay': '180ms' } as React.CSSProperties}
           >
             © {new Date().getFullYear()} {personal.name}
           </p>
         </div>
       ) : (
-        <div className="ak-footer-stack relative z-10 mx-auto flex max-w-[48rem] flex-col items-center px-6 pt-12 pb-2 sm:pt-14">
-          <figure className="max-w-sm text-center">
-            <blockquote className="text-balance font-serif-editorial text-2xl italic leading-snug text-[var(--text-primary)]">
+        <div className="ak-footer-stack relative z-10 mx-auto flex max-w-[48rem] flex-col items-center px-6 pt-16 pb-6 sm:pt-20 sm:pb-8">
+          <figure className="max-w-md text-center">
+            <blockquote className="dream-quote-lume text-balance font-serif-editorial text-2xl sm:text-[1.7rem] italic leading-snug text-[var(--text-primary)] transition-all duration-700">
               <p>
                 {QUOTE_WORDS.map((word, idx) => (
                   <React.Fragment key={idx}>
@@ -231,23 +1033,17 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
               </p>
             </blockquote>
             <figcaption
-              className="ak-footer-item mt-3 font-mono-code text-[10px] tracking-[0.14em] text-[var(--accent)]"
+              className="ak-footer-item mt-3.5 font-mono-code text-[10px] tracking-[0.14em] text-[var(--accent)]"
               style={{ '--item-delay': '120ms' } as React.CSSProperties}
             >
               Marcus Aurelius
             </figcaption>
           </figure>
 
-          <p
-            className="ak-footer-item mt-5 inline-flex items-center justify-center gap-1.5 text-center font-mono-code text-[11px] leading-relaxed tracking-[0.03em] text-[var(--text-muted)]"
-            style={{ '--item-delay': '240ms' } as React.CSSProperties}
-          >
-            <span>Just a person interested in everything</span>
-            <span className="ak-planet-float inline-block text-[13px] leading-none" aria-hidden="true">🪐</span>
-          </p>
+          {renderDreamingTrigger('mt-6')}
 
           <p
-            className="ak-footer-item mt-1.5 font-mono-code text-[10px] text-[var(--text-faint)]"
+            className="ak-footer-item mt-2 font-mono-code text-[10px] text-[var(--text-faint)]"
             style={{ '--item-delay': '320ms' } as React.CSSProperties}
           >
             © {new Date().getFullYear()} {personal.name}
@@ -255,9 +1051,42 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
         </div>
       )}
 
+      {/* Persistent in-viewport YouTube player host (cued 0:16 -> 1:50; reveals cleanly if strict mobile OS blocks autoplay) */}
+      <div
+        className={
+          showInlineEmbed
+            ? 'relative z-20 mx-auto mt-3 flex max-w-[260px] flex-col items-center gap-1.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 p-2 backdrop-blur-sm'
+            : 'pointer-events-none fixed bottom-2 left-2 z-0 h-[90px] w-[160px] sm:h-[135px] sm:w-[240px] overflow-hidden opacity-[0.004]'
+        }
+        aria-hidden={!showInlineEmbed}
+      >
+        {showInlineEmbed && (
+          <div className="flex w-full items-center justify-between gap-2 text-[10.5px] font-mono-code text-[var(--text-muted)]">
+            <span>Tap play — Am I Dreaming</span>
+            <button
+              type="button"
+              onClick={() => setShowInlineEmbed(false)}
+              className="inline-flex h-5 w-5 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              aria-label="Hide player"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+        <div
+          className={
+            showInlineEmbed
+              ? 'h-[135px] w-[240px] overflow-hidden rounded-[6px] bg-black'
+              : 'h-full w-full'
+          }
+        >
+          <div ref={ytMountRef} />
+        </div>
+      </div>
+
       {/* Exact akoder.xyz Bayer-Dithered 3D Rotating Earth + Concentric ISRO Satellite Orbit (unified 1000×330 stage) */}
       <div
-        className="ak-horizon-stage relative z-10 mx-auto mt-4 w-full max-w-[1060px] aspect-[1000/330] overflow-visible select-none"
+        className="ak-horizon-stage relative z-10 mx-auto mt-6 sm:mt-8 w-full max-w-[1120px] aspect-[1000/330] overflow-visible select-none"
         onPointerMove={(e) => {
           if (e.pointerType === 'touch') return;
           const target = e.currentTarget;
@@ -275,6 +1104,19 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           target.style.setProperty('--earth-r', '0deg');
         }}
       >
+        {/* Soft atmospheric glow behind Earth while dreamstate is active (no extra border lines) */}
+        <div
+          className={`pointer-events-none absolute inset-x-[6%] bottom-0 z-0 h-[88%] rounded-t-full blur-2xl transition-opacity duration-1000 ${
+            isPlayingSong ? 'opacity-100' : 'opacity-0'
+          }`}
+          style={{
+            background: isDark
+              ? 'radial-gradient(ellipse at 50% 92%, rgba(240, 165, 66, 0.16), rgba(52, 211, 153, 0.09) 42%, rgba(129, 140, 248, 0.05) 62%, transparent 76%)'
+              : 'radial-gradient(ellipse at 50% 92%, rgba(20, 71, 230, 0.11), rgba(56, 189, 248, 0.07) 44%, transparent 74%)',
+          }}
+          aria-hidden="true"
+        />
+
         {/* ISRO Satellite Hover Badge */}
         <div
           role="status"

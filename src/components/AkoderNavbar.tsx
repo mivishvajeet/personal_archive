@@ -199,7 +199,7 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
   };
 
   return (
-    <header className="pointer-events-none sticky top-3 sm:top-4 z-40 mx-auto -mb-11 flex h-11 w-full max-w-[48rem] items-center justify-between gap-4 px-5 sm:px-6 no-print">
+    <header className="pointer-events-none sticky top-3 sm:top-4 z-40 mx-auto -mb-11 flex h-11 w-full max-w-[48rem] items-center justify-between gap-2 sm:gap-4 px-3.5 sm:px-6 no-print">
       {/* Left: Brand Name Keycap + Tactile Split-Tabs (Desktop) / Menu Trigger (Mobile) */}
       <nav
         aria-label="Site navigation"

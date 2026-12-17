@@ -1431,6 +1431,139 @@ footer[data-visible='true'] .ak-horizon-stage {
   }
 }
 
+/* Dreamstate experience unlocked when clicking "Just a person interested in everything" */
+.dream-planet-active {
+  display: inline-block;
+  transform-origin: center;
+  animation: dream-planet-dance 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  filter: drop-shadow(0 0 9px color-mix(in oklab, var(--accent) 60%, transparent));
+  will-change: transform;
+}
+
+.dream-sonic-ring {
+  animation: dream-sonic-pulse 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.dream-capsule-in {
+  animation: ak-modal-in 340ms var(--motion-ease) both;
+}
+
+.dream-aurora-a {
+  animation: dream-aurora-drift-a 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.dream-aurora-b {
+  animation: dream-aurora-drift-b 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+footer[data-dreaming='true'] .dream-quote-lume {
+  animation: dream-quote-breath 5.4s ease-in-out infinite;
+}
+
+.dream-shooting-star {
+  position: absolute;
+  height: 1.75px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent 0%, var(--accent) 62%, #ffffff 100%);
+  box-shadow: 0 0 12px color-mix(in oklab, var(--accent) 55%, transparent);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.dream-shoot-1 {
+  top: 15%;
+  left: 10%;
+  width: 72px;
+  animation: dream-shoot-arc-1 8.4s cubic-bezier(0.22, 1, 0.36, 1) 0.5s infinite;
+}
+
+footer[data-dreaming='true'] .star-twinkle-anim {
+  animation-duration: 2.8s !important;
+  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--accent) 65%, transparent));
+}
+
+.is-offscreen .dream-planet-active,
+.is-offscreen .dream-sonic-ring,
+.is-offscreen .dream-aurora-a,
+.is-offscreen .dream-aurora-b,
+.is-offscreen .dream-quote-lume,
+.is-offscreen .dream-shooting-star {
+  animation-play-state: paused !important;
+}
+
+@keyframes dream-planet-dance {
+  0%,
+  100% {
+    transform: translateY(-1px) rotate(-14deg) scale(1.12);
+  }
+  50% {
+    transform: translateY(-3px) rotate(16deg) scale(1.2);
+  }
+}
+
+@keyframes dream-sonic-pulse {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes dream-aurora-drift-a {
+  0%,
+  100% {
+    transform: translate3d(-4%, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, -8px, 0) scale(1.08);
+  }
+}
+
+@keyframes dream-aurora-drift-b {
+  0%,
+  100% {
+    transform: translate3d(4%, 4px, 0) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-4%, -4px, 0) scale(0.96);
+  }
+}
+
+@keyframes dream-shoot-arc-1 {
+  0%,
+  72% {
+    opacity: 0;
+    transform: translate3d(-40px, -16px, 0) rotate(18deg) scaleX(0.5);
+  }
+  78% {
+    opacity: 0.85;
+  }
+  92% {
+    opacity: 0.65;
+    transform: translate3d(220px, 70px, 0) rotate(18deg) scaleX(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(240px, 76px, 0) rotate(18deg) scaleX(0.4);
+  }
+}
+
+@keyframes dream-quote-breath {
+  0%,
+  100% {
+    text-shadow: 0 0 14px color-mix(in oklab, var(--accent) 18%, transparent);
+  }
+  50% {
+    text-shadow: 0 0 28px color-mix(in oklab, var(--accent) 34%, transparent);
+  }
+}
+
 /* Gentle double-pulse heartbeat for the footer ❤️‍🔥 heart */
 .ak-heart-beat {
   display: inline-block;
@@ -2118,6 +2251,13 @@ footer[data-visible='true'] .ak-horizon-stage {
   .sj-grow-spark,
   .sj-grow-sway,
   .ak-planet-float,
+  .dream-planet-active,
+  .dream-sonic-ring,
+  .dream-capsule-in,
+  .dream-aurora-a,
+  .dream-aurora-b,
+  .dream-quote-lume,
+  .dream-shooting-star,
   .ak-heart-beat,
   .nocturne-anim-a,
   .earth-dome-anim,

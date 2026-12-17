@@ -128,7 +128,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
   };
 
   return (
-    <div className="ak-page-enter relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
+    <div className="ak-page-enter relative min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
       {/* Matching XL Outer Dotted Gutters */}
       <FrameGutters />
 

@@ -838,9 +838,9 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="ak-modal-panel relative w-full max-w-[44rem] overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-2xl"
+            className="ak-modal-panel relative w-full max-w-[44rem] max-h-[90vh] flex flex-col overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-2xl"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-dashed border-[var(--border-subtle)] bg-[var(--bg-section-bar)] px-5 py-3">
+            <div className="flex items-center justify-between gap-3 border-b border-dashed border-[var(--border-subtle)] bg-[var(--bg-section-bar)] px-5 py-3 shrink-0">
               <div className="flex items-center gap-2 font-mono-code text-[11px] text-[var(--text-muted)]">
                 <span className="text-[var(--accent)] font-medium">{detailBook.group}</span>
                 <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
@@ -850,13 +850,13 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
                 type="button"
                 onClick={() => setDetailBook(null)}
                 aria-label="Close book notes"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[4px] text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_185px] gap-6 p-5 sm:p-7 items-start">
+            <div className="overflow-y-auto grid grid-cols-1 sm:grid-cols-[1fr_185px] gap-6 p-5 sm:p-7 items-start">
               <div className="space-y-4">
                 <div>
                   <h3

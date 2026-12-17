@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pause, Play, X } from 'lucide-react';
+import { loadYouTubeIframeApi, type YTPlayerInstance } from '../utils/youtubeApi';
 
 export type JourneyStageId = 'rock' | 'roll' | 'bloom' | 'grow';
 
@@ -37,80 +38,6 @@ const START_SECONDS = 73; // 1:13
 const DESKTOP_VOLUME = 28; // Soft, clear desktop listening level
 const MOBILE_VOLUME = 56; // Clear, smooth, non-harsh mobile speaker level
 const PRE_FADE_VOLUME = 3; // Silent-safe baseline to eliminate digital click/pop transients
-
-interface YTPlayerInstance {
-  playVideo: () => void;
-  pauseVideo: () => void;
-  seekTo: (seconds: number, allowSeekAhead?: boolean) => void;
-  cueVideoById?: (opts: { videoId: string; startSeconds?: number }) => void;
-  setVolume: (volume: number) => void;
-  getVolume: () => number;
-  unMute?: () => void;
-  mute?: () => void;
-  isMuted?: () => boolean;
-  getCurrentTime: () => number;
-  getPlayerState: () => number;
-  destroy: () => void;
-}
-
-interface YTApi {
-  Player: new (
-    el: HTMLElement | string,
-    opts: {
-      height?: string | number;
-      width?: string | number;
-      videoId: string;
-      playerVars?: Record<string, string | number>;
-      events?: {
-        onReady?: (e: { target: YTPlayerInstance }) => void;
-        onStateChange?: (e: { data: number; target: YTPlayerInstance }) => void;
-        onError?: () => void;
-      };
-    }
-  ) => YTPlayerInstance;
-  PlayerState: {
-    UNSTARTED?: number;
-    ENDED: number;
-    PLAYING: number;
-    PAUSED: number;
-    BUFFERING: number;
-  };
-}
-
-declare global {
-  interface Window {
-    YT?: YTApi;
-    onYouTubeIframeAPIReady?: () => void;
-  }
-}
-
-let ytApiPromise: Promise<YTApi> | null = null;
-
-function loadYouTubeIframeApi(): Promise<YTApi> {
-  if (typeof window === 'undefined') return Promise.reject(new Error('No window'));
-  if (window.YT?.Player) return Promise.resolve(window.YT);
-  if (ytApiPromise) return ytApiPromise;
-
-  ytApiPromise = new Promise<YTApi>((resolve) => {
-    const prevReady = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      prevReady?.();
-      if (window.YT?.Player) resolve(window.YT);
-    };
-
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[src="https://www.youtube.com/iframe_api"]'
-    );
-    if (!existing) {
-      const script = document.createElement('script');
-      script.src = 'https://www.youtube.com/iframe_api';
-      script.async = true;
-      document.head.appendChild(script);
-    }
-  });
-
-  return ytApiPromise;
-}
 
 function getTargetVolume(): number {
   if (typeof window === 'undefined') return DESKTOP_VOLUME;
@@ -238,6 +165,10 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
       setIsConnecting(true);
       armMobilePlaybackWatchdog();
 
+      window.dispatchEvent(
+        new CustomEvent('portfolio:audio-play', { detail: { id: 'vintage-vuitton' } })
+      );
+
       try {
         player.unMute?.();
         // Start softly at PRE_FADE_VOLUME and bloom only after PLAYING stabilizes
@@ -254,6 +185,37 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
     },
     [armMobilePlaybackWatchdog]
   );
+
+  useEffect(() => {
+    if (!isRock) return;
+    const onOtherAudioPlay = (e: Event) => {
+      const detail = (e as CustomEvent<{ id?: string }>).detail;
+      if (detail?.id && detail.id !== 'vintage-vuitton' && isPlayingRef.current) {
+        const player = playerRef.current;
+        clearTimers();
+        isPlayingRef.current = false;
+        hasFadedInRef.current = false;
+        setIsPlaying(false);
+        setIsConnecting(false);
+        if (player) {
+          const currentVol = player.getVolume?.() ?? getTargetVolume();
+          fadeVolume(player, currentVol, PRE_FADE_VOLUME, 150, () => {
+            player.pauseVideo();
+            try {
+              player.cueVideoById?.({
+                videoId: YOUTUBE_VIDEO_ID,
+                startSeconds: START_SECONDS,
+              });
+            } catch {
+              player.seekTo(START_SECONDS, true);
+            }
+          });
+        }
+      }
+    };
+    window.addEventListener('portfolio:audio-play', onOtherAudioPlay);
+    return () => window.removeEventListener('portfolio:audio-play', onOtherAudioPlay);
+  }, [clearTimers, fadeVolume, isRock]);
 
   // Eagerly initialize & pre-cue YouTube IFrame Player API at 1:13 so playback never hits 0:00
   useEffect(() => {
@@ -457,7 +419,7 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
             ? `${config.phrase} — ${isPlaying ? 'Pause' : 'Play'} Vintage Vuitton`
             : `${config.phrase} — click to replay animation`
         }
-        className="group relative overflow-hidden px-5 sm:px-6 py-3 select-none cursor-pointer transition-[background-color,transform] duration-200 active:scale-[0.994] hover:bg-[var(--bg-section-bar)]/70 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+        className="group relative overflow-hidden px-5 sm:px-6 py-3 select-none cursor-pointer touch-manipulation transition-[background-color,transform] duration-200 active:scale-[0.994] hover:bg-[var(--bg-section-bar)]/70 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
       >
         {/* Traveling light pulse along the top dashed boundary */}
         <div
@@ -807,7 +769,7 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
           className={
             showInlineEmbed
               ? 'px-5 sm:px-6 pb-3 pt-1 flex flex-col gap-2 border-t border-dashed border-[var(--border-subtle)] bg-[var(--bg-section-bar)]/45'
-              : 'pointer-events-none fixed bottom-2 right-2 z-0 h-[135px] w-[240px] overflow-hidden opacity-[0.004]'
+              : 'pointer-events-none fixed bottom-2 right-2 z-0 h-[90px] w-[160px] sm:h-[135px] sm:w-[240px] overflow-hidden opacity-[0.004]'
           }
           aria-hidden={!showInlineEmbed}
         >
@@ -828,7 +790,7 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
             className={
               showInlineEmbed
                 ? 'w-[240px] h-[135px] overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-black'
-                : 'h-[135px] w-[240px]'
+                : 'h-full w-full'
             }
           >
             <div ref={ytMountRef} />
