@@ -22,7 +22,7 @@
     --motion-slow: 280ms;
     --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* Crisp Light Theme — Single Cobalt Primary Accent + Emerald Live Status */
+    /* Crisp Light Theme — Single Cobalt Primary Accent + Glass Cursor Tokens */
     --bg-canvas: #ffffff;
     --bg-header: rgba(255, 255, 255, 0.94);
     --bg-surface: #ffffff;
@@ -43,30 +43,71 @@
     --border-subtle: #e5e5e5;
     --border-strong: #c8c8cc;
     --focus-ring: #1447e6;
+
+    /* Exact adenekan.me Light Liquid-Glass Cursor Tokens */
+    --glass-fill: rgba(16, 16, 14, 0.72);
+    --glass-bright: 1.04;
+    --glass-sat: 1.85;
+    --glass-sheen: rgba(255, 255, 255, 0.28);
+    --glass-rim: rgba(255, 255, 255, 0.34);
+    --glass-spec: rgba(255, 255, 255, 0.68);
+    --glass-spec-low: rgba(255, 255, 255, 0.28);
+    --glass-glow: rgba(255, 255, 255, 0.08);
+    --glass-drop: rgba(0, 0, 0, 0.34);
+    --cursor-ink: #f6f6f3;
+    --cursor-accent: #f4f4f1;
   }
 
   .dark {
-    /* Refined Slate-Charcoal Dark Theme — Warm Amber Accent + Emerald Live Status */
-    --bg-canvas: #0d0e11;
-    --bg-header: rgba(13, 14, 17, 0.94);
-    --bg-surface: #14161b;
-    --bg-secondary: #1c1e26;
-    --bg-muted: #232630;
-    --bg-section-bar: rgba(255, 255, 255, 0.03);
-    --bg-footer: #0d0e11;
-    --text-primary: #f3f4f6;
-    --text-secondary: #c5c9d4;
-    --text-muted: #9398a6;
-    --text-faint: #676c7a;
-    --accent: #f0a542;
-    --accent-hover: #fbbf24;
-    --accent-ink: #0d0e11;
-    --accent-soft: rgba(240, 165, 66, 0.09);
-    --accent-warm: #fbbf24;
-    --accent-mint: #34d399;
-    --border-subtle: rgba(255, 255, 255, 0.095);
-    --border-strong: rgba(255, 255, 255, 0.21);
-    --focus-ring: #f0a542;
+    /* Exact adenekan.me Warm Matte Obsidian Dark Theme */
+    --paper: #0e0e0d;
+    --card: #191918;
+    --surface: #232321;
+    --ink: #ededeb;
+    --ink-soft: #c9c8c3;
+    --body: #a3a29c;
+    --stone: #8f8e88;
+    --muted: #82817c;
+    --subtle: #73726d;
+    --faint: #4a4946;
+    --line: #242422;
+    --dash: #3a3a37;
+    --note: #2a2824;
+
+    --bg-canvas: #0e0e0d;
+    --bg-header: rgba(14, 14, 13, 0.94);
+    --bg-surface: #191918;
+    --bg-secondary: #232321;
+    --bg-muted: #232321;
+    --bg-section-bar: rgba(255, 255, 255, 0.02);
+    --bg-footer: #0e0e0d;
+    --text-primary: #ededeb;
+    --text-secondary: #c9c8c3;
+    --text-muted: #8f8e88;
+    --text-faint: #73726d;
+    --accent: #ededeb;
+    --accent-hover: #ffffff;
+    --accent-ink: #0e0e0d;
+    --accent-soft: rgba(237, 237, 235, 0.10);
+    --accent-warm: #c9c8c3;
+    --accent-mint: #ededeb;
+    --border-subtle: #242422;
+    --border-strong: #3a3a37;
+    --focus-ring: #ededeb;
+
+    /* Exact adenekan.me Dark Liquid-Glass Cursor Tokens */
+    --glass-fill: rgba(34, 34, 32, 0.52);
+    --glass-bright: 1.28;
+    --glass-sat: 2.1;
+    --glass-sheen: rgba(255, 255, 255, 0.26);
+    --glass-rim: rgba(255, 255, 255, 0.36);
+    --glass-spec: rgba(255, 255, 255, 0.82);
+    --glass-spec-low: rgba(255, 255, 255, 0.38);
+    --glass-glow: rgba(255, 255, 255, 0.10);
+    --glass-drop: rgba(0, 0, 0, 0.56);
+    --cursor-ink: #f4f4f1;
+    --cursor-accent: #ededeb;
+    color-scheme: dark;
   }
 
   html {
@@ -116,14 +157,13 @@
    EXACT AKODER.XYZ ARCHITECTURAL PRIMITIVES
    ========================================================================= */
 
-/* Full-width dashed section heading bar */
+/* Calm hairline-topped open section heading (adenekan.me restraint) */
 .ak-section-heading {
-  border-top: 1px dashed var(--border-subtle);
-  border-bottom: 1px dashed var(--border-subtle);
-  background-color: var(--bg-section-bar);
-  padding: 10px 20px;
+  border-top: 1px solid var(--border-subtle);
+  background-color: transparent;
+  padding: 28px 20px 10px;
   font-size: 1.25rem;
-  line-height: 1.25;
+  line-height: 1.2;
   font-weight: 400;
   letter-spacing: -0.022em;
   color: var(--text-primary);
@@ -131,7 +171,7 @@
 
 @media (min-width: 640px) {
   .ak-section-heading {
-    padding: 10px 24px;
+    padding: 32px 24px 12px;
   }
 }
 
@@ -156,8 +196,8 @@
 }
 
 .dark .ak-util-btn {
-  background: linear-gradient(180deg, #1c1e26 0%, #14161b 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, #232321 0%, #191918 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .ak-util-btn:hover {
@@ -833,13 +873,13 @@ footer[data-visible='true'] .ak-horizon-stage {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.5;
+  opacity: 0.16;
   transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .ak-bm-card:hover .ak-bm-hatch,
 .ak-bm-card:focus-within .ak-bm-hatch {
-  opacity: 1;
+  opacity: 0.55;
 }
 
 .ak-bm-shine {
@@ -1253,7 +1293,7 @@ footer[data-visible='true'] .ak-horizon-stage {
 }
 
 .dark .aden-chip {
-  background-color: rgba(24, 26, 33, 0.9);
+  background-color: rgba(14, 14, 13, 0.88);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
 }
 
@@ -1280,6 +1320,108 @@ footer[data-visible='true'] .ak-horizon-stage {
 
 .dark .dot-pill-shell[data-open='true'] {
   box-shadow: 0 0 0 0.75px #333331, 0 26px 56px -18px rgba(0, 0, 0, 0.82);
+}
+
+/* Premium liquid-glass floating cursor pill (exact adenekan.me craft) */
+.aden-cursor-pill {
+  background:
+    linear-gradient(
+      148deg,
+      var(--glass-sheen) 0%,
+      transparent 40%,
+      transparent 68%,
+      var(--glass-glow) 100%
+    ),
+    var(--glass-fill);
+  color: var(--cursor-ink);
+  -webkit-backdrop-filter: blur(12px) saturate(var(--glass-sat)) brightness(var(--glass-bright));
+  backdrop-filter: blur(12px) saturate(var(--glass-sat)) brightness(var(--glass-bright));
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-rim),
+    inset 1px 1px 1px -0.5px var(--glass-spec),
+    inset -1px -1px 1px -0.5px var(--glass-spec-low),
+    inset 0 0 14px var(--glass-glow),
+    0 2px 5px var(--glass-drop),
+    0 14px 28px -10px var(--glass-drop);
+  text-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.38);
+  opacity: 0;
+  transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aden-cursor-pill[data-show='true'] {
+  opacity: 1;
+}
+
+.aden-cursor-shell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transform: scale(0.86);
+  transform-origin: left center;
+  transition: transform 240ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.aden-cursor-pill[data-show='true'] .aden-cursor-shell {
+  transform: scale(1);
+}
+
+@keyframes cursor-text-swap {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cursor-glyph-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.55) rotate(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.cursor-text-swap {
+  animation: cursor-text-swap 240ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+.cursor-glyph-pop {
+  animation: cursor-glyph-pop 280ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+/* Tactile active indicator ring on sidebar hover */
+.sidebar-nav-link {
+  position: relative;
+  transition:
+    color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sidebar-nav-link:hover {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes dot-scene-fade {
+  from {
+    opacity: 0.25;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dot-scene-fade {
+  animation: dot-scene-fade 240ms var(--motion-ease) both;
 }
 
 /* =========================================================================

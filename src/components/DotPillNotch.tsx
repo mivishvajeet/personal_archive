@@ -33,15 +33,15 @@ const SCENE_LOST_LABEL: Record<SceneId, string> = {
   fireworks: 'FINALE',
 };
 
-// Restrained poetic palette matching adenekan.me's dot-matrix display
+// Restrained OLED dot-matrix palette harmonized with adenekan.me monochrome obsidian
 const PALETTE = [
-  '#f4f4f2', // 0: warm ivory
+  '#f4f4f1', // 0: warm ivory
   '#ffbf3f', // 1: sun / gold
   '#ff8a4c', // 2: ember coral
-  '#f2e8c0', // 3: moon cream
-  '#c5d0e6', // 4: cloud / reflection mist
-  '#6f9461', // 5: sage meadow / pines
-  '#8c93a3', // 6: slate ridge / hull
+  '#efe4be', // 3: moon cream
+  '#c5d0e6', // 4: cloud / wake mist
+  '#9e9d97', // 5: warm stone meadow / pines
+  '#7e8490', // 6: slate ridge / hull
   '#ee8b3a', // 7: warm amber flame
   '#ff4a3a', // 8: crisp red accent / lost
 ];
@@ -126,7 +126,7 @@ function segment(
   }
 }
 
-function drawCapsule(
+function fillCapsule(
   buf: DotBuffer,
   ax: number,
   ay: number,
@@ -137,14 +137,77 @@ function drawCapsule(
   lum: number,
   col = 0
 ): void {
-  const steps = Math.max(2, Math.ceil(Math.hypot(bx - ax, by - ay) * 1.6));
-  for (let i = 0; i <= steps; i++) {
-    const f = i / steps;
-    const x = ax + (bx - ax) * f;
-    const y = ay + (by - ay) * f;
-    const r = ra + (rb - ra) * f;
-    disc(buf, x, y, r, lum, col);
+  const vx = bx - ax;
+  const vy = by - ay;
+  const len2 = vx * vx + vy * vy || 0.0001;
+  const pad = Math.max(ra, rb) + 0.5;
+  const x0 = Math.max(0, Math.floor(Math.min(ax, bx) - pad));
+  const x1 = Math.min(buf.cols - 1, Math.ceil(Math.max(ax, bx) + pad));
+  const y0 = Math.max(0, Math.floor(Math.min(ay, by) - pad));
+  const y1 = Math.min(buf.rows - 1, Math.ceil(Math.max(ay, by) + pad));
+  const { cols } = buf;
+  const cl = lum > 1 ? 1 : lum;
+
+  for (let y = y0; y <= y1; y++) {
+    const row = y * cols;
+    const py = y - ay;
+    for (let x = x0; x <= x1; x++) {
+      const px = x - ax;
+      const t = clamp((px * vx + py * vy) / len2, 0, 1);
+      const dx = px - vx * t;
+      const dy = py - vy * t;
+      const r = ra + (rb - ra) * t;
+      if (dx * dx + dy * dy <= r * r + 0.22) {
+        const idx = row + x;
+        if (cl >= buf.lum[idx]) {
+          buf.lum[idx] = cl;
+          buf.col[idx] = col;
+        }
+      }
+    }
   }
+}
+
+const drawCapsule = fillCapsule;
+
+const ALPHA_LEVELS = 5;
+const ALPHA_VALUES = [0.22, 0.4, 0.58, 0.78, 0.98];
+const TOTAL_BUCKETS = PALETTE.length * ALPHA_LEVELS;
+
+function makeBatchedRenderer(cols: number, rows: number, dotX: Float32Array, dotY: Float32Array, dotR: number) {
+  const buckets: number[][] = Array.from({ length: TOTAL_BUCKETS }, () => []);
+  return (ctx: CanvasRenderingContext2D, buf: DotBuffer) => {
+    for (let b = 0; b < TOTAL_BUCKETS; b++) buckets[b].length = 0;
+    const len = cols * rows;
+    const lumArr = buf.lum;
+    const colArr = buf.col;
+    for (let i = 0; i < len; i++) {
+      const l = lumArr[i];
+      if (l <= 0.04) continue;
+      let lv = (l * ALPHA_LEVELS) | 0;
+      if (lv >= ALPHA_LEVELS) lv = ALPHA_LEVELS - 1;
+      buckets[colArr[i] * ALPHA_LEVELS + lv].push(i);
+    }
+
+    for (let b = 0; b < TOTAL_BUCKETS; b++) {
+      const list = buckets[b];
+      if (list.length === 0) continue;
+      const cIdx = (b / ALPHA_LEVELS) | 0;
+      const lv = b % ALPHA_LEVELS;
+      ctx.fillStyle = PALETTE[cIdx];
+      ctx.globalAlpha = ALPHA_VALUES[lv];
+      ctx.beginPath();
+      for (let k = 0; k < list.length; k++) {
+        const idx = list[k];
+        const cx = dotX[idx % cols];
+        const cy = dotY[(idx / cols) | 0];
+        ctx.moveTo(cx + dotR, cy);
+        ctx.arc(cx, cy, dotR, 0, TAU);
+      }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  };
 }
 
 function getTimeBandAndClock(): {
@@ -328,7 +391,7 @@ function drawSky(
   }
 }
 
-/** Galloping Horse Dot-Matrix Diorama */
+/** Refined Galloping Horse Dot-Matrix Diorama */
 function renderHorseScene(
   buf: DotBuffer,
   t: number,
@@ -338,108 +401,169 @@ function renderHorseScene(
   jumpY: number,
   gaitPhase: number,
   obstacles: { x: number; h: number }[],
+  dust: { x: number; y: number; life: number }[],
   tripped: boolean
 ): void {
   const { cols, rows } = buf;
   const ground = rows - (compact ? 2.5 : 4.5);
-  drawSky(buf, t, band, ground - (compact ? 3 : 9), compact, compact ? 10 : 24);
+  drawSky(buf, t, band, ground - (compact ? 3 : 9), compact, compact ? 10 : 22);
 
-  // Rolling distant ridge
+  // Layered distant mountain silhouette + soft ridge line
   for (let x = 0; x < cols; x++) {
-    const h = Math.sin((x + scrollDist * 0.16) * (compact ? 0.14 : 0.085)) * (compact ? 1.1 : 3.2);
-    const ry = ground - (compact ? 2.4 : 7.5) + h;
-    for (let y = Math.floor(ry); y < ground; y++) {
-      plot(buf, x, y, y === Math.floor(ry) ? 0.26 : 0.09, 6);
-    }
-  }
-
-  // Passing sage pine trees
-  const treeCount = compact ? 4 : 8;
-  const span = cols + 16;
-  for (let i = 0; i < treeCount; i++) {
-    const tx = ((i * (span / treeCount) + hash(i, 4) * 6 - scrollDist * 0.48) % span + span) % span - 8;
-    const isPine = hash(i, 9) > 0.32;
-    if (compact) {
-      plot(buf, tx, ground - 1, 0.48, 5);
-      plot(buf, tx, ground - 2, 0.38, 5);
-    } else if (isPine) {
-      plot(buf, tx, ground - 1, 0.34, 6);
-      segment(buf, tx - 2, ground - 2, tx + 2, ground - 2, 0.5, 5);
-      segment(buf, tx - 1, ground - 3, tx + 1, ground - 3, 0.54, 5);
-      plot(buf, tx, ground - 4.5, 0.58, 5);
-      segment(buf, tx - 1, ground - 5, tx + 1, ground - 5, 0.48, 5);
-      plot(buf, tx, ground - 6, 0.55, 5);
-    } else {
-      plot(buf, tx, ground - 1, 0.34, 6);
-      disc(buf, tx, ground - 3.6, 2.0, 0.44, 5);
-    }
-  }
-
-  // Meadow ground line
-  for (let x = 0; x < cols; x++) {
-    plot(buf, x, ground, 0.65, 5);
+    const farH =
+      Math.sin((x + scrollDist * 0.08) * (compact ? 0.12 : 0.065)) * (compact ? 0.9 : 3.2) +
+      Math.cos((x + scrollDist * 0.08) * (compact ? 0.23 : 0.14)) * (compact ? 0.35 : 1.2);
+    const farY = Math.floor(ground - (compact ? 2.6 : 9.4) + farH);
+    plot(buf, x, farY, 0.22, 6);
     if (!compact) {
-      const blade = hash(Math.floor(x + scrollDist), 2.2) > 0.68;
-      if (blade) plot(buf, x, ground + 1, 0.25, 5);
-      else plot(buf, x, ground + 1.5, 0.14, 6);
+      for (let y = farY + 1; y < ground - 2; y++) {
+        if (((x + y) & 1) === 0) plot(buf, x, y, 0.08, 6);
+      }
+      const midH = Math.sin((x + scrollDist * 0.19) * 0.095 + 1.4) * 2.1;
+      const midY = Math.floor(ground - 5.2 + midH);
+      plot(buf, x, midY, 0.26, 6);
     }
   }
 
-  // Wooden hurdles during game
-  obstacles.forEach((ob) => {
+  // Passing pine trees & meadow shrubs
+  const treeCount = compact ? 4 : 8;
+  const span = cols + 20;
+  for (let i = 0; i < treeCount; i++) {
+    const tx = ((i * (span / treeCount) + hash(i, 4) * 5 - scrollDist * 0.44) % span + span) % span - 10;
+    const isPine = hash(i, 9) > 0.28;
+    if (compact) {
+      plot(buf, tx, ground - 1, 0.44, 5);
+      plot(buf, tx, ground - 2, 0.36, 5);
+    } else if (isPine) {
+      const tall = hash(i, 2) > 0.5 ? 1 : 0;
+      plot(buf, tx, ground - 1, 0.32, 6);
+      segment(buf, tx - 2, ground - 2, tx + 2, ground - 2, 0.42, 5);
+      segment(buf, tx - 1.5, ground - 3, tx + 1.5, ground - 3, 0.48, 5);
+      segment(buf, tx - 1, ground - 4, tx + 1, ground - 4, 0.52, 5);
+      plot(buf, tx, ground - 5 - tall * 0.4, 0.56, 5);
+      if (tall) plot(buf, tx, ground - 6, 0.5, 5);
+    } else {
+      plot(buf, tx, ground - 1, 0.32, 6);
+      disc(buf, tx, ground - 3.6, 1.85, 0.42, 5);
+    }
+  }
+
+  // Crisp meadow ground + scrolling turf blades
+  for (let x = 0; x < cols; x++) {
+    plot(buf, x, ground, 0.62, 5);
+    if (!compact) {
+      const idx = x + Math.floor(scrollDist);
+      if ((idx & 3) === 0) plot(buf, x, ground + 1, 0.24, 5);
+      if (hash(idx, 17) > 0.88) plot(buf, x, ground - 1, 0.3, 5);
+    }
+  }
+
+  // Ground shadow directly beneath the horse (shrinks & softens on jump)
+  const hx = compact ? cols * 0.42 : cols * 0.25;
+  if (!compact) {
+    const shFactor = clamp(1 - jumpY * 0.065, 0.25, 1);
+    const shHalf = 7.5 * shFactor;
+    for (let sx = -shHalf; sx <= shHalf; sx += 1) {
+      const edge = 1 - Math.abs(sx) / (shHalf + 0.5);
+      plot(buf, hx + sx, ground + 0.6, 0.22 * shFactor * edge, 0);
+    }
+  }
+
+  // Hoof dust puffs trailing behind the horse
+  if (!compact) {
+    for (let i = 0; i < dust.length; i++) {
+      const p = dust[i];
+      if (p.life > 0) plot(buf, p.x, p.y, p.life * 0.55, 3);
+    }
+  }
+
+  // Crisp double-rail steeplechase hurdles during gameplay
+  for (let i = 0; i < obstacles.length; i++) {
+    const ob = obstacles[i];
     const ox = ob.x;
     for (let y = 0; y < ob.h; y++) {
-      plot(buf, ox, ground - y, 0.92, 2);
-      if (!compact) plot(buf, ox + 1, ground - y, 0.72, 7);
+      plot(buf, ox, ground - y, 0.94, 2);
+      if (!compact) plot(buf, ox + 1.4, ground - y, 0.72, 7);
     }
     if (!compact) {
-      plot(buf, ox - 0.5, ground - ob.h, 0.96, 1);
-      plot(buf, ox + 1.5, ground - ob.h, 0.96, 1);
+      segment(buf, ox - 1.0, ground - ob.h, ox + 2.4, ground - ob.h, 0.98, 1);
+      segment(buf, ox - 0.6, ground - ob.h * 0.52, ox + 2.0, ground - ob.h * 0.52, 0.78, 0);
     }
-  });
+  }
 
-  // Galloping Horse silhouette
-  const hx = compact ? cols * 0.42 : cols * 0.26;
-  const bounce = jumpY > 0 ? 0 : Math.abs(Math.sin(gaitPhase * 0.5)) * (compact ? 0.5 : 1.15);
-  const s = compact ? 0.42 : 0.88;
-  const hy = ground - (compact ? 3.2 : 6.6) - jumpY - bounce;
+  // Sleek articulated galloping horse silhouette
+  const airborne = jumpY > 0.6;
+  const bounce = airborne ? 0 : Math.abs(Math.sin(gaitPhase)) * (compact ? 0.42 : 1.08);
+  const s = compact ? 0.44 : 1.04;
+  const hy = ground - (compact ? 3.2 : 7.5) - jumpY - bounce;
+  const pitch = airborne ? clamp(-0.24 + jumpY * 0.013, -0.2, 0.28) : Math.sin(gaitPhase) * 0.055;
   const ink = tripped ? 8 : 0;
 
-  // Body ellipses/capsules
-  drawCapsule(buf, hx - 4.5 * s, hy, hx + 4.8 * s, hy - 0.3 * s, 2.2 * s, 2.3 * s, 0.98, ink);
-  // Neck & head
-  drawCapsule(buf, hx + 4.4 * s, hy - 1.1 * s, hx + 7.4 * s, hy - 5.4 * s, 1.7 * s, 1.05 * s, 0.98, ink);
-  drawCapsule(buf, hx + 7.4 * s, hy - 5.5 * s, hx + 10.6 * s, hy - 3.6 * s, 1.1 * s, 0.6 * s, 0.98, ink);
+  // Muscular torso (rounded hindquarters -> lean barrel -> deep chest)
+  fillCapsule(buf, hx - 5.4 * s, hy - 0.3 * s + pitch * 2.1, hx - 0.1 * s, hy + 0.35 * s, 2.45 * s, 1.85 * s, 0.98, ink);
+  fillCapsule(buf, hx - 0.1 * s, hy + 0.35 * s, hx + 5.0 * s, hy - 0.75 * s - pitch * 2.1, 1.85 * s, 2.45 * s, 0.98, ink);
+
+  // Gracefully arched tapered neck + sculpted head & muzzle
+  const neckTopX = hx + 7.9 * s;
+  const neckTopY = hy - 6.0 * s - pitch * 3.1;
+  fillCapsule(buf, hx + 4.4 * s, hy - 1.6 * s, neckTopX, neckTopY, 1.92 * s, 1.12 * s, 0.98, ink);
+  fillCapsule(buf, neckTopX - 0.2 * s, neckTopY - 0.15 * s, neckTopX + 3.6 * s, neckTopY + 1.85 * s, 1.18 * s, 0.56 * s, 0.98, ink);
+
   if (!compact) {
-    // Ears
-    plot(buf, hx + 7.2 * s, hy - 7.1 * s, 0.95, ink);
-    plot(buf, hx + 8.3 * s, hy - 6.8 * s, 0.8, ink);
-    // Flowing mane
-    for (let m = 0; m < 4; m++) {
-      plot(buf, hx + (3.6 + m * 0.9) * s, hy - (2.4 + m * 0.9) * s + Math.sin(gaitPhase + m) * 0.5, 0.62, ink);
+    // Perked twin ears + crisp lower jaw curve + subtle cheek sheen
+    plot(buf, neckTopX - 0.5 * s, neckTopY - 2.0 * s, 0.98, ink);
+    plot(buf, neckTopX + 0.7 * s, neckTopY - 1.75 * s, 0.88, ink);
+    plot(buf, neckTopX + 0.9 * s, neckTopY + 1.1 * s, 0.85, ink);
+    // Flowing layered mane rippling behind the arched neck
+    for (let m = 0; m < 6; m++) {
+      const f = m / 5;
+      const mx = hx + 3.0 * s + f * 4.2 * s - (airborne ? 1.2 : 0.45);
+      const my = hy - 2.4 * s - f * 3.6 * s + Math.sin(gaitPhase * 1.45 + m * 0.85) * 0.55;
+      plot(buf, mx, my, 0.68, 4);
+      if (m < 4) plot(buf, mx - 0.9, my + 0.4, 0.42, 4);
     }
   }
-  // Flowing tail
-  const tailWave = Math.sin(gaitPhase * 0.9) * 1.4 * s;
-  segment(buf, hx - 5.2 * s, hy - 0.5 * s, hx - 10.2 * s, hy + 0.8 * s + tailWave, 0.78, ink);
+
+  // Thick dynamic sweeping tail with billowing tip
+  const tw = Math.sin(gaitPhase * 1.18) * 1.55 * s;
+  segment(buf, hx - 5.9 * s, hy - 0.85 * s, hx - 10.6 * s, hy + 0.35 * s + tw, 0.92, ink);
   if (!compact) {
-    segment(buf, hx - 9.2 * s, hy + 0.2 * s + tailWave * 0.7, hx - 12.2 * s, hy + 2.4 * s + tailWave, 0.52, ink);
+    segment(buf, hx - 6.1 * s, hy - 0.2 * s, hx - 11.4 * s, hy + 1.2 * s + tw * 0.85, 0.66, 4);
+    segment(buf, hx - 9.8 * s, hy + 0.25 * s + tw * 0.7, hx - 13.5 * s, hy + 2.1 * s + tw * 1.1, 0.56, 4);
   }
 
-  // Four articulated galloping legs
-  const leg = (ox: number, phase: number, lum: number) => {
-    const swing = Math.sin(gaitPhase + phase) * 3.4 * s;
-    const kneeX = hx + ox * s + swing * 0.65;
-    const kneeY = hy + 3.6 * s;
-    const hoofX = kneeX + Math.sin(gaitPhase + phase - 0.6) * 2.2 * s;
-    const hoofY = hy + 6.9 * s - Math.max(0, Math.cos(gaitPhase + phase)) * 1.8 * s;
-    segment(buf, hx + ox * s, hy + 1 * s, kneeX, kneeY, lum, ink);
+  // Articulated 4-beat gallop legs (stretched aerodynamically over hurdles)
+  const leg = (ox: number, phase: number, isFront: boolean, lum: number) => {
+    const hipX = hx + ox * s;
+    const hipY = hy + 0.95 * s;
+    let kneeX: number;
+    let kneeY: number;
+    let hoofX: number;
+    let hoofY: number;
+
+    if (airborne) {
+      const reach = isFront ? 4.6 * s : -5.0 * s;
+      kneeX = hipX + reach * 0.72;
+      kneeY = hipY + (isFront ? 2.2 * s : 2.9 * s);
+      hoofX = kneeX + (isFront ? 2.1 * s : -2.7 * s);
+      hoofY = kneeY + (isFront ? 1.8 * s : 2.2 * s);
+    } else {
+      const wave = Math.sin(gaitPhase + phase);
+      const lift = Math.max(0, Math.cos(gaitPhase + phase));
+      kneeX = hipX + wave * (isFront ? 3.7 : 3.2) * s;
+      kneeY = hipY + 3.1 * s - lift * 0.95 * s;
+      hoofX = kneeX + Math.sin(gaitPhase + phase - (isFront ? 0.55 : 0.95)) * 2.6 * s;
+      hoofY = hipY + 6.4 * s - lift * 2.3 * s;
+    }
+    segment(buf, hipX, hipY, kneeX, kneeY, lum, ink);
     segment(buf, kneeX, kneeY, hoofX, hoofY, lum, ink);
+    if (!compact) plot(buf, hoofX, hoofY, Math.min(1, lum + 0.1), ink);
   };
-  leg(-3.6, 0.5, 0.55);
-  leg(3.3, Math.PI + 0.7, 0.55);
-  leg(-4.2, 0.0, 0.96);
-  leg(3.9, Math.PI + 0.1, 0.96);
+
+  leg(-4.2, 0.65, false, 0.54);
+  leg(3.4, Math.PI + 0.75, true, 0.54);
+  leg(-5.0, 0.0, false, 0.98);
+  leg(4.4, Math.PI + 0.05, true, 0.98);
 }
 
 /** Swaying Sailboat Dot-Matrix Diorama */
@@ -472,49 +596,74 @@ function renderSailboatScene(
     }
   }
 
+  // Distant gliding seabirds
+  if (!compact) {
+    for (let g = 0; g < 2; g++) {
+      const gx = ((hash(g, 33) * cols - t * (5 + g * 2)) % (cols + 16) + cols + 16) % (cols + 16) - 8;
+      const gy = 10 + g * 6 + Math.sin(t * 1.8 + g * 2) * 1.6;
+      const flap = Math.sin(t * 6.5 + g * 1.7) * 0.9;
+      plot(buf, gx - 1.6, gy + flap, 0.42, 4);
+      plot(buf, gx, gy, 0.54, 0);
+      plot(buf, gx + 1.6, gy + flap, 0.42, 4);
+    }
+  }
+
+  // Trailing sea-foam wake behind stern
+  const bx = compact ? cols * 0.48 : cols * 0.3;
+  if (!compact && boatY < 1.5) {
+    for (let w = 0; w < 10; w++) {
+      const wx = bx - 11 - w * 2.1;
+      const wy = waterY + 0.3 + Math.sin(t * 5 - w * 0.8) * 0.4;
+      plot(buf, wx, wy, (1 - w / 10) * 0.55, 0);
+    }
+  }
+
   // Buoys during game
   buoys.forEach((b) => {
-    const bx = b.x;
-    const by = waterY - 1 + Math.sin(t * 4 + bx * 0.2) * 0.5;
+    const bx0 = b.x;
+    const by0 = waterY - 1 + Math.sin(t * 4 + bx0 * 0.2) * 0.5;
     for (let k = 0; k < b.h; k++) {
-      plot(buf, bx, by - k, 0.92, k === b.h - 1 ? 1 : 8);
+      plot(buf, bx0, by0 - k, 0.94, k === b.h - 1 ? 1 : 8);
     }
   });
 
   // Sailboat silhouette
-  const bx = compact ? cols * 0.48 : cols * 0.3;
   const rock = Math.sin(t * 2.1) * (compact ? 0.35 : 0.9);
   const by = waterY - 0.5 + rock - boatY;
   const ink = lost ? 8 : 0;
 
-  // Hull
-  const hw = compact ? 5.2 : 10.5;
+  // Hull + waterline reflection
+  const hw = compact ? 5.2 : 10.8;
   const hh = compact ? 1.4 : 3.2;
   for (let dy = 0; dy <= hh; dy++) {
     const f = dy / Math.max(1, hh);
     const span = hw * (1 - f * 0.28);
-    segment(buf, bx - span, by + dy - hh * 0.4, bx + span, by + dy - hh * 0.4, 0.9 - f * 0.22, lost ? 8 : 6);
+    segment(buf, bx - span, by + dy - hh * 0.4, bx + span, by + dy - hh * 0.4, 0.92 - f * 0.24, lost ? 8 : 6);
+  }
+  if (!compact) {
+    segment(buf, bx - hw + 0.5, by - hh * 0.4, bx + hw - 0.5, by - hh * 0.4, 0.72, 0);
   }
   // Mast
-  const mastH = compact ? 5.5 : 14;
-  segment(buf, bx, by - hh * 0.4, bx, by - mastH, 0.72, ink);
+  const mastH = compact ? 5.5 : 14.2;
+  segment(buf, bx, by - hh * 0.4, bx, by - mastH, 0.76, ink);
   // Billowing main sail
-  const billow = Math.sin(t * 2.4) * (compact ? 0.4 : 1.1);
+  const billow = Math.sin(t * 2.4) * (compact ? 0.4 : 1.25);
   for (let y = 1; y < mastH - 1; y++) {
     const f = y / mastH;
-    const w = (compact ? 4 : 8.5) * f + billow * Math.sin(f * Math.PI);
-    segment(buf, bx + 1, by - mastH + y, bx + 1 + w, by - mastH + y, 0.94, ink);
+    const w = (compact ? 4 : 8.8) * f + billow * Math.sin(f * Math.PI);
+    segment(buf, bx + 1, by - mastH + y, bx + 1 + w, by - mastH + y, 0.96, ink);
   }
-  // Small jib sail
+  // Small jib sail + bow stay rigging
   if (!compact) {
     for (let y = 3; y < mastH - 2; y++) {
       const f = (y - 3) / (mastH - 5);
-      const w = 5.2 * f;
-      segment(buf, bx - 1, by - mastH + y, bx - 1 - w, by - mastH + y, 0.72, 4);
+      const w = 5.4 * f;
+      segment(buf, bx - 1, by - mastH + y, bx - 1 - w, by - mastH + y, 0.7, 4);
     }
+    segment(buf, bx, by - mastH, bx - hw + 0.5, by - hh * 0.4, 0.24, 4);
     // Little pennant flag
-    plot(buf, bx + 1, by - mastH, 0.9, 2);
-    plot(buf, bx + 2, by - mastH + Math.sin(t * 8) * 0.4, 0.7, 2);
+    plot(buf, bx + 1, by - mastH, 0.92, 2);
+    plot(buf, bx + 2.2, by - mastH + Math.sin(t * 8) * 0.4, 0.72, 2);
   }
 }
 
@@ -530,53 +679,70 @@ function renderRocketScene(
 ): void {
   const { cols, rows } = buf;
 
+  // Quiet distant ringed planet horizon in deep space
+  if (!compact) {
+    const px = cols * 0.82;
+    const py = rows * 0.24;
+    disc(buf, px, py, 5.2, 0.14, 4);
+    disc(buf, px, py, 4.1, 0.22, 6);
+    segment(buf, px - 8.2, py + 1.4, px + 8.2, py - 1.4, 0.28, 3);
+  }
+
   // Multi-layer star streaks
-  const starCount = compact ? 14 : 38;
+  const starCount = compact ? 14 : 42;
   for (let i = 0; i < starCount; i++) {
     const layer = i % 3;
     const spd = (8 + layer * 10) * speedMult;
     const sx = ((hash(i, 3.1) * cols - t * spd) % cols + cols) % cols;
     const sy = hash(i, 9.7) * (rows - 1);
-    plot(buf, sx, sy, 0.25 + layer * 0.22, i % 7 === 0 ? 3 : 0);
+    plot(buf, sx, sy, 0.26 + layer * 0.22, i % 7 === 0 ? 3 : 0);
     if (!compact && layer === 2 && speedMult > 1.2) {
-      plot(buf, sx + 1.2, sy, 0.2, 4);
+      plot(buf, sx + 1.4, sy, 0.22, 4);
     }
   }
 
-  // Asteroids during gameplay
+  // Cratered asteroids during gameplay
   asteroids.forEach((a) => {
-    disc(buf, a.x, a.y, a.r, 0.78, 6);
+    disc(buf, a.x, a.y, a.r, 0.8, 6);
     if (a.r > 1.6) {
-      plot(buf, a.x - 0.5, a.y - 0.5, 0.35, 0);
+      plot(buf, a.x - 0.6, a.y - 0.5, 0.9, 0);
+      plot(buf, a.x + 0.5, a.y + 0.6, 0.32, 6);
     }
   });
 
   // Rocket silhouette
   const rx = compact ? cols * 0.42 : cols * 0.28;
   const ry = rows * ryNorm + Math.sin(t * 3.1) * (compact ? 0.35 : 0.8);
-  const s = compact ? 0.48 : 0.95;
+  const s = compact ? 0.48 : 0.96;
   const ink = crashed ? 8 : 0;
 
-  // Flame plume
-  const flicker = 0.65 + 0.35 * Math.sin(t * 28);
-  const flameLen = (compact ? 4 : 9) * flicker * (speedMult > 1.2 ? 1.25 : 1);
-  segment(buf, rx - 5.5 * s, ry, rx - (5.5 + flameLen) * s, ry, 0.95, 2);
+  // Layered flickering plasma flame plume + trailing ember sparks
+  const flicker = 0.68 + 0.32 * Math.sin(t * 30);
+  const flameLen = (compact ? 4 : 9.6) * flicker * (speedMult > 1.2 ? 1.28 : 1);
+  segment(buf, rx - 5.5 * s, ry, rx - (5.5 + flameLen) * s, ry, 0.96, 1);
+  segment(buf, rx - 5.5 * s, ry, rx - (4.8 + flameLen * 0.72) * s, ry, 0.98, 2);
   if (!compact) {
-    segment(buf, rx - 5.5 * s, ry - 1, rx - (4 + flameLen * 0.65) * s, ry - 1, 0.78, 1);
-    segment(buf, rx - 5.5 * s, ry + 1, rx - (4 + flameLen * 0.65) * s, ry + 1, 0.78, 7);
+    segment(buf, rx - 5.5 * s, ry - 1, rx - (4 + flameLen * 0.65) * s, ry - 1, 0.74, 7);
+    segment(buf, rx - 5.5 * s, ry + 1, rx - (4 + flameLen * 0.65) * s, ry + 1, 0.74, 7);
+    for (let e = 0; e < 3; e++) {
+      const ex = rx - (7 + flameLen + ((t * 34 + e * 6) % 12)) * s;
+      const ey = ry + Math.sin(t * 15 + e * 2.4) * 1.4;
+      plot(buf, ex, ey, 0.45, e === 0 ? 1 : 2);
+    }
   }
 
   // Fuselage + nose cone
-  drawCapsule(buf, rx - 5 * s, ry, rx + 4 * s, ry, 2.2 * s, 1.9 * s, 0.98, ink);
-  drawCapsule(buf, rx + 4 * s, ry, rx + 8.5 * s, ry, 1.7 * s, 0.4 * s, 0.98, crashed ? 8 : 2);
-  // Fins
-  plot(buf, rx - 5 * s, ry - 3 * s, 0.9, crashed ? 8 : 2);
-  plot(buf, rx - 4 * s, ry - 2.3 * s, 0.8, crashed ? 8 : 2);
-  plot(buf, rx - 5 * s, ry + 3 * s, 0.9, crashed ? 8 : 2);
-  plot(buf, rx - 4 * s, ry + 2.3 * s, 0.8, crashed ? 8 : 2);
-  // Porthole window
+  drawCapsule(buf, rx - 5 * s, ry, rx + 4 * s, ry, 2.25 * s, 1.9 * s, 0.98, ink);
+  drawCapsule(buf, rx + 4 * s, ry, rx + 8.8 * s, ry, 1.75 * s, 0.38 * s, 0.98, crashed ? 8 : 2);
+  // Swept fins
+  plot(buf, rx - 5.4 * s, ry - 3.2 * s, 0.92, crashed ? 8 : 2);
+  plot(buf, rx - 4.1 * s, ry - 2.3 * s, 0.84, crashed ? 8 : 2);
+  plot(buf, rx - 5.4 * s, ry + 3.2 * s, 0.92, crashed ? 8 : 2);
+  plot(buf, rx - 4.1 * s, ry + 2.3 * s, 0.84, crashed ? 8 : 2);
+  // Porthole window with glint
   if (!compact) {
-    plot(buf, rx + 1.5 * s, ry, 0.95, 4);
+    plot(buf, rx + 1.5 * s, ry, 0.96, 4);
+    plot(buf, rx + 1.5 * s, ry - 0.5 * s, 0.7, 0);
   }
 }
 
@@ -618,23 +784,45 @@ function renderFireworksScene(
     }
   }
 
-  // Expanding firework blooms
+  // Expanding two-stage firework blooms with bright core flash & gravity-drooped arcs
   bursts.forEach((b) => {
     const p = b.age / 1.45;
     if (p >= 1) return;
+    if (p < 0.14) {
+      disc(buf, b.x, b.y, (1 - p / 0.14) * (compact ? 1.2 : 2.3), 0.96, 0);
+    }
     const fade = (1 - p) * (1 - p);
     b.sparks.forEach((sp) => {
       const dist = sp.speed * (1 - Math.exp(-b.age * 3.1));
       const sx = b.x + Math.cos(sp.angle) * dist;
-      const sy = b.y + Math.sin(sp.angle) * dist + b.age * b.age * (compact ? 2 : 4.6);
-      plot(buf, sx, sy, fade * 0.98, b.color);
+      const sy = b.y + Math.sin(sp.angle) * dist + b.age * b.age * (compact ? 2.2 : 4.8);
+      plot(buf, sx, sy, fade * 0.98, p < 0.25 ? 0 : b.color);
       if (!compact) {
-        const tx = b.x + Math.cos(sp.angle) * Math.max(0, dist - 2.2);
-        const ty = b.y + Math.sin(sp.angle) * Math.max(0, dist - 2.2) + b.age * b.age * 3.8;
-        plot(buf, tx, ty, fade * 0.42, b.color);
+        const tx = b.x + Math.cos(sp.angle) * Math.max(0, dist - 2.4);
+        const ty = b.y + Math.sin(sp.angle) * Math.max(0, dist - 2.4) + b.age * b.age * 3.9;
+        plot(buf, tx, ty, fade * 0.45, b.color);
+        const tx2 = b.x + Math.cos(sp.angle) * Math.max(0, dist - 4.4);
+        const ty2 = b.y + Math.sin(sp.angle) * Math.max(0, dist - 4.4) + b.age * b.age * 3.1;
+        plot(buf, tx2, ty2, fade * 0.22, b.color);
       }
     });
+    // Subtle rooftop reflection glint directly under each active bloom
+    if (!compact) {
+      plot(buf, b.x, skylineY - 1, fade * 0.35, b.color);
+      plot(buf, b.x + 2, skylineY - 1, fade * 0.22, b.color);
+    }
   });
+}
+
+const BEST_SCORES_KEY = 'dotpill_best_v1';
+
+function loadBestScores(): Partial<Record<SceneId, number>> {
+  try {
+    const raw = window.localStorage.getItem(BEST_SCORES_KEY);
+    return raw ? (JSON.parse(raw) as Partial<Record<SceneId, number>>) : {};
+  } catch {
+    return {};
+  }
 }
 
 export const DotPillNotch: React.FC<DotPillNotchProps> = ({
@@ -650,6 +838,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
   const [sceneIdx, setSceneIdx] = useState(0);
   const [phase, setPhase] = useState<GamePhase>('VIEW');
   const [score, setScore] = useState(0);
+  const [bestScores, setBestScores] = useState<Partial<Record<SceneId, number>>>(loadBestScores);
   const [clockInfo, setClockInfo] = useState(getTimeBandAndClock);
 
   const scene = SCENES[sceneIdx];
@@ -668,19 +857,39 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     gaitPhase: 0,
     jumpY: 0,
     jumpVy: 0,
-    speed: 40,
-    spawnTimer: 1.2,
+    fastDrop: false,
+    speed: 62,
+    spawnTimer: 0.9,
     obstacles: [] as { x: number; h: number }[],
+    dust: [] as { x: number; y: number; life: number }[],
+    dustTimer: 0,
     rocketY: 0.48,
     rocketVy: 0,
     holding: false,
     asteroids: [] as { x: number; y: number; r: number }[],
     bursts: [] as FireworkBurst[],
-    burstTimer: 0.4,
+    burstTimer: 0.35,
     scoreAcc: 0,
     scoreInt: 0,
     fireworkCount: 0,
   });
+
+  // Persist best score per scene whenever a new high is reached
+  useEffect(() => {
+    if (score <= 0) return;
+    setBestScores((prev) => {
+      if ((prev[scene] ?? 0) >= score) return prev;
+      const next = { ...prev, [scene]: score };
+      try {
+        window.localStorage.setItem(BEST_SCORES_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage restrictions
+      }
+      return next;
+    });
+  }, [scene, score]);
+
+  const currentBest = bestScores[scene] ?? 0;
 
   // Update Nanded IST clock & time-of-day band every 30s
   useEffect(() => {
@@ -693,9 +902,12 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     const s = simRef.current;
     s.jumpY = 0;
     s.jumpVy = 0;
-    s.speed = 40;
-    s.spawnTimer = 1.05;
+    s.fastDrop = false;
+    s.speed = 62;
+    s.spawnTimer = 0.8;
     s.obstacles = [];
+    s.dust = [];
+    s.dustTimer = 0;
     s.rocketY = 0.48;
     s.rocketVy = 0;
     s.holding = false;
@@ -743,8 +955,15 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
 
       const s = simRef.current;
       if (sc === 'horse' || sc === 'sailboat') {
-        if (s.jumpY <= 0.1) {
-          s.jumpVy = sc === 'horse' ? 38 : 31;
+        if (s.jumpY <= 0.4) {
+          s.jumpVy = sc === 'horse' ? 49 : 42;
+          s.fastDrop = false;
+          if (sc === 'horse') {
+            s.dust.push(
+              { x: 24, y: 48.5, life: 0.9 },
+              { x: 21, y: 47.8, life: 0.7 }
+            );
+          }
           playCue(soundRef.current, 'whoosh');
         }
       } else if (sc === 'rocket') {
@@ -796,6 +1015,9 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
       if (phaseRef.current !== 'VIEW' && (e.key === ' ' || e.key === 'ArrowUp' || e.key.toLowerCase() === 'w')) {
         e.preventDefault();
         handleActionDown();
+      } else if (phaseRef.current === 'PLAYING' && (e.key === 'ArrowDown' || e.key.toLowerCase() === 's')) {
+        e.preventDefault();
+        simRef.current.fastDrop = true;
       } else if (phaseRef.current === 'VIEW' && e.key === 'ArrowLeft') {
         e.preventDefault();
         setSceneIdx((prev) => (prev - 1 + SCENES.length) % SCENES.length);
@@ -810,6 +1032,8 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.key === ' ' || e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') {
         simRef.current.holding = false;
+      } else if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') {
+        simRef.current.fastDrop = false;
       }
     };
 
@@ -837,13 +1061,18 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cssW = 120;
     const cssH = 26;
-    canvas.width = cssW * dpr;
-    canvas.height = cssH * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const devW = Math.round(cssW * dpr);
+    const devH = Math.round(cssH * dpr);
+    canvas.width = devW;
+    canvas.height = devH;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-    const stepX = cssW / cols;
-    const stepY = cssH / rows;
-    const dotR = Math.min(stepX, stepY) * 0.34;
+    const stepX = devW / cols;
+    const stepY = devH / rows;
+    const dotR = Math.min(stepX, stepY) * 0.35;
+    const dotX = Float32Array.from({ length: cols }, (_, x) => (x + 0.5) * stepX);
+    const dotY = Float32Array.from({ length: rows }, (_, y) => (y + 0.5) * stepY);
+    const renderBatched = makeBatchedRenderer(cols, rows, dotX, dotY, dotR);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let rafId = 0;
@@ -868,15 +1097,15 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
       clearBuffer(buf);
 
       if (sc === 'horse') {
-        renderHorseScene(buf, elapsed, bandRef.current, true, elapsed * 14, 0, elapsed * 9.5, [], false);
+        renderHorseScene(buf, elapsed, bandRef.current, true, elapsed * 24, 0, elapsed * 13.5, [], [], false);
       } else if (sc === 'sailboat') {
-        renderSailboatScene(buf, elapsed, bandRef.current, true, 0, elapsed * 7, [], false);
+        renderSailboatScene(buf, elapsed, bandRef.current, true, 0, elapsed * 12, [], false);
       } else if (sc === 'rocket') {
-        renderRocketScene(buf, elapsed, true, 0.5, 1.0, [], false);
+        renderRocketScene(buf, elapsed, true, 0.5, 1.15, [], false);
       } else {
         localBurstTimer -= dt;
         if (localBurstTimer <= 0) {
-          localBurstTimer = 1.1 + Math.random() * 0.9;
+          localBurstTimer = 1.0 + Math.random() * 0.8;
           const colors = [1, 2, 0, 4];
           idleBursts.push({
             x: 8 + Math.random() * (cols - 16),
@@ -897,22 +1126,9 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
         renderFireworksScene(buf, elapsed, true, idleBursts);
       }
 
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, cssW, cssH);
-
-      for (let y = 0; y < rows; y++) {
-        for (let x = 0; x < cols; x++) {
-          const i = y * cols + x;
-          const lum = buf.lum[i];
-          if (lum <= 0.025) continue;
-          ctx.globalAlpha = lum;
-          ctx.fillStyle = PALETTE[buf.col[i]];
-          ctx.beginPath();
-          ctx.arc((x + 0.5) * stepX, (y + 0.5) * stepY, dotR, 0, TAU);
-          ctx.fill();
-        }
-      }
-      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#0a0a09';
+      ctx.fillRect(0, 0, devW, devH);
+      renderBatched(ctx, buf);
     };
 
     if (reduced) {
@@ -925,7 +1141,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     return () => window.cancelAnimationFrame(rafId);
   }, [isOpen]);
 
-  // Expanded high-density 112×54 dot-matrix diorama & playable game engine
+  // Expanded high-density 112×54 dot-matrix diorama & ultra-fast batched game engine
   useEffect(() => {
     if (!isOpen) return;
     const canvas = liveCanvasRef.current;
@@ -939,30 +1155,35 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     const cssW = 368;
     const cssH = 178;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = cssW * dpr;
-    canvas.height = cssH * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const devW = Math.round(cssW * dpr);
+    const devH = Math.round(cssH * dpr);
+    canvas.width = devW;
+    canvas.height = devH;
+    // Keep identity transform permanently (zero per-frame setTransform calls!)
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-    const stepX = cssW / cols;
-    const stepY = cssH / rows;
+    const stepX = devW / cols;
+    const stepY = devH / rows;
     const dotR = Math.min(stepX, stepY) * 0.37;
+    const dotX = Float32Array.from({ length: cols }, (_, x) => (x + 0.5) * stepX);
+    const dotY = Float32Array.from({ length: rows }, (_, y) => (y + 0.5) * stepY);
+    const renderBatched = makeBatchedRenderer(cols, rows, dotX, dotY, dotR);
 
-    // Pre-render matte black + 6,048 dim empty matrix dots once into an offscreen canvas
+    // Pre-render matte black + 6,048 dim empty matrix dots ONCE
     const gridCanvas = document.createElement('canvas');
-    gridCanvas.width = canvas.width;
-    gridCanvas.height = canvas.height;
+    gridCanvas.width = devW;
+    gridCanvas.height = devH;
     const gctx = gridCanvas.getContext('2d');
     if (gctx) {
-      gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      gctx.fillStyle = '#000000';
-      gctx.fillRect(0, 0, cssW, cssH);
-      gctx.globalAlpha = 0.036;
-      gctx.fillStyle = '#ffffff';
+      gctx.fillStyle = '#0a0a09';
+      gctx.fillRect(0, 0, devW, devH);
+      gctx.globalAlpha = 0.042;
+      gctx.fillStyle = '#ededeb';
       gctx.beginPath();
       for (let y = 0; y < rows; y++) {
-        const cy = (y + 0.5) * stepY;
+        const cy = dotY[y];
         for (let x = 0; x < cols; x++) {
-          const cx = (x + 0.5) * stepX;
+          const cx = dotX[x];
           gctx.moveTo(cx + dotR, cy);
           gctx.arc(cx, cy, dotR, 0, TAU);
         }
@@ -981,7 +1202,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
         last = now;
         return;
       }
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.min(0.04, (now - last) / 1000);
       last = now;
       elapsed += dt;
 
@@ -991,15 +1212,39 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
       const isPlaying = ph === 'PLAYING';
       const isLost = ph === 'LOST';
 
-      // Advance scene / game simulation
+      // Advance scene / snappy game simulation
       if (sc === 'horse' || sc === 'sailboat') {
-        const targetSpd = isPlaying ? Math.min(72, 42 + s.scoreAcc * 0.04) : isLost ? 0 : 20;
-        s.speed += (targetSpd - s.speed) * (1 - Math.exp(-dt / (isLost ? 0.12 : 0.35)));
+        const targetSpd = isPlaying
+          ? Math.min(sc === 'horse' ? 106 : 94, (sc === 'horse' ? 64 : 58) + s.scoreAcc * 0.09)
+          : isLost
+            ? 0
+            : sc === 'horse'
+              ? 38
+              : 24;
+        s.speed += (targetSpd - s.speed) * (1 - Math.exp(-dt / (isLost ? 0.1 : 0.2)));
         s.scrollDist += s.speed * dt;
-        s.gaitPhase += dt * (s.jumpY > 0.5 ? 2.4 : 4.2 + s.speed * 0.13);
+        s.gaitPhase += dt * (s.jumpY > 0.6 ? 2.6 : 6.4 + s.speed * 0.14);
+
+        // Trailing hoof dust puffs for Horse
+        if (sc === 'horse') {
+          if (!isLost && s.jumpY <= 0.4) {
+            s.dustTimer -= dt;
+            if (s.dustTimer <= 0) {
+              s.dustTimer = 0.085;
+              s.dust.push({ x: 22 + Math.random() * 4, y: 48.5 - Math.random() * 1.2, life: 0.85 });
+              if (s.dust.length > 10) s.dust.shift();
+            }
+          }
+          for (let i = s.dust.length - 1; i >= 0; i--) {
+            s.dust[i].x -= s.speed * dt * 0.62;
+            s.dust[i].y -= 2.2 * dt;
+            s.dust[i].life -= dt * 2.2;
+            if (s.dust[i].life <= 0) s.dust.splice(i, 1);
+          }
+        }
 
         if (isPlaying) {
-          s.scoreAcc += dt * 10;
+          s.scoreAcc += dt * 16;
           const ni = Math.floor(s.scoreAcc);
           if (ni !== s.scoreInt) {
             s.scoreInt = ni;
@@ -1008,11 +1253,19 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
           }
 
           if (s.jumpY > 0 || s.jumpVy > 0) {
-            s.jumpVy -= (sc === 'horse' ? 98 : 74) * dt;
+            const grav = sc === 'horse' ? (s.fastDrop ? 260 : 148) : (s.fastDrop ? 210 : 112);
+            s.jumpVy -= grav * dt;
             s.jumpY += s.jumpVy * dt;
             if (s.jumpY <= 0) {
               s.jumpY = 0;
               s.jumpVy = 0;
+              s.fastDrop = false;
+              if (sc === 'horse') {
+                s.dust.push(
+                  { x: 28, y: 48.5, life: 1.0 },
+                  { x: 23, y: 48.2, life: 0.85 }
+                );
+              }
               playCue(soundRef.current, 'land');
             }
           }
@@ -1023,18 +1276,18 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
               x: cols + 4,
               h: sc === 'horse' ? (Math.random() > 0.45 ? 7 : 5) : (Math.random() > 0.5 ? 6 : 4),
             });
-            s.spawnTimer = Math.max(0.85, 1.55 - s.scoreAcc * 0.0008) + Math.random() * 0.7;
+            s.spawnTimer = Math.max(0.62, 1.12 - s.scoreAcc * 0.0006) + Math.random() * 0.48;
           }
 
-          const hitX = sc === 'horse' ? cols * 0.26 + 3 : cols * 0.3 + 2;
+          const hitX = sc === 'horse' ? cols * 0.25 + 2.8 : cols * 0.3 + 2;
           for (let i = s.obstacles.length - 1; i >= 0; i--) {
             const ob = s.obstacles[i];
-            ob.x -= s.speed * dt * 0.75;
+            ob.x -= s.speed * dt;
             if (ob.x < -8) {
               s.obstacles.splice(i, 1);
               continue;
             }
-            if (Math.abs(ob.x - hitX) < 3.6 && s.jumpY < ob.h - 1.2) {
+            if (Math.abs(ob.x - hitX) < 3.1 && s.jumpY < ob.h - 1.5) {
               phaseRef.current = 'LOST';
               setPhase('LOST');
               playCue(soundRef.current, 'hit');
@@ -1044,15 +1297,15 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
         }
       } else if (sc === 'rocket') {
         if (isPlaying) {
-          s.scoreAcc += dt * 10;
+          s.scoreAcc += dt * 15;
           const ni = Math.floor(s.scoreAcc);
           if (ni !== s.scoreInt) {
             s.scoreInt = ni;
             setScore(ni);
           }
 
-          s.rocketVy += (s.holding ? -1.9 : 1.75) * dt;
-          s.rocketVy = Math.max(-0.95, Math.min(0.95, s.rocketVy));
+          s.rocketVy += (s.holding ? -2.8 : 2.35) * dt;
+          s.rocketVy = Math.max(-1.25, Math.min(1.25, s.rocketVy));
           s.rocketY += s.rocketVy * dt;
           if (s.rocketY < 0.12) {
             s.rocketY = 0.12;
@@ -1069,19 +1322,20 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
               y: 6 + Math.random() * (rows - 12),
               r: 1.4 + Math.random() * 2.1,
             });
-            s.spawnTimer = Math.max(0.45, 0.9 - s.scoreAcc * 0.0005) + Math.random() * 0.4;
+            s.spawnTimer = Math.max(0.36, 0.72 - s.scoreAcc * 0.0004) + Math.random() * 0.32;
           }
 
           const rx = cols * 0.28 + 1;
           const ry = rows * s.rocketY;
+          const astSpeed = Math.min(108, 72 + s.scoreAcc * 0.06);
           for (let i = s.asteroids.length - 1; i >= 0; i--) {
             const a = s.asteroids[i];
-            a.x -= 48 * dt;
+            a.x -= astSpeed * dt;
             if (a.x < -8) {
               s.asteroids.splice(i, 1);
               continue;
             }
-            if (Math.hypot(a.x - rx, a.y - ry) < a.r + 3.0) {
+            if (Math.hypot(a.x - rx, a.y - ry) < a.r + 2.8) {
               phaseRef.current = 'LOST';
               setPhase('LOST');
               playCue(soundRef.current, 'hit');
@@ -1093,7 +1347,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
         if (ph === 'VIEW') {
           s.burstTimer -= dt;
           if (s.burstTimer <= 0) {
-            s.burstTimer = 1.0 + Math.random() * 1.1;
+            s.burstTimer = 0.8 + Math.random() * 0.9;
             launchFirework(cols, rows);
           }
         }
@@ -1105,36 +1359,18 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
 
       clearBuffer(buf);
       if (sc === 'horse') {
-        renderHorseScene(buf, elapsed, bandRef.current, false, s.scrollDist, s.jumpY, s.gaitPhase, s.obstacles, isLost);
+        renderHorseScene(buf, elapsed, bandRef.current, false, s.scrollDist, s.jumpY, s.gaitPhase, s.obstacles, s.dust, isLost);
       } else if (sc === 'sailboat') {
         renderSailboatScene(buf, elapsed, bandRef.current, false, s.jumpY, s.scrollDist, s.obstacles, isLost);
       } else if (sc === 'rocket') {
-        renderRocketScene(buf, elapsed, false, s.rocketY, isPlaying ? 1.55 : 1.0, s.asteroids, isLost);
+        renderRocketScene(buf, elapsed, false, s.rocketY, isPlaying ? 1.85 : 1.15, s.asteroids, isLost);
       } else {
         renderFireworksScene(buf, elapsed, false, s.bursts);
       }
 
-      // Single fast blit of cached black background + dim empty dots
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      // Single blit of cached black grid + ~12 batched color/alpha fills!
       ctx.drawImage(gridCanvas, 0, 0);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      // Draw ONLY lit phosphor dots (skips ~5,400 dead cells per frame)
-      for (let y = 0; y < rows; y++) {
-        const cy = (y + 0.5) * stepY;
-        const rowOff = y * cols;
-        for (let x = 0; x < cols; x++) {
-          const i = rowOff + x;
-          const lum = buf.lum[i];
-          if (lum <= 0.025) continue;
-          ctx.globalAlpha = lum;
-          ctx.fillStyle = PALETTE[buf.col[i]];
-          ctx.beginPath();
-          ctx.arc((x + 0.5) * stepX, cy, dotR, 0, TAU);
-          ctx.fill();
-        }
-      }
-      ctx.globalAlpha = 1;
+      renderBatched(ctx, buf);
     };
 
     rafId = window.requestAnimationFrame(tick);
@@ -1160,7 +1396,8 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
               onToggleOpen();
             }}
             aria-label="Open dot display"
-            title="Tap for games"
+            data-cursor="Tap for games"
+            data-cursor-icon="game"
             className="flex h-[28px] sm:h-[32px] w-full items-center justify-center px-2.5 sm:px-3 cursor-pointer transition-transform duration-150 active:scale-96"
           >
             <canvas
@@ -1191,9 +1428,12 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
               className="block w-full aspect-[112/54] touch-none cursor-pointer"
             />
 
-            {/* Quiet Top Overlay (Scene Name + Live IST Clock when viewing, Score when playing) */}
+            {/* Quiet Top Overlay (Scene Name + Live IST Clock when viewing, Score + Best when playing) */}
             {phase === 'VIEW' ? (
-              <div className="pointer-events-none absolute top-3 left-4 flex items-center gap-2.5 text-[11px] leading-none text-white/70">
+              <div
+                key={scene}
+                className="dot-scene-fade pointer-events-none absolute top-3 left-4 flex items-center gap-2.5 text-[11px] leading-none text-white/70"
+              >
                 <span className="font-medium tracking-[-0.01em] text-white/92">
                   {SCENE_LABELS[scene]}
                 </span>
@@ -1216,9 +1456,16 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
               </div>
             ) : (
               <>
-                <span className="pointer-events-none absolute top-3 left-4 font-mono-code text-[11px] font-medium tabular-nums text-[#f4f4f2]/90">
-                  {String(score).padStart(4, '0')}
-                </span>
+                <div className="pointer-events-none absolute top-3 left-4 flex items-center gap-2 font-mono-code text-[11px] tabular-nums">
+                  <span className="font-medium text-[#f4f4f2]/92">
+                    {String(score).padStart(4, '0')}
+                  </span>
+                  {currentBest > 0 && (
+                    <span className="text-[9.5px] text-white/45">
+                      hi {String(currentBest).padStart(4, '0')}
+                    </span>
+                  )}
+                </div>
                 <button
                   type="button"
                   aria-label="Quit the game"
@@ -1229,14 +1476,14 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
                     resetSim();
                     playCue(soundEnabled, 'tap');
                   }}
-                  className="absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-full bg-white/[0.11] text-white/80 transition-colors hover:bg-white/[0.20] hover:text-white cursor-pointer"
+                  className="absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-full bg-white/[0.11] text-white/80 transition-colors hover:bg-white/[0.20] hover:text-white cursor-pointer before:absolute before:-inset-2 before:content-['']"
                 >
                   <X className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
                 </button>
               </>
             )}
 
-            {/* Minimal Bottom Corner Controls while Viewing (exact adenekan.me placement) */}
+            {/* Minimal Bottom Corner Controls while Viewing (exact adenekan.me placement + expanded touch area) */}
             {phase === 'VIEW' && (
               <>
                 <button
@@ -1247,7 +1494,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
                     setSceneIdx((prev) => (prev - 1 + SCENES.length) % SCENES.length);
                     playCue(soundEnabled, 'tap');
                   }}
-                  className="absolute bottom-2.5 left-3 flex size-7 items-center justify-center rounded-full bg-white/[0.12] text-white/85 transition-colors hover:bg-white/[0.22] hover:text-white active:scale-92 cursor-pointer"
+                  className="absolute bottom-2.5 left-3 flex size-7 items-center justify-center rounded-full bg-white/[0.12] text-white/85 transition-colors hover:bg-white/[0.22] hover:text-white active:scale-92 cursor-pointer before:absolute before:-inset-2 before:content-['']"
                 >
                   <ChevronLeft className="size-4 -translate-x-[0.5px]" strokeWidth={2.4} aria-hidden="true" />
                 </button>
@@ -1262,7 +1509,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
                     phaseRef.current = 'READY';
                     playCue(soundEnabled, 'tap');
                   }}
-                  className="absolute bottom-2.5 right-3 flex size-7 items-center justify-center rounded-full bg-white/[0.12] text-white/90 transition-colors hover:bg-white/[0.22] hover:text-white active:scale-92 cursor-pointer"
+                  className="absolute bottom-2.5 right-3 flex size-7 items-center justify-center rounded-full bg-white/[0.12] text-white/90 transition-colors hover:bg-white/[0.22] hover:text-white active:scale-92 cursor-pointer before:absolute before:-inset-2 before:content-['']"
                 >
                   <Play className="size-3.5 translate-x-[0.5px] fill-current" aria-hidden="true" />
                 </button>
@@ -1285,7 +1532,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
                   {SCENE_LOST_LABEL[scene]}
                 </span>
                 <span className="font-mono-code text-[10px] tracking-[0.08em] text-[#f4f4f2]/75 tabular-nums">
-                  {score} · tap to replay
+                  {score}{currentBest > score ? ` · best ${currentBest}` : ''} · tap to replay
                 </span>
               </div>
             )}

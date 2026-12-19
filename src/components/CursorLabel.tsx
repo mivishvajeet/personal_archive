@@ -1,0 +1,203 @@
+import React, { useEffect, useRef } from 'react';
+
+type CursorIconKind =
+  | 'home'
+  | 'work'
+  | 'stack'
+  | 'books'
+  | 'links'
+  | 'mail'
+  | 'spark'
+  | 'game'
+  | 'external';
+
+/** Crisp minimalist 12px inline glyphs displayed inside the liquid-glass hover pill */
+const ICON_PATHS: Record<CursorIconKind, string> = {
+  home: '<path d="M2.2 6.2 6 2.7l3.8 3.5v3.6a.6.6 0 0 1-.6.6H7.4V7.6H4.6v2.8H2.8a.6.6 0 0 1-.6-.6Z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/>',
+  work: '<rect x="1.8" y="2.2" width="3.4" height="3.4" rx=".6" stroke="currentColor" stroke-width="1.15"/><rect x="6.8" y="2.2" width="3.4" height="3.4" rx=".6" stroke="currentColor" stroke-width="1.15"/><rect x="1.8" y="6.8" width="3.4" height="3.4" rx=".6" stroke="currentColor" stroke-width="1.15"/><rect x="6.8" y="6.8" width="3.4" height="3.4" rx=".6" stroke="currentColor" stroke-width="1.15"/>',
+  stack: '<path d="M6 1.8 10.2 4 6 6.2 1.8 4 6 1.8Zm-4.2 4.4L6 8.4l4.2-2.2M1.8 8.4 6 10.6l4.2-2.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>',
+  books: '<path d="M2.2 2.4h2.5a1.3 1.3 0 0 1 1.3 1.3v6.2a1 1 0 0 0-1-1H2.2V2.4Zm7.6 0H7.3A1.3 1.3 0 0 0 6 3.7v6.2a1 1 0 0 1 1-1h2.8V2.4Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>',
+  links: '<path d="M5.1 7.2 6.9 5.4M4.1 5.6l-.8.8a2 2 0 1 0 2.8 2.8l.8-.8M7.9 6.4l.8-.8a2 2 0 1 0-2.8-2.8l-.8.8" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>',
+  mail: '<rect x="1.7" y="2.7" width="8.6" height="6.6" rx="1" stroke="currentColor" stroke-width="1.15"/><path d="M2.1 3.3 6 6.4l3.9-3.1" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>',
+  spark: '<path d="M6 1.6 7.1 4.9 10.4 6 7.1 7.1 6 10.4 4.9 7.1 1.6 6 4.9 4.9Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>',
+  game: '<rect x="1.6" y="3.3" width="8.8" height="5.4" rx="2.4" stroke="currentColor" stroke-width="1.15"/><path d="M4.1 4.9v2.2M3 6h2.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><circle cx="7.9" cy="5.4" r=".6" fill="currentColor"/><circle cx="8.9" cy="6.6" r=".6" fill="currentColor"/>',
+  external: '<path d="M3.4 8.6 8.6 3.4M4.7 3.4h3.9v3.9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>',
+};
+
+/**
+ * Premium liquid-glass floating cursor pill inspired by adenekan.me.
+ * Uses GPU-only transform + subtle velocity tilt + animated icon & label swap.
+ * Zero React re-renders during pointer movement; disabled on touch devices.
+ */
+export const CursorLabel: React.FC = () => {
+  const pillRef = useRef<HTMLDivElement | null>(null);
+  const iconRef = useRef<SVGSVGElement | null>(null);
+  const textRef = useRef<HTMLSpanElement | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    if (!mq.matches) return;
+
+    const pill = pillRef.current;
+    const iconEl = iconRef.current;
+    const textEl = textRef.current;
+    if (!pill || !iconEl || !textEl) return;
+
+    let rafId = 0;
+    let targetX = -320;
+    let targetY = -320;
+    let curX = -320;
+    let curY = -320;
+    let curTilt = 0;
+    let activeLabel = '';
+    let activeIcon = '';
+    let visible = false;
+    let cachedW = 140;
+
+    const tick = () => {
+      rafId = 0;
+      const dx = targetX - curX;
+      const dy = targetY - curY;
+      curX += dx * 0.22;
+      curY += dy * 0.22;
+
+      // Subtle damped velocity tilt for weighted liquid-glass feel
+      const targetTilt = Math.max(-4.5, Math.min(4.5, dx * 0.14));
+      curTilt += (targetTilt - curTilt) * 0.24;
+
+      pill.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0) rotate(${curTilt.toFixed(2)}deg)`;
+
+      if (
+        visible &&
+        (Math.abs(dx) > 0.2 || Math.abs(dy) > 0.2 || Math.abs(curTilt) > 0.08)
+      ) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const schedule = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(tick);
+    };
+
+    const restartAnim = (el: Element, cls: string) => {
+      el.classList.remove(cls);
+      // Force single reflow only when hovered label actually changes
+      void (el as HTMLElement).offsetWidth;
+      el.classList.add(cls);
+    };
+
+    const positionTarget = (clientX: number, clientY: number) => {
+      const gapX = 16;
+      const gapY = 18;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const maxX = vw - cachedW - 14;
+      targetX = clientX + gapX > maxX ? Math.max(12, clientX - cachedW - 12) : clientX + gapX;
+      targetY = clientY + gapY + 34 > vh ? Math.max(12, clientY - 40) : clientY + gapY;
+    };
+
+    const setLabel = (
+      label: string,
+      iconKind: string,
+      clientX: number,
+      clientY: number
+    ) => {
+      if (!label) {
+        if (visible) {
+          visible = false;
+          activeLabel = '';
+          activeIcon = '';
+          pill.dataset.show = 'false';
+        }
+        return;
+      }
+
+      const labelChanged = label !== activeLabel;
+      const iconChanged = iconKind !== activeIcon;
+
+      if (labelChanged) {
+        activeLabel = label;
+        textEl.textContent = label;
+        if (visible) restartAnim(textEl, 'cursor-text-swap');
+      }
+
+      if (iconChanged) {
+        activeIcon = iconKind;
+        const markup = ICON_PATHS[iconKind as CursorIconKind];
+        if (markup) {
+          iconEl.style.display = 'block';
+          iconEl.innerHTML = markup;
+          restartAnim(iconEl, 'cursor-glyph-pop');
+        } else {
+          iconEl.style.display = 'none';
+          iconEl.innerHTML = '';
+        }
+      }
+
+      if (labelChanged || iconChanged) {
+        cachedW = Math.max(84, pill.offsetWidth || 140);
+      }
+
+      positionTarget(clientX, clientY);
+
+      if (!visible) {
+        curX = targetX;
+        curY = targetY + 4;
+        curTilt = 0;
+        pill.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0) rotate(0deg)`;
+        visible = true;
+        pill.dataset.show = 'true';
+        if (labelChanged) restartAnim(textEl, 'cursor-text-swap');
+      }
+
+      schedule();
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement | null)?.closest?.('[data-cursor]') as HTMLElement | null;
+      const label = el?.getAttribute('data-cursor') || '';
+      const icon = el?.getAttribute('data-cursor-icon') || '';
+      setLabel(label, icon, e.clientX, e.clientY);
+    };
+
+    const onPointerLeave = () => {
+      setLabel('', '', -320, -320);
+    };
+
+    const onScroll = () => {
+      if (visible) setLabel('', '', -320, -320);
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    document.addEventListener('pointerleave', onPointerLeave);
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('pointerleave', onPointerLeave);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={pillRef}
+      data-show="false"
+      aria-hidden="true"
+      className="aden-cursor-pill pointer-events-none fixed top-0 left-0 z-[100] hidden md:inline-flex items-center whitespace-nowrap rounded-full px-3 py-[6px] text-[11.5px] font-medium leading-none tracking-[-0.012em] will-change-transform no-print"
+    >
+      <span className="aden-cursor-shell">
+        <svg
+          ref={iconRef}
+          viewBox="0 0 12 12"
+          fill="none"
+          aria-hidden="true"
+          style={{ display: 'none' }}
+          className="size-[12px] shrink-0 text-[var(--cursor-accent)]"
+        />
+        <span ref={textRef} className="block" />
+      </span>
+    </div>
+  );
+};

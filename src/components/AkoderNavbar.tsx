@@ -87,6 +87,15 @@ const ThemeMoonDot: React.FC<{ isDark: boolean }> = ({ isDark }) => (
   />
 );
 
+const NAV_CURSOR_META: Record<string, { label: string; icon: string }> = {
+  work: { label: "Everything I've built", icon: 'work' },
+  stack: { label: 'Tools I work with', icon: 'stack' },
+  'reading-room': { label: 'Books on my shelf', icon: 'books' },
+  bookmarks: { label: 'Links worth keeping', icon: 'links' },
+  socials: { label: 'Say hello', icon: 'mail' },
+  interests: { label: 'Off the clock', icon: 'spark' },
+};
+
 export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
   brandName,
   items,
@@ -145,6 +154,8 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
       >
         <a
           href="#top"
+          data-cursor="Home"
+          data-cursor-icon="home"
           aria-label={`${brandName} — Home`}
           onClick={(e) => {
             e.preventDefault();
@@ -159,16 +170,19 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
           <ul className="flex flex-col gap-3.5 text-[15px] leading-[1.4]">
             {items.map((item) => {
               const isActive = activeSection === item.id;
+              const meta = NAV_CURSOR_META[item.id];
               return (
                 <li key={item.id}>
                   <a
                     href={`#${item.id}`}
+                    data-cursor={meta?.label ?? item.label}
+                    data-cursor-icon={meta?.icon ?? 'spark'}
                     aria-current={isActive ? 'true' : undefined}
                     onClick={(e) => {
                       e.preventDefault();
                       onJumpToSection(item.id);
                     }}
-                    className={`flex w-fit items-center transition-colors duration-200 hover:text-[var(--text-primary)] ${
+                    className={`sidebar-nav-link group/nav flex w-fit items-center hover:text-[var(--text-primary)] ${
                       isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
                     }`}
                   >
@@ -189,8 +203,8 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
                     </span>
                     <span
                       aria-hidden="true"
-                      className={`ml-2.5 size-[5px] rounded-full bg-[var(--accent)] transition-opacity duration-250 ${
-                        isActive ? 'opacity-100' : 'opacity-0'
+                      className={`ml-2.5 size-1.5 rounded-full bg-[var(--accent)] shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_18%,transparent)] transition-opacity duration-300 ${
+                        isActive ? 'opacity-100' : 'opacity-0 group-hover/nav:opacity-40'
                       }`}
                     />
                   </a>
@@ -205,6 +219,8 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
           <div className="flex flex-col gap-3.5">
             <a
               href={`mailto:${email}`}
+              data-cursor="Say hello"
+              data-cursor-icon="mail"
               className="group flex w-fit -rotate-3 flex-col font-hand leading-none text-[var(--text-muted)]"
             >
               <span className="ml-[26px] text-[18px]">say hi</span>
@@ -219,6 +235,8 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
                   href={githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-cursor="GitHub"
+                  data-cursor-icon="external"
                   aria-label="GitHub (opens in a new tab)"
                   className="flex size-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
                 >
@@ -230,6 +248,8 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
                   href={linkedinUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-cursor="LinkedIn"
+                  data-cursor-icon="external"
                   aria-label="LinkedIn (opens in a new tab)"
                   className="flex size-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
                 >
@@ -239,6 +259,8 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
               <li>
                 <a
                   href={`mailto:${email}`}
+                  data-cursor="Write an email"
+                  data-cursor-icon="mail"
                   aria-label="Email"
                   className="flex size-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
                 >

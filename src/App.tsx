@@ -29,6 +29,7 @@ import { ProjectModal } from './components/ProjectModal';
 import { CinemaCaseStudyPage } from './components/CinemaCaseStudyPage';
 import { ScrollJourneyBeat } from './components/ScrollJourneyBeat';
 import { DotPillNotch } from './components/DotPillNotch';
+import { CursorLabel } from './components/CursorLabel';
 import { initAnalytics, trackPageView } from './utils/analytics';
 
 const THEME_STORAGE_KEY = 'vvd_theme';
@@ -538,6 +539,9 @@ export function App() {
       {/* Akoder XL Outer Dotted Gutters with Pointer Spotlight */}
       <FrameGutters />
 
+      {/* Floating [data-cursor] Hover Label (adenekan.me sidebar & pill interaction) */}
+      <CursorLabel />
+
       {/* Matte-Black Top-Center Dynamic-Island Dot Display Pill (adenekan.me) */}
       <DotPillNotch
         isOpen={gameOpen}
@@ -566,8 +570,8 @@ export function App() {
         onJumpToSection={jumpToSection}
       />
 
-      {/* Main 48rem (768px) Solid-Bordered Editorial Column */}
-      <div className="relative z-10 mx-auto w-full max-w-[48rem] border-x border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+      {/* Main 48rem (768px) Open Editorial Column */}
+      <div className="relative z-10 mx-auto w-full max-w-[48rem] bg-[var(--bg-canvas)]">
         <main id="main-content">
           {/* ===============================================================
               1. HERO — Pixelated Dithered Wave Stage + Compact Akoder Intro
@@ -644,20 +648,9 @@ export function App() {
                 </span>
               </div>
 
-              {/* Row 2: Compact Expressive Headline with Inline Mini Data Glyph */}
-              <p className="hero-reveal-2 font-sans text-[17px] sm:text-[21px] font-normal leading-[1.35] tracking-[-0.025em] text-[var(--text-primary)]">
-                I build things, explore ideas{' '}
-                <span
-                  className="hero-sticker-pop inline-flex align-middle -mt-0.5 mx-0.5 h-[1.2em] w-[1.35em] items-center justify-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-secondary)] text-[var(--accent)]"
-                  aria-hidden="true"
-                >
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-                    <rect x="3" y="4" width="18" height="13" rx="2" stroke="currentColor" strokeWidth="1.8" />
-                    <path d="M7 12L10 9.5L13 11.5L17 7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M9 20H15M12 17V20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                  </svg>
-                </span>{' '}
-                and occasionally make sense of data.
+              {/* Row 2: Clean Expressive Geist Headline */}
+              <p className="hero-reveal-2 font-sans text-[17px] sm:text-[21px] font-normal leading-[1.35] tracking-[-0.025em] text-[var(--text-primary)] text-balance">
+                I build things, explore ideas, and occasionally make sense of data.
               </p>
 
               {/* Row 3: Concise 2-line Personal Intro */}
@@ -701,7 +694,7 @@ export function App() {
                 aria-hidden={!aboutExpanded}
               >
                 <div className="ak-accordion-inner">
-                  <div className="pt-2 space-y-3 border-t border-dashed border-[var(--border-subtle)]">
+                  <div className="pt-3 space-y-3 border-t border-[var(--border-subtle)]">
                     {about.paragraphs.map((para, idx) => (
                       <p key={`body-${idx}`}>{para}</p>
                     ))}
@@ -845,7 +838,7 @@ export function App() {
                         >
                           <div className="ak-accordion-inner">
                             <div className="px-4 pb-3.5 pt-0.5">
-                              <p className="border-t border-dashed border-[var(--border-subtle)] pt-2.5 text-xs leading-relaxed text-[var(--text-secondary)] max-w-[58ch]">
+                              <p className="border-t border-[var(--border-subtle)] pt-2.5 text-xs leading-relaxed text-[var(--text-secondary)] max-w-[58ch]">
                                 {build.description}
                               </p>
                             </div>
@@ -916,7 +909,7 @@ export function App() {
                       </span>
 
                       <span
-                        className="flex-1 border-t border-dashed border-[var(--border-subtle)]"
+                        className="flex-1 border-t border-[var(--border-subtle)]"
                         aria-hidden="true"
                       />
 
@@ -991,7 +984,7 @@ export function App() {
                                 >
                                   <div className="ak-accordion-inner">
                                     <div className="px-3.5 pb-3.5 pt-0.5 space-y-2.5">
-                                      <p className="border-t border-dashed border-[var(--border-subtle)] pt-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                                      <p className="border-t border-[var(--border-subtle)] pt-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                                         {project.description}
                                       </p>
 
@@ -1085,7 +1078,7 @@ export function App() {
 
               {/* Expandable Additional Experiments */}
               {earlierProjects.length > 0 && (
-                <div className="pt-2 border-t border-dashed border-[var(--border-subtle)]">
+                <div className="pt-3 border-t border-[var(--border-subtle)]">
                   <button
                     type="button"
                     aria-expanded={showEarlier}
@@ -1166,7 +1159,7 @@ export function App() {
             aria-labelledby="contributions-heading"
           >
             <div className="ak-section-heading flex items-center justify-between gap-3">
-              <h2 id="contributions-heading" className="text-xl font-medium">
+              <h2 id="contributions-heading" className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]">
                 Contributions
               </h2>
               <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
@@ -1189,7 +1182,7 @@ export function App() {
           <ScrollJourneyBeat stage="roll" />
           <section id="stack" className="reveal-section scroll-mt-14" aria-labelledby="stack-heading">
             <div className="ak-section-heading flex flex-wrap items-center justify-between gap-2">
-              <h2 id="stack-heading" className="text-xl font-medium">
+              <h2 id="stack-heading" className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]">
                 Stack
               </h2>
               <div className="flex items-center gap-1" role="group" aria-label="Filter stack by familiarity">
@@ -1216,7 +1209,7 @@ export function App() {
               </div>
             </div>
 
-            <div className="divide-y divide-dashed divide-[var(--border-subtle)]">
+            <div className="divide-y divide-[var(--border-subtle)]">
               {filteredStack.map((group) => (
                 <div
                   key={group.index}
@@ -1267,7 +1260,7 @@ export function App() {
           <ScrollJourneyBeat stage="bloom" />
           <section id="interests" className="reveal-section scroll-mt-14" aria-labelledby="interests-heading">
             <div className="ak-section-heading flex items-center justify-between gap-3">
-              <h2 id="interests-heading" className="text-xl font-medium">
+              <h2 id="interests-heading" className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]">
                 Curiosities
               </h2>
               <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
@@ -1275,7 +1268,7 @@ export function App() {
               </span>
             </div>
 
-            <div className="px-5 sm:px-6 py-3 divide-y divide-dashed divide-[var(--border-subtle)]">
+            <div className="px-5 sm:px-6 py-2 divide-y divide-[var(--border-subtle)]">
               {interests.map((item) => {
                 const isExpanded = expandedInterestId === item.id;
                 return (
@@ -1400,7 +1393,7 @@ export function App() {
             aria-labelledby="reading-heading"
           >
             <div className="ak-section-heading flex items-center justify-between gap-3">
-              <h2 id="reading-heading" className="text-xl font-medium">
+              <h2 id="reading-heading" className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]">
                 {readingRoom.heading}
               </h2>
               <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
@@ -1422,7 +1415,7 @@ export function App() {
             aria-labelledby="bookmarks-heading"
           >
             <div className="ak-section-heading flex items-center justify-between gap-3">
-              <h2 id="bookmarks-heading" className="text-xl font-medium">
+              <h2 id="bookmarks-heading" className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]">
                 Bookmarks
               </h2>
               <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
@@ -1484,7 +1477,7 @@ export function App() {
              =============================================================== */}
           <section id="socials" className="reveal-section scroll-mt-14" aria-labelledby="socials-heading">
             <div className="ak-section-heading flex items-center justify-between gap-3">
-              <h2 id="socials-heading" className="text-xl font-medium">
+              <h2 id="socials-heading" className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]">
                 Socials
               </h2>
               <button

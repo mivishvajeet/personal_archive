@@ -4,8 +4,8 @@ interface WaveHeaderProps {
   theme: 'dark' | 'light';
 }
 
-// Rich 15-level architectural ASCII density ramp for crisp topographic wave detail
-const ASCII_RAMP = '  .·,:;-~=+*#%@';
+// Refined architectural ASCII density ramp tuned for Geist Mono even optical weight
+const ASCII_RAMP = '  ·.,:;-~=+*#%@';
 
 export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -35,21 +35,24 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
     let dpr = 1;
     let cachedRect: DOMRect | null = null;
 
-    // Precomputed color lookup tables (eliminates ~40k string allocations/sec during animation)
+    // Precomputed color lookup tables aligned with adenekan.me warm obsidian + crisp white crest accent
     const isDark = theme === 'dark';
     const COLOR_LEVELS = 16;
     const colorLut: string[] = Array.from({ length: COLOR_LEVELS }, (_, i) => {
       const clamped = (i + 0.5) / COLOR_LEVELS;
-      const isCrest = clamped > 0.68;
-      const isMid = clamped > 0.44;
+      const isPeak = clamped > 0.78;
+      const isCrest = clamped > 0.62;
+      const isMid = clamped > 0.4;
       if (isDark) {
-        if (isCrest) return `rgba(240, 165, 66, ${(0.62 + clamped * 0.34).toFixed(2)})`;
-        if (isMid) return `rgba(218, 222, 232, ${(0.34 + clamped * 0.42).toFixed(2)})`;
-        return `rgba(130, 138, 156, ${(0.22 + clamped * 0.32).toFixed(2)})`;
+        if (isPeak) return `rgba(244, 244, 241, ${(0.76 + clamped * 0.22).toFixed(2)})`;
+        if (isCrest) return `rgba(220, 219, 214, ${(0.52 + clamped * 0.30).toFixed(2)})`;
+        if (isMid) return `rgba(176, 175, 170, ${(0.28 + clamped * 0.30).toFixed(2)})`;
+        return `rgba(115, 114, 109, ${(0.14 + clamped * 0.26).toFixed(2)})`;
       }
-      if (isCrest) return `rgba(20, 71, 230, ${(0.52 + clamped * 0.34).toFixed(2)})`;
-      if (isMid) return `rgba(24, 24, 27, ${(0.3 + clamped * 0.4).toFixed(2)})`;
-      return `rgba(113, 113, 122, ${(0.2 + clamped * 0.3).toFixed(2)})`;
+      if (isPeak) return `rgba(20, 71, 230, ${(0.64 + clamped * 0.24).toFixed(2)})`;
+      if (isCrest) return `rgba(20, 71, 230, ${(0.38 + clamped * 0.30).toFixed(2)})`;
+      if (isMid) return `rgba(24, 24, 27, ${(0.22 + clamped * 0.32).toFixed(2)})`;
+      return `rgba(113, 113, 122, ${(0.14 + clamped * 0.22).toFixed(2)})`;
     });
 
     const resize = () => {
@@ -70,8 +73,8 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
     const drawAsciiFrame = (time: number) => {
       ctx.clearRect(0, 0, cssW, cssH);
 
-      const cellW = cssW < 520 ? 7.6 : 8.6;
-      const cellH = cssW < 520 ? 9.8 : 10.6;
+      const cellW = cssW < 520 ? 7.4 : 8.2;
+      const cellH = cssW < 520 ? 9.6 : 10.2;
       const cols = Math.ceil(cssW / cellW);
       const rows = Math.ceil(cssH / cellH);
 
@@ -79,45 +82,49 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
       const aspect = cssH / cssW;
       let lastColorIdx = -1;
 
-      // Smoothly decay pointer ripple when cursor rests or leaves
       pointerStrength *= 0.94;
 
       for (let r = 0; r < rows; r++) {
         const ny = r / rows;
-        // Soft dissolve toward bottom edge so ASCII blends cleanly into the page
-        const verticalFade = Math.max(0, 1 - Math.pow(ny, 1.45) * 1.08);
+        // Soft bottom dissolve so the field melts cleanly into the canvas
+        const verticalFade = Math.max(0, 1 - Math.pow(ny, 1.38) * 1.12);
         if (verticalFade <= 0.03) continue;
 
         const y = r * cellH;
-        const cosNyTerm = Math.cos(ny * 3.2 - time * 0.35);
+        const cosNyTerm = Math.cos(ny * 3.4 - time * 0.34);
 
         for (let c = 0; c < cols; c++) {
           const nx = c / cols;
+          // Gentle horizontal vignette so left/right edges dissolve gracefully
+          const edgeDist = Math.min(nx, 1 - nx);
+          const horizFade = edgeDist < 0.09 ? edgeDist / 0.09 : 1;
+          const mask = verticalFade * (0.35 + 0.65 * horizFade);
+
           const x = c * cellW;
 
-          // Multi-octave topographic wave interference (rich crests, troughs, and diagonal drift)
-          const w1 = Math.sin(nx * 8.4 + time * 0.85 + cosNyTerm) * 0.24;
-          const w2 = Math.cos(nx * 15.6 - time * 0.62 + ny * 5.8) * 0.14;
-          const w3 = Math.sin((nx * 1.35 - ny * 0.7) * 11.2 + time * 0.48) * 0.13;
-          const w4 = Math.cos(nx * 24.0 + ny * 10.5 - time * 1.1) * 0.06;
+          // Smooth multi-octave contour field with subtle ridge filaments
+          const w1 = Math.sin(nx * 7.8 + time * 0.72 + cosNyTerm) * 0.23;
+          const w2 = Math.cos(nx * 14.2 - time * 0.56 + ny * 5.2) * 0.13;
+          const w3 = Math.sin((nx * 1.25 - ny * 0.78) * 10.4 + time * 0.42) * 0.12;
+          const ridgeField = Math.sin(nx * 9.5 + ny * 6.5 - time * 0.6);
+          const contour = Math.pow(Math.abs(Math.sin(ridgeField * 3.14)), 6) * 0.16;
 
-          // Subtle concentric ripple where pointer glides across the hero ASCII field
           let ripple = 0;
           if (pointerStrength > 0.01 && pointerX >= 0) {
             const dx = nx - pointerX;
             const dy = (ny - pointerY) * aspect;
             const dist2 = dx * dx + dy * dy;
-            if (dist2 < 0.0576) {
+            if (dist2 < 0.0625) {
               const dist = Math.sqrt(dist2);
               ripple =
-                Math.sin(dist * 46 - time * 4.2) *
-                Math.exp(-dist * 10) *
-                0.28 *
+                Math.sin(dist * 44 - time * 4.4) *
+                Math.exp(-dist * 9.5) *
+                0.32 *
                 pointerStrength;
             }
           }
 
-          const raw = (0.48 + w1 + w2 + w3 + w4 + ripple) * verticalFade;
+          const raw = (0.43 + w1 + w2 + w3 + contour + ripple) * mask;
           const clamped = raw <= 0 ? 0 : raw >= 0.999 ? 0.999 : raw;
           const charIdx = (clamped * maxIdx) | 0;
           if (charIdx <= 0) continue;
@@ -206,13 +213,11 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
       role="img"
       aria-label="Animated high-detail ASCII topographic wave banner"
     >
-      {/* Existing Nocturne stippled texture softly layered underneath for editorial depth */}
+      {/* Existing Nocturne stippled texture softly layered underneath (zero blend-mode lag) */}
       {!imageError && (
         <picture
           className={`pointer-events-none absolute inset-0 block ${
-            theme === 'dark'
-              ? 'mix-blend-screen opacity-18'
-              : 'mix-blend-multiply opacity-12'
+            theme === 'dark' ? 'opacity-[0.14]' : 'opacity-[0.07]'
           }`}
           aria-hidden="true"
         >
@@ -243,14 +248,34 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
         className="relative z-10 block w-full h-full"
       />
 
-      {/* Seamless dissolve into page background at the bottom edge */}
+      {/* Seamless dissolve into page background along bottom & side edges */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-14"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16"
         style={{
           background:
             theme === 'dark'
-              ? 'linear-gradient(180deg, transparent 0%, #0d0e11 100%)'
+              ? 'linear-gradient(180deg, transparent 0%, #0e0e0d 100%)'
               : 'linear-gradient(180deg, transparent 0%, #ffffff 100%)',
+        }}
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute inset-y-0 left-0 z-20 w-10"
+        style={{
+          background:
+            theme === 'dark'
+              ? 'linear-gradient(90deg, #0e0e0d 0%, transparent 100%)'
+              : 'linear-gradient(90deg, #ffffff 0%, transparent 100%)',
+        }}
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute inset-y-0 right-0 z-20 w-10"
+        style={{
+          background:
+            theme === 'dark'
+              ? 'linear-gradient(270deg, #0e0e0d 0%, transparent 100%)'
+              : 'linear-gradient(270deg, #ffffff 0%, transparent 100%)',
         }}
         aria-hidden="true"
       />

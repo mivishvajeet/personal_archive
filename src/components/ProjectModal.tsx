@@ -58,7 +58,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
   return (
     <div
-      className="ak-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/65 backdrop-blur-xs overflow-y-auto"
+      className="ak-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/68 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-project-title"
@@ -68,7 +68,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
         className="ak-modal-panel relative w-full max-w-xl my-auto bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] rounded-[8px] overflow-hidden shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-5 border-b border-dashed border-[var(--border-subtle)] bg-[var(--bg-section-bar)]">
+        <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-section-bar)]">
           <div className="space-y-1">
             <div className="flex items-center gap-2 font-mono-code text-xs text-[var(--text-muted)]">
               <span className="text-[var(--accent)]">{project.year}</span>
@@ -83,7 +83,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
             </div>
             <h2
               id="modal-project-title"
-              className="font-display text-xl sm:text-2xl font-semibold text-[var(--text-primary)] tracking-tight"
+              className="font-sans text-xl sm:text-[22px] font-medium text-[var(--text-primary)] tracking-[-0.025em]"
             >
               {project.title}
             </h2>

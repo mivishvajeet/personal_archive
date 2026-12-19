@@ -497,7 +497,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
 
     const palette =
       theme === 'dark'
-        ? ['#fbbf24', '#fde68a', '#f3f4f6', '#34d399']
+        ? ['#ffffff', '#ededeb', '#c9c8c3', '#a3a29c']
         : ['#1447e6', '#38bdf8', '#059669', '#6366f1'];
 
     const particles: SparkleParticle[] = [];
@@ -836,8 +836,8 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   const satMetalLight = isDark ? '#d4d4d8' : '#e4e4e7';
   const satMetalDark = isDark ? '#71717a' : '#a1a1aa';
   const satCellGrid = isDark ? 'rgba(147, 197, 253, 0.5)' : 'rgba(219, 234, 254, 0.72)';
-  const starColorClass = isDark ? 'text-amber-200/80' : 'text-[#1447e6]/45';
-  const dotColorClass = isDark ? 'bg-zinc-200/70' : 'bg-zinc-500/45';
+  const starColorClass = isDark ? 'text-[#ededeb]/70' : 'text-[#1447e6]/45';
+  const dotColorClass = isDark ? 'bg-[#c9c8c3]/60' : 'bg-zinc-500/45';
 
   const renderDreamingTrigger = (extraClassName = '') => (
     <button
@@ -942,7 +942,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           className="dream-aurora-a absolute -top-12 left-1/2 h-80 w-[48rem] -translate-x-1/2 rounded-full"
           style={{
             background: isDark
-              ? 'radial-gradient(ellipse at 38% 50%, rgba(240, 165, 66, 0.16) 0%, rgba(99, 102, 241, 0.11) 36%, rgba(99, 102, 241, 0.03) 58%, transparent 74%)'
+              ? 'radial-gradient(ellipse at 38% 50%, rgba(237, 237, 235, 0.10) 0%, rgba(163, 162, 156, 0.06) 36%, rgba(143, 142, 136, 0.02) 58%, transparent 74%)'
               : 'radial-gradient(ellipse at 38% 50%, rgba(20, 71, 230, 0.12) 0%, rgba(14, 165, 233, 0.08) 38%, rgba(14, 165, 233, 0.02) 60%, transparent 74%)',
           }}
         />
@@ -950,7 +950,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           className="dream-aurora-b absolute bottom-8 left-1/2 h-64 w-[50rem] -translate-x-1/2 rounded-full"
           style={{
             background: isDark
-              ? 'radial-gradient(ellipse at 62% 55%, rgba(52, 211, 153, 0.12) 0%, rgba(129, 140, 248, 0.09) 34%, rgba(129, 140, 248, 0.02) 56%, transparent 72%)'
+              ? 'radial-gradient(ellipse at 62% 55%, rgba(52, 211, 153, 0.12) 0%, rgba(143, 142, 136, 0.08) 36%, rgba(143, 142, 136, 0.02) 56%, transparent 72%)'
               : 'radial-gradient(ellipse at 62% 55%, rgba(5, 150, 105, 0.09) 0%, rgba(99, 102, 241, 0.07) 36%, rgba(99, 102, 241, 0.02) 56%, transparent 72%)',
           }}
         />
@@ -1055,7 +1055,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       <div
         className={
           showInlineEmbed
-            ? 'relative z-20 mx-auto mt-3 flex max-w-[260px] flex-col items-center gap-1.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 p-2 backdrop-blur-sm'
+            ? 'relative z-20 mx-auto mt-3 flex max-w-[260px] flex-col items-center gap-1.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2'
             : 'pointer-events-none fixed bottom-2 left-2 z-0 h-[90px] w-[160px] sm:h-[135px] sm:w-[240px] overflow-hidden opacity-[0.004]'
         }
         aria-hidden={!showInlineEmbed}
@@ -1111,7 +1111,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           }`}
           style={{
             background: isDark
-              ? 'radial-gradient(ellipse at 50% 92%, rgba(240, 165, 66, 0.16), rgba(52, 211, 153, 0.09) 42%, rgba(129, 140, 248, 0.05) 62%, transparent 76%)'
+              ? 'radial-gradient(ellipse at 50% 92%, rgba(237, 237, 235, 0.12), rgba(201, 200, 195, 0.06) 42%, rgba(143, 142, 136, 0.03) 62%, transparent 76%)'
               : 'radial-gradient(ellipse at 50% 92%, rgba(20, 71, 230, 0.11), rgba(56, 189, 248, 0.07) 44%, transparent 74%)',
           }}
           aria-hidden="true"
@@ -1143,18 +1143,18 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           <defs>
             {/* Glowing orbital telemetry stream gradient */}
             <linearGradient id="orbit-telemetry-grad" x1="0%" y1="50%" x2="100%" y2="50%">
-              <stop offset="0%" stopColor={isDark ? '#34d399' : '#059669'} stopOpacity="0" />
-              <stop offset="28%" stopColor={isDark ? '#34d399' : '#1447e6'} stopOpacity="0.85" />
-              <stop offset="50%" stopColor={isDark ? '#f0a542' : '#1447e6'} stopOpacity="0.95" />
-              <stop offset="72%" stopColor={isDark ? '#34d399' : '#059669'} stopOpacity="0.85" />
-              <stop offset="100%" stopColor={isDark ? '#34d399' : '#059669'} stopOpacity="0" />
+              <stop offset="0%" stopColor={isDark ? '#ededeb' : '#059669'} stopOpacity="0" />
+              <stop offset="28%" stopColor={isDark ? '#c9c8c3' : '#1447e6'} stopOpacity="0.82" />
+              <stop offset="50%" stopColor={isDark ? '#ffffff' : '#1447e6'} stopOpacity="0.95" />
+              <stop offset="72%" stopColor={isDark ? '#c9c8c3' : '#059669'} stopOpacity="0.82" />
+              <stop offset="100%" stopColor={isDark ? '#ededeb' : '#059669'} stopOpacity="0" />
             </linearGradient>
 
             {/* Tapered wake trail behind the moving spacecraft */}
             <linearGradient id="sat-wake-grad" x1="0%" y1="50%" x2="100%" y2="50%">
-              <stop offset="0%" stopColor={isDark ? '#34d399' : '#1447e6'} stopOpacity="0" />
-              <stop offset="55%" stopColor={isDark ? '#34d399' : '#1447e6'} stopOpacity="0.45" />
-              <stop offset="100%" stopColor={isDark ? '#fbbf24' : '#059669'} stopOpacity="0.9" />
+              <stop offset="0%" stopColor={isDark ? '#ededeb' : '#1447e6'} stopOpacity="0" />
+              <stop offset="55%" stopColor={isDark ? '#c9c8c3' : '#1447e6'} stopOpacity="0.45" />
+              <stop offset="100%" stopColor={isDark ? '#ffffff' : '#059669'} stopOpacity="0.9" />
             </linearGradient>
 
             {/* Realistic metallic photovoltaic solar array gradient */}
@@ -1259,21 +1259,21 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                 strokeLinecap="round"
                 strokeDasharray="4 4"
               />
-              <circle cx="-54" cy="0" r="1.8" fill={isDark ? '#fbbf24' : '#1447e6'} opacity="0.9" />
-              <circle cx="-70" cy="0" r="1.4" fill={isDark ? '#34d399' : '#059669'} opacity="0.68" />
-              <circle cx="-86" cy="0" r="1.05" fill={isDark ? '#34d399' : '#059669'} opacity="0.42" />
+              <circle cx="-54" cy="0" r="1.8" fill={isDark ? '#ffffff' : '#1447e6'} opacity="0.9" />
+              <circle cx="-70" cy="0" r="1.4" fill={isDark ? '#ededeb' : '#059669'} opacity="0.68" />
+              <circle cx="-86" cy="0" r="1.05" fill={isDark ? '#c9c8c3' : '#059669'} opacity="0.42" />
 
               {/* Downlink telemetry wave arcs radiating from the parabolic dish toward Earth */}
               <path
                 d="M -6 22 C -2 26 2 26 6 22"
-                stroke={isDark ? '#34d399' : '#059669'}
+                stroke={isDark ? '#ededeb' : '#059669'}
                 strokeWidth="1.35"
                 strokeLinecap="round"
                 className="telemetry-ping-anim"
               />
               <path
                 d="M -11 28 C -3.5 34 3.5 34 11 28"
-                stroke={isDark ? '#f0a542' : '#1447e6'}
+                stroke={isDark ? '#c9c8c3' : '#1447e6'}
                 strokeWidth="1.25"
                 strokeLinecap="round"
                 className="telemetry-ping-anim"
@@ -1316,7 +1316,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
               />
               <path d="M40.5 10L39.2 6.8H42.2L42.6 10" fill={satMetalDark} stroke={satStroke} strokeWidth="0.75" strokeLinejoin="round" />
               <path d="M46.5 10V5.2" stroke={satStroke} strokeWidth="0.85" strokeLinecap="round" />
-              <circle cx="46.5" cy="4.4" r="1.45" fill="#34d399" className="satellite-beacon-anim" />
+              <circle cx="46.5" cy="4.4" r="1.45" fill="#ededeb" className="satellite-beacon-anim" />
 
               <polygon
                 points="37.5,12.5 50.5,12.5 51,24.2 48.5,26.2 39.5,26.2 37,24.2"

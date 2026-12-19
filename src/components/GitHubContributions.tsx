@@ -22,7 +22,7 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 
 const LEVEL_COLORS = {
   light: ['#f4f4f5', '#bbf7d0', '#4ade80', '#16a34a', '#15803d'],
-  dark: ['#1c1e26', '#064e3b', '#047857', '#10b981', '#34d399'],
+  dark: ['#191918', '#064e3b', '#047857', '#10b981', '#34d399'],
 };
 
 function formatDateLabel(isoDate: string): string {

@@ -133,8 +133,8 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
       <FrameGutters />
 
       {/* Sticky Minimal Article Header with Live Reading Progress */}
-      <header className="sticky top-0 z-30 w-full border-b border-[var(--border-subtle)] bg-[var(--bg-header)] backdrop-blur-md no-print">
-        <div className="relative mx-auto flex h-13 w-full max-w-[48rem] items-center justify-between gap-3 border-x border-[var(--border-subtle)] px-5 sm:px-6">
+      <header className="sticky top-0 z-30 w-full border-b border-[var(--border-subtle)] bg-[var(--bg-header)] no-print">
+        <div className="relative mx-auto flex h-13 w-full max-w-[48rem] items-center justify-between gap-3 px-5 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -201,10 +201,10 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
       </header>
 
       {/* Main Framed Editorial Article Column */}
-      <div className="relative z-10 mx-auto w-full max-w-[48rem] border-x border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+      <div className="relative z-10 mx-auto w-full max-w-[48rem] bg-[var(--bg-canvas)]">
         <article className="pb-16">
           {/* Masthead */}
-          <div className="px-5 sm:px-8 pt-10 sm:pt-14 pb-8 border-b border-dashed border-[var(--border-subtle)]">
+          <div className="px-5 sm:px-8 pt-10 sm:pt-14 pb-8 border-b border-[var(--border-subtle)]">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--accent)]">
               <span>{study.kicker}</span>
               <span className="text-[var(--text-faint)]" aria-hidden="true">
@@ -213,16 +213,16 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
               <span className="text-[var(--text-muted)]">{study.timeframe}</span>
             </div>
 
-            <h1 className="mt-4 font-serif-editorial text-3xl sm:text-[2.65rem] leading-[1.12] tracking-[-0.015em] text-[var(--text-primary)] text-balance">
+            <h1 className="mt-4 font-sans text-[30px] sm:text-[40px] font-normal leading-[1.12] tracking-[-0.03em] text-[var(--text-primary)] text-balance">
               {study.title}
             </h1>
 
-            <p className="mt-4 text-base sm:text-[17px] leading-relaxed text-[var(--text-secondary)] max-w-[60ch]">
+            <p className="mt-4 text-[16px] sm:text-[17px] leading-[1.65] text-[var(--text-secondary)] max-w-[60ch]">
               {study.subtitle}
             </p>
 
             {/* Author & Reading Metadata Bar */}
-            <div className="mt-6 pt-5 border-t border-dashed border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 font-mono-code text-[11px] text-[var(--text-muted)]">
+            <div className="mt-6 pt-5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 font-mono-code text-[11px] text-[var(--text-muted)]">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                 <span className="text-[var(--text-primary)] font-medium">{study.author}</span>
                 <span className="text-[var(--text-faint)]" aria-hidden="true">
@@ -291,14 +291,14 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
               className="scroll-mt-16"
               aria-labelledby={`heading-${section.id}`}
             >
-              {/* Matching Dashed Section Bar */}
+              {/* Calm Hairline Section Header */}
               <div className="ak-section-heading flex items-baseline gap-2.5">
                 <span className="font-mono-code text-xs font-medium text-[var(--accent)]">
                   {section.number}
                 </span>
                 <h2
                   id={`heading-${section.id}`}
-                  className="font-serif-editorial text-2xl sm:text-[1.65rem] leading-snug text-[var(--text-primary)]"
+                  className="font-sans text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em] text-[var(--text-primary)]"
                 >
                   {section.heading}
                 </h2>
@@ -314,7 +314,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
                 {/* Box Office Comparison Data Table */}
                 {section.hasBoxOfficeTable && (
                   <div className="my-6 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-[var(--border-subtle)] bg-[var(--bg-section-bar)] px-4 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-section-bar)] px-4 py-2.5">
                       <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
                         Hindi Box Office Scorecard · 2024–2026
                       </span>
@@ -371,7 +371,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
                             </th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-dashed divide-[var(--border-subtle)] text-[13px]">
+                        <tbody className="divide-y divide-[var(--border-subtle)] text-[13px]">
                           {filteredRows.map((row) => {
                             const verdict = getVerdictClasses(row.verdictTone);
                             return (
@@ -417,7 +417,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
                     {study.keyStats.map((stat) => (
                       <div
                         key={stat.label}
-                        className="rounded-[6px] border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5"
+                        className="rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5"
                       >
                         <p className="font-mono-code text-lg font-medium tracking-tight text-[var(--accent)] tabular-nums">
                           {stat.value}
@@ -444,7 +444,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
                         key={idx}
                         className={
                           isClosingSummary
-                            ? 'pt-4 border-t border-dashed border-[var(--border-subtle)] text-[var(--text-primary)] font-normal'
+                            ? 'pt-4 border-t border-[var(--border-subtle)] text-[var(--text-primary)] font-normal'
                             : undefined
                         }
                       >
@@ -470,7 +470,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
                 <span className="font-mono-code text-xs font-medium text-[var(--accent)]">04</span>
                 <h2
                   id="references-heading"
-                  className="font-serif-editorial text-2xl sm:text-[1.65rem] leading-snug text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors"
+                  className="font-sans text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors"
                 >
                   References
                 </h2>

@@ -834,13 +834,13 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
           aria-modal="true"
           aria-labelledby="book-detail-title"
           onClick={() => setDetailBook(null)}
-          className="ak-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 sm:p-6"
+          className="ak-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/72 p-4 sm:p-6"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="ak-modal-panel relative w-full max-w-[44rem] max-h-[90vh] flex flex-col overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-2xl"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-dashed border-[var(--border-subtle)] bg-[var(--bg-section-bar)] px-5 py-3 shrink-0">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-section-bar)] px-5 py-3 shrink-0">
               <div className="flex items-center gap-2 font-mono-code text-[11px] text-[var(--text-muted)]">
                 <span className="text-[var(--accent)] font-medium">{detailBook.group}</span>
                 <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
@@ -861,7 +861,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
                 <div>
                   <h3
                     id="book-detail-title"
-                    className="font-serif-editorial text-2xl sm:text-[1.9rem] leading-tight text-[var(--text-primary)] text-balance"
+                    className="font-sans text-[22px] sm:text-[26px] font-normal leading-tight tracking-[-0.025em] text-[var(--text-primary)] text-balance"
                   >
                     {detailBook.title}
                   </h3>
