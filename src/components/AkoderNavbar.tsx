@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Github, Linkedin, Mail, Menu, Search, Volume2, VolumeX, X } from 'lucide-react';
 
 export interface AkoderNavItem {
   id: string;
@@ -11,7 +12,12 @@ interface AkoderNavbarProps {
   items: AkoderNavItem[];
   activeSection: string;
   theme: 'light' | 'dark';
+  soundEnabled: boolean;
   mobileMenuOpen: boolean;
+  email: string;
+  githubUrl: string;
+  linkedinUrl: string;
+  onToggleSound: () => void;
   onToggleMobileMenu: () => void;
   onCloseMobileMenu: () => void;
   onOpenCommand: () => void;
@@ -19,8 +25,9 @@ interface AkoderNavbarProps {
   onJumpToSection: (id: string) => void;
 }
 
-/** Soft mechanical switch click (inspired by akoder.xyz's theme switch audio) */
-function playSwitchTick(): void {
+/** Soft mechanical switch click (respects global sound toggle) */
+function playSwitchTick(enabled: boolean): void {
+  if (!enabled) return;
   try {
     const AudioCtx =
       window.AudioContext ||
@@ -33,16 +40,16 @@ function playSwitchTick(): void {
     const gain = ctx.createGain();
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(160, now + 0.045);
+    osc.frequency.exponentialRampToValueAtTime(160, now + 0.04);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.045, now + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+    gain.gain.linearRampToValueAtTime(0.036, now + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.06);
+    osc.stop(now + 0.055);
 
     window.setTimeout(() => {
       ctx.close().catch(() => {});
@@ -52,321 +59,390 @@ function playSwitchTick(): void {
   }
 }
 
-/** Hand-crafted mini-sticker icons rendered inside each split-tab's right square tile */
-const NavTileSticker: React.FC<{ id: string }> = ({ id }) => {
-  switch (id) {
-    case 'work':
-      // Mini terminal / pipeline window sticker
-      return (
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-          <rect
-            x="3"
-            y="4.5"
-            width="18"
-            height="15"
-            rx="3"
-            fill="currentColor"
-            fillOpacity="0.12"
-            stroke="currentColor"
-            strokeWidth="1.7"
-          />
-          <path d="M3.5 9h17" stroke="currentColor" strokeWidth="1.5" />
-          <path
-            d="M7.5 13l2.2 1.8-2.2 1.8M11.8 16.4h4.2"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      );
-    case 'stack':
-      // Mini layered systems / stack sticker
-      return (
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-          <path
-            d="M12 4L4 8.2L12 12.4L20 8.2L12 4Z"
-            fill="currentColor"
-            fillOpacity="0.16"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M4 12.2L12 16.4L20 12.2"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M4 16L12 20.2L20 16"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      );
-    case 'reading-room':
-      // Mini open book sticker
-      return (
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-          <path
-            d="M12 6.5C10.2 5.2 7.4 4.8 4.5 5.4V17.4C7.4 16.8 10.2 17.2 12 18.5C13.8 17.2 16.6 16.8 19.5 17.4V5.4C16.6 4.8 13.8 5.2 12 6.5Z"
-            fill="currentColor"
-            fillOpacity="0.14"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinejoin="round"
-          />
-          <path d="M12 6.5V18.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-      );
-    case 'bookmarks':
-      // Mini bookmark ribbon sticker
-      return (
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-          <path
-            d="M6.5 4.8C6.5 4.08 7.08 3.5 7.8 3.5H16.2C16.92 3.5 17.5 4.08 17.5 4.8V20L12 16.3L6.5 20V4.8Z"
-            fill="currentColor"
-            fillOpacity="0.15"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinejoin="round"
-          />
-          <path d="M9.5 8.5H14.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-      );
-    default:
-      // Mini compass / dot sticker
-      return (
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-          <circle
-            cx="12"
-            cy="12"
-            r="7.5"
-            fill="currentColor"
-            fillOpacity="0.14"
-            stroke="currentColor"
-            strokeWidth="1.7"
-          />
-          <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-        </svg>
-      );
+function getShortIstTime(): string {
+  try {
+    return new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    })
+      .format(new Date())
+      .toLowerCase()
+      .replace(/\s+/g, '');
+  } catch {
+    return 'ist';
   }
-};
+}
+
+/** Rotating crescent-moon / sun-disk icon matching adenekan.me */
+const ThemeMoonDot: React.FC<{ isDark: boolean }> = ({ isDark }) => (
+  <span
+    aria-hidden="true"
+    className={`block size-[11px] rounded-full transition-[box-shadow,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+      isDark
+        ? 'rotate-0 shadow-[inset_0_0_0_6px_currentColor]'
+        : '-rotate-20 shadow-[inset_-3.5px_-2px_0_0_currentColor]'
+    }`}
+  />
+);
 
 export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
   brandName,
   items,
   activeSection,
   theme,
+  soundEnabled,
   mobileMenuOpen,
+  email,
+  githubUrl,
+  linkedinUrl,
+  onToggleSound,
   onToggleMobileMenu,
   onCloseMobileMenu,
   onOpenCommand,
   onToggleTheme,
   onJumpToSection,
 }) => {
-  const menuContainerRef = useRef<HTMLDivElement | null>(null);
+  const [localTime, setLocalTime] = useState<string>(getShortIstTime);
+  const isDark = theme === 'dark';
 
-  // Close mobile popover menu on Escape or outside pointer click
+  // Refresh clock once every 30s (lightweight, calm)
+  useEffect(() => {
+    setLocalTime(getShortIstTime());
+    const id = window.setInterval(() => setLocalTime(getShortIstTime()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Close mobile menu on Escape
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCloseMobileMenu();
     };
-    const onPointerDown = (e: PointerEvent) => {
-      if (
-        menuContainerRef.current &&
-        !menuContainerRef.current.contains(e.target as Node)
-      ) {
-        onCloseMobileMenu();
-      }
-    };
     window.addEventListener('keydown', onKey);
-    window.addEventListener('pointerdown', onPointerDown);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('pointerdown', onPointerDown);
-    };
+    return () => window.removeEventListener('keydown', onKey);
   }, [mobileMenuOpen, onCloseMobileMenu]);
 
   const handleThemeClick = () => {
-    playSwitchTick();
+    playSwitchTick(soundEnabled);
     onToggleTheme();
   };
 
+  const handleSoundClick = () => {
+    if (!soundEnabled) playSwitchTick(true);
+    onToggleSound();
+  };
+
   return (
-    <header className="pointer-events-none sticky top-3 sm:top-4 z-40 mx-auto -mb-11 flex h-11 w-full max-w-[48rem] items-center justify-between gap-2 sm:gap-4 px-3.5 sm:px-6 no-print">
-      {/* Left: Brand Name Keycap + Tactile Split-Tabs (Desktop) / Menu Trigger (Mobile) */}
-      <nav
+    <>
+      {/* =================================================================
+          1. DESKTOP FIXED LEFT RAIL (adenekan.me minimal sidebar, xl+)
+         ================================================================= */}
+      <aside
         aria-label="Site navigation"
-        className="ak-nav-reveal pointer-events-auto flex items-center gap-2"
+        className="fixed top-0 left-[max(0px,calc((100vw-1400px)/2))] z-30 hidden xl:flex h-dvh w-[236px] flex-col pl-8 pr-5 pt-7 pb-9 no-print"
       >
         <a
           href="#top"
-          aria-label={`${brandName} — Back to top`}
+          aria-label={`${brandName} — Home`}
           onClick={(e) => {
             e.preventDefault();
-            onCloseMobileMenu();
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="ak-nav-home-link"
+          className="font-sans text-[19px] font-medium leading-none tracking-[-0.03em] text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors duration-200 w-fit whitespace-nowrap"
         >
-          <span className="ak-nav-home-face font-serif-editorial">
-            {brandName}
-          </span>
+          {brandName}
         </a>
 
-        {/* Desktop Split-Tab Keycaps */}
-        <div className="hidden items-center gap-1.5 md:flex">
-          {items.map((item) => {
-            const isActive = activeSection === item.id;
-            return (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                data-active={isActive ? 'true' : 'false'}
-                aria-current={isActive ? 'true' : undefined}
-                onClick={(e) => {
-                  e.preventDefault();
-                  onJumpToSection(item.id);
-                }}
-                className={`ak-nav-tab ${item.accent ? 'ak-nav-accent' : ''}`}
-              >
-                <span className="ak-nav-label">{item.label}</span>
-                <span aria-hidden="true" className="ak-nav-tile">
-                  <NavTileSticker id={item.id} />
-                </span>
-              </a>
-            );
-          })}
-        </div>
-
-        {/* Mobile Tactile Trigger + Staggered Floating Keycap Menu */}
-        <div ref={menuContainerRef} className="relative md:hidden">
-          <button
-            type="button"
-            onClick={onToggleMobileMenu}
-            aria-expanded={mobileMenuOpen}
-            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            data-state={mobileMenuOpen ? 'open' : 'closed'}
-            className="ak-nav-tab ak-nav-mobile-trigger cursor-pointer"
-          >
-            <span className="ak-nav-label">Menu</span>
-            <span aria-hidden="true" className="ak-nav-tile">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                className="ak-nav-plus"
-                aria-hidden="true"
-              >
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </span>
-          </button>
-
-          {mobileMenuOpen && (
-            <div
-              role="menu"
-              aria-label="Mobile navigation"
-              className="absolute left-0 top-full mt-1 flex flex-col items-start gap-0.5"
-            >
-              {items.map((item, idx) => {
-                const isActive = activeSection === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="menuitem"
-                    data-active={isActive ? 'true' : 'false'}
-                    style={{ '--item-delay': `${idx * 35}ms` } as React.CSSProperties}
-                    onClick={() => onJumpToSection(item.id)}
-                    className={`ak-nav-tab ak-nav-menu-item cursor-pointer ${
-                      item.accent ? 'ak-nav-accent' : ''
+        <nav aria-label="Sections" className="mt-20">
+          <ul className="flex flex-col gap-3.5 text-[15px] leading-[1.4]">
+            {items.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <li key={item.id}>
+                  <a
+                    href={`#${item.id}`}
+                    aria-current={isActive ? 'true' : undefined}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onJumpToSection(item.id);
+                    }}
+                    className={`flex w-fit items-center transition-colors duration-200 hover:text-[var(--text-primary)] ${
+                      isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
                     }`}
                   >
-                    <span className="ak-nav-label">{item.label}</span>
-                    <span aria-hidden="true" className="ak-nav-tile">
-                      <NavTileSticker id={item.id} />
+                    <span className="grid">
+                      <span
+                        className={`col-start-1 row-start-1 transition-[font-weight] duration-200 ${
+                          isActive ? 'font-medium' : 'font-normal'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="invisible col-start-1 row-start-1 font-medium"
+                      >
+                        {item.label}
+                      </span>
                     </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </nav>
+                    <span
+                      aria-hidden="true"
+                      className={`ml-2.5 size-[5px] rounded-full bg-[var(--accent)] transition-opacity duration-250 ${
+                        isActive ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
 
-      {/* Right: Search + Cross-Rotating Theme Keycaps */}
-      <div className="ak-nav-reveal pointer-events-auto flex shrink-0 items-center">
-        {/* Command Palette / Search */}
+        {/* Bottom anchored personal note, links & live local clock */}
+        <div className="mt-auto flex flex-col gap-7">
+          <div className="flex flex-col gap-3.5">
+            <a
+              href={`mailto:${email}`}
+              className="group flex w-fit -rotate-3 flex-col font-hand leading-none text-[var(--text-muted)]"
+            >
+              <span className="ml-[26px] text-[18px]">say hi</span>
+              <span className="border-b border-[var(--border-strong)] pr-2 pb-0.5 text-[15px] transition-colors group-hover:border-[var(--text-primary)] group-hover:text-[var(--text-primary)]">
+                {email}
+              </span>
+            </a>
+
+            <ul className="-ml-1.5 flex items-center gap-1">
+              <li>
+                <a
+                  href={githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="GitHub (opens in a new tab)"
+                  className="flex size-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                >
+                  <Github className="size-4" aria-hidden="true" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href={linkedinUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="LinkedIn (opens in a new tab)"
+                  className="flex size-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                >
+                  <Linkedin className="size-4" aria-hidden="true" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href={`mailto:${email}`}
+                  aria-label="Email"
+                  className="flex size-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                >
+                  <Mail className="size-4" aria-hidden="true" />
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <span className="flex items-center gap-1.5 whitespace-nowrap text-[12px] text-[var(--text-muted)] tabular-nums">
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 13 13"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.25"
+              aria-hidden="true"
+            >
+              <circle cx="6.5" cy="6.5" r="5.6" />
+              <path d="M6.5 3.2v3.3h2.3" strokeLinecap="round" />
+            </svg>
+            <span>{localTime} in nanded</span>
+          </span>
+        </div>
+      </aside>
+
+      {/* =================================================================
+          2. DESKTOP TOP-RIGHT UTILITY CHIPS (exact 29px adenekan.me chips)
+         ================================================================= */}
+      <div className="fixed top-[22px] right-[max(24px,calc((100vw-1400px)/2+32px))] z-40 hidden xl:flex items-center gap-2 no-print">
         <button
           type="button"
           onClick={onOpenCommand}
           aria-label="Open command palette (Cmd+K)"
           title="Search (⌘K)"
-          className="ak-nav-utility cursor-pointer"
+          className="aden-chip size-[29px] cursor-pointer"
         >
-          <span className="ak-nav-utility-face">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.1"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              className="size-[14.4px]"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-3.6-3.6" />
-            </svg>
-          </span>
+          <Search className="size-[13px]" strokeWidth={2} aria-hidden="true" />
         </button>
 
-        {/* Theme Switch with Cross-Rotating Sun / Moon */}
+        <button
+          type="button"
+          onClick={handleSoundClick}
+          aria-label={soundEnabled ? 'Turn sound off' : 'Turn sound on'}
+          aria-pressed={soundEnabled}
+          title={soundEnabled ? 'Sound on' : 'Sound off'}
+          className="aden-chip size-[29px] cursor-pointer"
+        >
+          {soundEnabled ? (
+            <Volume2 className="size-[13px]" strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <VolumeX className="size-[13px]" strokeWidth={2} aria-hidden="true" />
+          )}
+        </button>
+
         <button
           type="button"
           onClick={handleThemeClick}
-          aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
-          className="ak-nav-utility cursor-pointer"
+          aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+          aria-pressed={isDark}
+          title={isDark ? 'Light theme' : 'Dark theme'}
+          className="aden-chip size-[29px] cursor-pointer"
         >
-          <span className="ak-nav-utility-face">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              className="size-[14.4px] rotate-0 scale-100 transition-transform duration-300 dark:-rotate-90 dark:scale-0 motion-reduce:transition-none"
-            >
-              <circle cx="12" cy="12" r="4.2" />
-              <path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-            </svg>
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              className="absolute size-[14.4px] rotate-90 scale-0 transition-transform duration-300 dark:rotate-0 dark:scale-100 motion-reduce:transition-none"
-            >
-              <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
-            </svg>
-          </span>
+          <ThemeMoonDot isDark={isDark} />
         </button>
       </div>
-    </header>
+
+      {/* =================================================================
+          3. TABLET & MOBILE MINIMAL HEADER (< xl, clears centered Dot Pill)
+         ================================================================= */}
+      <header className="sticky top-0 z-40 flex xl:hidden h-[54px] w-full items-center justify-between bg-[var(--bg-header)] px-4 sm:px-6 no-print">
+        <a
+          href="#top"
+          aria-label={`${brandName} — Home`}
+          onClick={(e) => {
+            e.preventDefault();
+            onCloseMobileMenu();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className="font-sans text-[17px] font-medium leading-none tracking-[-0.03em] text-[var(--text-primary)] whitespace-nowrap shrink-0"
+        >
+          {brandName}
+        </a>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleThemeClick}
+            aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+            className="aden-chip size-8 cursor-pointer"
+          >
+            <ThemeMoonDot isDark={isDark} />
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleMobileMenu}
+            aria-expanded={mobileMenuOpen}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="aden-chip size-8 cursor-pointer"
+          >
+            {mobileMenuOpen ? (
+              <X className="size-3.5" strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <Menu className="size-3.5" strokeWidth={2} aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Full-Height Minimal Menu Drawer (adenekan.me calm style) */}
+      {mobileMenuOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Site navigation"
+          className="fixed inset-0 z-40 xl:hidden flex flex-col justify-between bg-[var(--bg-canvas)] px-6 pt-20 pb-10 no-print"
+        >
+          <button
+            type="button"
+            onClick={onCloseMobileMenu}
+            aria-label="Close navigation menu"
+            className="aden-chip fixed top-[11px] right-4 sm:right-6 size-8 cursor-pointer"
+          >
+            <X className="size-3.5" strokeWidth={2} aria-hidden="true" />
+          </button>
+
+          <nav aria-label="Mobile sections">
+            <ul className="flex flex-col gap-5 text-[28px] tracking-[-0.02em]">
+              {items.map((item) => {
+                const isActive = activeSection === item.id;
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => onJumpToSection(item.id)}
+                      className={`flex items-center gap-3 text-left transition-colors cursor-pointer ${
+                        isActive
+                          ? 'font-medium text-[var(--text-primary)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                      {isActive && (
+                        <span
+                          className="size-1.5 rounded-full bg-[var(--accent)]"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          <div className="flex items-end justify-between gap-4 border-t border-dashed border-[var(--border-subtle)] pt-6">
+            <div className="flex flex-col gap-1.5 text-[12px] text-[var(--text-muted)] tabular-nums">
+              <a
+                href={`mailto:${email}`}
+                className="font-hand text-[20px] leading-none text-[var(--text-primary)]"
+              >
+                {email}
+              </a>
+              <span>{localTime} in nanded</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onCloseMobileMenu();
+                  onOpenCommand();
+                }}
+                aria-label="Open command palette"
+                className="aden-chip size-10 cursor-pointer"
+              >
+                <Search className="size-4" strokeWidth={1.9} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={handleSoundClick}
+                aria-label={soundEnabled ? 'Turn sound off' : 'Turn sound on'}
+                className="aden-chip size-10 cursor-pointer"
+              >
+                {soundEnabled ? (
+                  <Volume2 className="size-4" strokeWidth={1.9} aria-hidden="true" />
+                ) : (
+                  <VolumeX className="size-4" strokeWidth={1.9} aria-hidden="true" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleThemeClick}
+                aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+                className="aden-chip size-10 cursor-pointer"
+              >
+                <ThemeMoonDot isDark={isDark} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 };

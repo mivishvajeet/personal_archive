@@ -5,6 +5,7 @@ import {
   Copy,
   FileText,
   Film,
+  Gamepad2,
   Moon,
   Search,
   Sun,
@@ -78,6 +79,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       ) : (
         <Moon className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
       );
+    }
+    if (item.id === 'play-game') {
+      return <Gamepad2 className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />;
     }
     if (item.id === 'copy-email') {
       return <Copy className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />;

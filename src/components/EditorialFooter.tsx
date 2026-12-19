@@ -937,21 +937,21 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           }}
         />
 
-        {/* Soft edge-free dreamy nebula clouds suspended inside the black fade */}
+        {/* Soft edge-free dreamy nebula clouds suspended inside the black fade (zero blur filter cost) */}
         <div
-          className="dream-aurora-a absolute -top-12 left-1/2 h-80 w-[48rem] -translate-x-1/2 rounded-full blur-3xl"
+          className="dream-aurora-a absolute -top-12 left-1/2 h-80 w-[48rem] -translate-x-1/2 rounded-full"
           style={{
             background: isDark
-              ? 'radial-gradient(circle at 38% 50%, rgba(240, 165, 66, 0.15), rgba(99, 102, 241, 0.11) 48%, transparent 74%)'
-              : 'radial-gradient(circle at 38% 50%, rgba(20, 71, 230, 0.11), rgba(14, 165, 233, 0.08) 50%, transparent 74%)',
+              ? 'radial-gradient(ellipse at 38% 50%, rgba(240, 165, 66, 0.16) 0%, rgba(99, 102, 241, 0.11) 36%, rgba(99, 102, 241, 0.03) 58%, transparent 74%)'
+              : 'radial-gradient(ellipse at 38% 50%, rgba(20, 71, 230, 0.12) 0%, rgba(14, 165, 233, 0.08) 38%, rgba(14, 165, 233, 0.02) 60%, transparent 74%)',
           }}
         />
         <div
-          className="dream-aurora-b absolute bottom-8 left-1/2 h-64 w-[50rem] -translate-x-1/2 rounded-full blur-3xl"
+          className="dream-aurora-b absolute bottom-8 left-1/2 h-64 w-[50rem] -translate-x-1/2 rounded-full"
           style={{
             background: isDark
-              ? 'radial-gradient(circle at 62% 55%, rgba(52, 211, 153, 0.11), rgba(129, 140, 248, 0.09) 46%, transparent 72%)'
-              : 'radial-gradient(circle at 62% 55%, rgba(5, 150, 105, 0.08), rgba(99, 102, 241, 0.07) 48%, transparent 72%)',
+              ? 'radial-gradient(ellipse at 62% 55%, rgba(52, 211, 153, 0.12) 0%, rgba(129, 140, 248, 0.09) 34%, rgba(129, 140, 248, 0.02) 56%, transparent 72%)'
+              : 'radial-gradient(ellipse at 62% 55%, rgba(5, 150, 105, 0.09) 0%, rgba(99, 102, 241, 0.07) 36%, rgba(99, 102, 241, 0.02) 56%, transparent 72%)',
           }}
         />
         {isPlayingSong && !reducedMotion && (
@@ -1106,7 +1106,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       >
         {/* Soft atmospheric glow behind Earth while dreamstate is active (no extra border lines) */}
         <div
-          className={`pointer-events-none absolute inset-x-[6%] bottom-0 z-0 h-[88%] rounded-t-full blur-2xl transition-opacity duration-1000 ${
+          className={`pointer-events-none absolute inset-x-[6%] bottom-0 z-0 h-[88%] rounded-t-full transition-opacity duration-700 ${
             isPlayingSong ? 'opacity-100' : 'opacity-0'
           }`}
           style={{

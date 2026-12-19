@@ -60,6 +60,9 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
       canvas.width = Math.round(cssW * dpr);
       canvas.height = Math.round(cssH * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const fontSize = cssW < 520 ? 9 : 10;
+      ctx.font = `500 ${fontSize}px "Geist Mono", ui-monospace, SFMono-Regular, monospace`;
+      ctx.textBaseline = 'top';
     };
 
     resize();
@@ -71,10 +74,6 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
       const cellH = cssW < 520 ? 9.8 : 10.6;
       const cols = Math.ceil(cssW / cellW);
       const rows = Math.ceil(cssH / cellH);
-
-      const fontSize = cssW < 520 ? 9 : 10;
-      ctx.font = `500 ${fontSize}px "Geist Mono", ui-monospace, SFMono-Regular, monospace`;
-      ctx.textBaseline = 'top';
 
       const maxIdx = ASCII_RAMP.length - 1;
       const aspect = cssH / cssW;
@@ -183,7 +182,7 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
         last = now;
         return;
       }
-      if (now - last < 33) return;
+      if (now - last < 42) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       t += dt;
@@ -228,7 +227,7 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
             fetchPriority="high"
             referrerPolicy="no-referrer"
             onError={() => setImageError(true)}
-            className={`w-full h-full object-cover object-center nocturne-anim-a ${
+            className={`w-full h-full object-cover object-center ${
               theme === 'light'
                 ? 'invert contrast-[1.8] brightness-[1.08] grayscale'
                 : 'contrast-[1.08] grayscale'

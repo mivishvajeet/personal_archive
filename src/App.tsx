@@ -28,6 +28,7 @@ import { EditorialFooter } from './components/EditorialFooter';
 import { ProjectModal } from './components/ProjectModal';
 import { CinemaCaseStudyPage } from './components/CinemaCaseStudyPage';
 import { ScrollJourneyBeat } from './components/ScrollJourneyBeat';
+import { DotPillNotch } from './components/DotPillNotch';
 import { initAnalytics, trackPageView } from './utils/analytics';
 
 const THEME_STORAGE_KEY = 'vvd_theme';
@@ -47,10 +48,11 @@ type WorkFilter = 'all' | 'data' | 'web';
 type StackFilter = 'all' | 'hands-on' | 'exploring';
 
 const NAV_ITEMS: AkoderNavItem[] = [
-  { id: 'work', label: 'Work', accent: true },
+  { id: 'work', label: 'Work' },
   { id: 'stack', label: 'Stack' },
   { id: 'reading-room', label: 'Reading' },
   { id: 'bookmarks', label: 'Bookmarks' },
+  { id: 'socials', label: 'Contact' },
 ];
 
 function getInitialTheme(): 'light' | 'dark' {
@@ -102,6 +104,8 @@ export function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [gameOpen, setGameOpen] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [showLocalTime, setShowLocalTime] = useState(false);
   const [indiaTime, setIndiaTime] = useState(getIndiaTimeLabel);
   const [dynamicGreeting, setDynamicGreeting] = useState(getDynamicTimeGreeting);
@@ -413,6 +417,13 @@ export function App() {
       { id: 'bookmarks', label: 'Bookmarks', group: 'Sections', hint: '#bookmarks', onSelect: () => jumpToSection('bookmarks') },
       { id: 'socials', label: 'Socials', group: 'Sections', hint: '#socials', onSelect: () => jumpToSection('socials') },
       {
+        id: 'play-game',
+        label: gameOpen ? 'Close dot display games' : 'Open dot display games',
+        group: 'Actions',
+        hint: 'Notch',
+        onSelect: () => setGameOpen((prev) => !prev),
+      },
+      {
         id: 'theme',
         label: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
         group: 'Actions',
@@ -449,6 +460,7 @@ export function App() {
       },
     ],
     [
+      gameOpen,
       handleCopyEmail,
       jumpToSection,
       openCaseStudy,
@@ -526,13 +538,27 @@ export function App() {
       {/* Akoder XL Outer Dotted Gutters with Pointer Spotlight */}
       <FrameGutters />
 
-      {/* Floating Sticky Tactile Keycap Navbar (exact akoder.xyz architecture) */}
+      {/* Matte-Black Top-Center Dynamic-Island Dot Display Pill (adenekan.me) */}
+      <DotPillNotch
+        isOpen={gameOpen}
+        soundEnabled={soundEnabled}
+        onToggleOpen={() => setGameOpen((prev) => !prev)}
+        onClose={() => setGameOpen(false)}
+        onToggleSound={() => setSoundEnabled((prev) => !prev)}
+      />
+
+      {/* Minimal Left Sidebar Rail (xl+) + Top-Right 29px Chips + Calm Mobile Header */}
       <AkoderNavbar
         brandName={personal.shortName}
         items={NAV_ITEMS}
         activeSection={activeSection}
         theme={theme}
+        soundEnabled={soundEnabled}
         mobileMenuOpen={mobileMenuOpen}
+        email={personal.email}
+        githubUrl={personal.github}
+        linkedinUrl={personal.linkedin}
+        onToggleSound={() => setSoundEnabled((prev) => !prev)}
         onToggleMobileMenu={() => setMobileMenuOpen((prev) => !prev)}
         onCloseMobileMenu={() => setMobileMenuOpen(false)}
         onOpenCommand={() => setCommandOpen(true)}
@@ -553,7 +579,7 @@ export function App() {
               {/* Row 1: Name & Nanded, India strictly on the SAME line */}
               <div className="hero-reveal-1 flex items-center justify-between gap-2 sm:justify-start sm:gap-3">
                 <div className="flex items-center gap-2 min-w-0">
-                  <h1 className="font-serif-editorial text-[23px] sm:text-[32px] leading-[1.1] text-[var(--text-primary)] tracking-[-0.01em] whitespace-nowrap">
+                  <h1 className="font-sans text-[26px] sm:text-[34px] font-normal leading-[1.15] text-[var(--text-primary)] tracking-[-0.03em] whitespace-nowrap">
                     {personal.name}
                   </h1>
                   <span
@@ -619,7 +645,7 @@ export function App() {
               </div>
 
               {/* Row 2: Compact Expressive Headline with Inline Mini Data Glyph */}
-              <p className="hero-reveal-2 font-display text-lg sm:text-[21px] font-semibold leading-[1.3] tracking-[-0.025em] text-[var(--text-primary)]">
+              <p className="hero-reveal-2 font-sans text-[17px] sm:text-[21px] font-normal leading-[1.35] tracking-[-0.025em] text-[var(--text-primary)]">
                 I build things, explore ideas{' '}
                 <span
                   className="hero-sticker-pop inline-flex align-middle -mt-0.5 mx-0.5 h-[1.2em] w-[1.35em] items-center justify-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-secondary)] text-[var(--accent)]"
@@ -635,7 +661,7 @@ export function App() {
               </p>
 
               {/* Row 3: Concise 2-line Personal Intro */}
-              <p className="hero-reveal-3 max-w-[60ch] text-sm leading-relaxed text-[var(--text-muted)]">
+              <p className="hero-reveal-3 max-w-[60ch] text-[15px] leading-[1.6] text-[var(--text-muted)]">
                 Working across{' '}
                 <span className="text-[var(--text-primary)] underline decoration-dashed decoration-[var(--accent)] underline-offset-4">
                   data engineering
@@ -650,12 +676,12 @@ export function App() {
              =============================================================== */}
           <section id="about" className="reveal-section scroll-mt-14" aria-labelledby="about-heading">
             <div className="ak-section-heading ak-section-heading-serif">
-              <h2 id="about-heading" className="font-serif-editorial italic text-[25px] leading-8 font-medium">
+              <h2 id="about-heading" className="font-sans text-[20px] sm:text-[22px] leading-[1.2] font-normal tracking-[-0.022em]">
                 {about.heading}
               </h2>
             </div>
 
-            <div className="px-5 sm:px-6 py-5 space-y-3 text-sm leading-[1.7] text-[var(--text-secondary)]">
+            <div className="px-5 sm:px-6 py-5 space-y-3 text-[15px] leading-[1.65] text-[var(--text-secondary)]">
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <p className="font-mono-code text-xs font-medium text-[var(--accent)]">
                   {dynamicGreeting}
@@ -711,7 +737,7 @@ export function App() {
           <ScrollJourneyBeat stage="rock" />
           <section id="work" className="reveal-section scroll-mt-14" aria-labelledby="work-heading">
             <div className="ak-section-heading flex flex-wrap items-center justify-between gap-2">
-              <h2 id="work-heading" className="text-xl font-medium">
+              <h2 id="work-heading" className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]">
                 Work
               </h2>
               <div className="flex items-center gap-1" role="group" aria-label="Filter projects">
@@ -785,7 +811,7 @@ export function App() {
                             className="flex flex-1 min-w-0 items-center justify-between gap-3 text-left cursor-pointer"
                           >
                             <div className="min-w-0 space-y-0.5">
-                              <h3 className="font-serif-editorial text-[20px] leading-snug tracking-[-0.01em] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+                              <h3 className="font-sans text-[15px] font-medium leading-snug tracking-[-0.015em] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
                                 {build.title}
                               </h3>
                               <div className="font-mono-code text-[11px] text-[var(--text-muted)] truncate">
@@ -885,7 +911,7 @@ export function App() {
                         </svg>
                       </span>
 
-                      <span className="font-serif-editorial text-[21px] leading-none tracking-[-0.01em] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors tabular-nums">
+                      <span className="font-sans text-[16px] font-medium leading-none tracking-[-0.02em] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors tabular-nums">
                         {year}
                       </span>
 

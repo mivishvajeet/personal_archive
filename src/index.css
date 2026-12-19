@@ -4,8 +4,8 @@
 
 @layer base {
   :root {
-    /* Typography — Exact Akoder.xyz Font Hierarchy */
-    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    /* Typography — Matched to adenekan.me (Geist + Geist Mono + Caveat) */
+    --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
     --font-serif: 'Instrument Serif', Georgia, serif;
     --font-hand: 'Caveat', cursive;
@@ -24,7 +24,7 @@
 
     /* Crisp Light Theme — Single Cobalt Primary Accent + Emerald Live Status */
     --bg-canvas: #ffffff;
-    --bg-header: rgba(255, 255, 255, 0.90);
+    --bg-header: rgba(255, 255, 255, 0.94);
     --bg-surface: #ffffff;
     --bg-secondary: #f4f4f5;
     --bg-muted: #f5f5f5;
@@ -48,7 +48,7 @@
   .dark {
     /* Refined Slate-Charcoal Dark Theme — Warm Amber Accent + Emerald Live Status */
     --bg-canvas: #0d0e11;
-    --bg-header: rgba(13, 14, 17, 0.92);
+    --bg-header: rgba(13, 14, 17, 0.94);
     --bg-surface: #14161b;
     --bg-secondary: #1c1e26;
     --bg-muted: #232630;
@@ -73,8 +73,8 @@
     font-family: var(--font-sans);
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    scroll-behavior: smooth;
-    letter-spacing: -0.01em;
+    scroll-padding-top: 96px;
+    letter-spacing: -0.011em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -85,7 +85,7 @@
   h3,
   .font-display {
     font-family: var(--font-sans);
-    letter-spacing: -0.025em;
+    letter-spacing: -0.024em;
   }
 
   .font-serif-editorial {
@@ -121,26 +121,27 @@
   border-top: 1px dashed var(--border-subtle);
   border-bottom: 1px dashed var(--border-subtle);
   background-color: var(--bg-section-bar);
-  padding: 8px 20px;
+  padding: 10px 20px;
   font-size: 1.25rem;
-  line-height: 1.75rem;
-  font-weight: 500;
+  line-height: 1.25;
+  font-weight: 400;
+  letter-spacing: -0.022em;
   color: var(--text-primary);
 }
 
 @media (min-width: 640px) {
   .ak-section-heading {
-    padding: 8px 24px;
+    padding: 10px 24px;
   }
 }
 
 .ak-section-heading-serif {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 1.5625rem; /* 25px exact match */
-  line-height: 2rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 1.375rem; /* 22px Geist heading matching adenekan.me */
+  line-height: 1.2;
+  font-weight: 400;
+  letter-spacing: -0.022em;
 }
 
 /* Tactile beveled header utility buttons */
@@ -244,12 +245,10 @@ html.theme-transitioning *::after {
 @keyframes ak-text-enter {
   from {
     opacity: 0;
-    filter: blur(3px);
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
-    filter: blur(0);
     transform: translate3d(0, 0, 0);
   }
 }
@@ -445,36 +444,33 @@ html.theme-transitioning *::after {
   transform: translate3d(0, 0, 0);
 }
 
-/* Footer Word-by-Word Blur Reveal & Rising Earth Horizon */
+/* Footer Word-by-Word Reveal & Rising Earth Horizon (GPU-only, zero blur lag) */
 .ak-quote-word {
   opacity: 0;
-  filter: blur(4px);
   transform: translate3d(0, 6px, 0);
   transition:
-    opacity 650ms var(--motion-ease) var(--word-delay, 0ms),
-    transform 650ms var(--motion-ease) var(--word-delay, 0ms),
-    filter 650ms var(--motion-ease) var(--word-delay, 0ms);
+    opacity 520ms var(--motion-ease) var(--word-delay, 0ms),
+    transform 520ms var(--motion-ease) var(--word-delay, 0ms);
 }
 
 .ak-footer-item {
   opacity: 0;
-  transform: translate3d(0, 12px, 0);
+  transform: translate3d(0, 10px, 0);
   transition:
-    opacity 550ms var(--motion-ease) var(--item-delay, 0ms),
-    transform 550ms var(--motion-ease) var(--item-delay, 0ms);
+    opacity 480ms var(--motion-ease) var(--item-delay, 0ms),
+    transform 480ms var(--motion-ease) var(--item-delay, 0ms);
 }
 
 .ak-horizon-stage {
   opacity: 0;
-  transform: translate3d(0, 34px, 0);
+  transform: translate3d(0, 26px, 0);
   transition:
-    opacity 950ms var(--motion-ease),
-    transform 950ms var(--motion-ease);
+    opacity 820ms var(--motion-ease),
+    transform 820ms var(--motion-ease);
 }
 
 footer[data-visible='true'] .ak-quote-word {
   opacity: 1;
-  filter: blur(0);
   transform: translate3d(0, 0, 0);
 }
 
@@ -1239,6 +1235,54 @@ footer[data-visible='true'] .ak-horizon-stage {
 }
 
 /* =========================================================================
+   ADENEKAN.ME MINIMAL UTILITY CHIPS & DOT DISPLAY PILL SHELL
+   ========================================================================= */
+
+.aden-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.92);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 0.5px var(--border-subtle);
+  transition:
+    background-color 160ms var(--motion-ease),
+    transform 140ms var(--motion-ease),
+    opacity 160ms var(--motion-ease);
+}
+
+.dark .aden-chip {
+  background-color: rgba(24, 26, 33, 0.9);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+}
+
+.aden-chip:hover {
+  background-color: var(--bg-secondary);
+}
+
+.aden-chip:active {
+  transform: scale(0.92);
+}
+
+.dot-pill-shell {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: none;
+}
+
+.dark .dot-pill-shell {
+  box-shadow: 0 0 0 0.75px #333331;
+}
+
+.dot-pill-shell[data-open='true'] {
+  box-shadow: 0 22px 48px -18px rgba(0, 0, 0, 0.42);
+}
+
+.dark .dot-pill-shell[data-open='true'] {
+  box-shadow: 0 0 0 0.75px #333331, 0 26px 56px -18px rgba(0, 0, 0, 0.82);
+}
+
+/* =========================================================================
    MARIO DIGGING LINE ANIMATION (CURRENTLY BUILDING TRACK)
    ========================================================================= */
 
@@ -1995,17 +2039,14 @@ footer[data-dreaming='true'] .star-twinkle-anim {
 @keyframes sj-char-bloom {
   0% {
     opacity: 0;
-    filter: blur(4px);
-    transform: scale(0.68) translate3d(0, 3px, 0);
+    transform: scale(0.76) translate3d(0, 3px, 0);
   }
   65% {
     opacity: 1;
-    filter: blur(0);
-    transform: scale(1.06) translate3d(0, -1px, 0);
+    transform: scale(1.04) translate3d(0, -1px, 0);
   }
   100% {
     opacity: 1;
-    filter: blur(0);
     transform: scale(1) translate3d(0, 0, 0);
   }
 }
@@ -2220,6 +2261,8 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   .ak-nav-utility-face,
   .ak-nav-github-face,
   .ak-nav-flip-inner,
+  .aden-chip,
+  .dot-pill-shell,
   .mario-walker-actor,
   .mario-walker-flip,
   .mario-trail-glow,
