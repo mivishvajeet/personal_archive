@@ -56,6 +56,15 @@
     --glass-drop: rgba(0, 0, 0, 0.34);
     --cursor-ink: #f6f6f3;
     --cursor-accent: #f4f4f1;
+
+    /* Tactile Folder Tokens (matched to adenekan.me) */
+    --folder-back: #e2e1db;
+    --folder-front-a: #f7f6f2;
+    --folder-front-b: #e7e6e0;
+    --folder-glyph: #aaa9a2;
+    --folder-lip: rgba(255, 255, 255, 0.85);
+    --folder-rim: rgba(0, 0, 0, 0.06);
+    --folder-shadow: rgba(0, 0, 0, 0.09);
   }
 
   .dark {
@@ -107,6 +116,15 @@
     --glass-drop: rgba(0, 0, 0, 0.56);
     --cursor-ink: #f4f4f1;
     --cursor-accent: #ededeb;
+
+    /* Exact adenekan.me Dark Tactile Folder Tokens */
+    --folder-back: #20201e;
+    --folder-front-a: #3a3a37;
+    --folder-front-b: #242422;
+    --folder-glyph: #575652;
+    --folder-lip: rgba(255, 255, 255, 0.08);
+    --folder-rim: rgba(255, 255, 255, 0.06);
+    --folder-shadow: rgba(0, 0, 0, 0.42);
     color-scheme: dark;
   }
 

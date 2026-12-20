@@ -9,6 +9,8 @@ type CursorIconKind =
   | 'mail'
   | 'spark'
   | 'game'
+  | 'folder'
+  | 'expand'
   | 'external';
 
 /** Crisp minimalist 12px inline glyphs displayed inside the liquid-glass hover pill */
@@ -21,6 +23,8 @@ const ICON_PATHS: Record<CursorIconKind, string> = {
   mail: '<rect x="1.7" y="2.7" width="8.6" height="6.6" rx="1" stroke="currentColor" stroke-width="1.15"/><path d="M2.1 3.3 6 6.4l3.9-3.1" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>',
   spark: '<path d="M6 1.6 7.1 4.9 10.4 6 7.1 7.1 6 10.4 4.9 7.1 1.6 6 4.9 4.9Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>',
   game: '<rect x="1.6" y="3.3" width="8.8" height="5.4" rx="2.4" stroke="currentColor" stroke-width="1.15"/><path d="M4.1 4.9v2.2M3 6h2.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><circle cx="7.9" cy="5.4" r=".6" fill="currentColor"/><circle cx="8.9" cy="6.6" r=".6" fill="currentColor"/>',
+  folder: '<path d="M1.8 3.1a.9.9 0 0 1 .9-.9h2l1 1.2h3.6a.9.9 0 0 1 .9.9v4.6a.9.9 0 0 1-.9.9H2.7a.9.9 0 0 1-.9-.9V3.1Z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/>',
+  expand: '<path d="M7.2 2.2h2.6v2.6M4.8 9.8H2.2V7.2M9.8 2.2 6.8 5.2M2.2 9.8l3-3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>',
   external: '<path d="M3.4 8.6 8.6 3.4M4.7 3.4h3.9v3.9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 

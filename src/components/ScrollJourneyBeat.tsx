@@ -568,7 +568,7 @@ export const ScrollJourneyBeat: React.FC<ScrollJourneyBeatProps> = ({ stage }) =
                   height="26"
                   viewBox="0 0 38 26"
                   fill="none"
-                  className="overflow-visible text-[var(--accent-mint)]"
+                  className="overflow-visible text-[#16a34a] dark:text-[#3fc168]"
                 >
                   {/* Soil horizon & germinating seed pulse */}
                   <path

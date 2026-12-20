@@ -30,6 +30,7 @@ import { CinemaCaseStudyPage } from './components/CinemaCaseStudyPage';
 import { ScrollJourneyBeat } from './components/ScrollJourneyBeat';
 import { DotPillNotch } from './components/DotPillNotch';
 import { CursorLabel } from './components/CursorLabel';
+import { FoldersSection } from './components/FoldersSection';
 import { initAnalytics, trackPageView } from './utils/analytics';
 
 const THEME_STORAGE_KEY = 'vvd_theme';
@@ -51,6 +52,7 @@ type StackFilter = 'all' | 'hands-on' | 'exploring';
 const NAV_ITEMS: AkoderNavItem[] = [
   { id: 'work', label: 'Work' },
   { id: 'stack', label: 'Stack' },
+  { id: 'folders', label: 'Folders' },
   { id: 'reading-room', label: 'Reading' },
   { id: 'bookmarks', label: 'Bookmarks' },
   { id: 'socials', label: 'Contact' },
@@ -762,10 +764,10 @@ export function App() {
                 {/* Header bar + animated Mario digging along the horizontal line */}
                 <div className="px-4 pt-3 pb-0.5">
                   <div className="flex items-center justify-between gap-2 font-mono-code text-[11px]">
-                    <span className="inline-flex items-center gap-2 font-medium text-[var(--accent-mint)]">
+                    <span className="inline-flex items-center gap-2 font-medium text-[var(--text-primary)]">
                       <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent-mint)] opacity-75" />
-                        <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent-mint)]" />
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#16a34a] dark:bg-[#3fc168] opacity-80" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-[#16a34a] dark:bg-[#3fc168] shadow-[0_0_8px_rgba(63,193,104,0.65)]" />
                       </span>
                       <span>{currentlyBuilding.label}</span>
                     </span>
@@ -1383,6 +1385,16 @@ export function App() {
               })}
             </div>
           </section>
+
+          {/* ===============================================================
+              6B. FOLDERS — Tactile Layered Folders & Creative Me Gallery
+             =============================================================== */}
+          <FoldersSection
+            books={readingRoom.books}
+            projects={projects}
+            bookmarks={bookmarks}
+            onSelectProject={setSelectedProject}
+          />
 
           {/* ===============================================================
               7. READING ROOM — 3D Interactive Rotating Bookshelf
