@@ -11,6 +11,8 @@ type CursorIconKind =
   | 'game'
   | 'folder'
   | 'expand'
+  | 'music'
+  | 'film'
   | 'external';
 
 /** Crisp minimalist 12px inline glyphs displayed inside the liquid-glass hover pill */
@@ -25,6 +27,8 @@ const ICON_PATHS: Record<CursorIconKind, string> = {
   game: '<rect x="1.6" y="3.3" width="8.8" height="5.4" rx="2.4" stroke="currentColor" stroke-width="1.15"/><path d="M4.1 4.9v2.2M3 6h2.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><circle cx="7.9" cy="5.4" r=".6" fill="currentColor"/><circle cx="8.9" cy="6.6" r=".6" fill="currentColor"/>',
   folder: '<path d="M1.8 3.1a.9.9 0 0 1 .9-.9h2l1 1.2h3.6a.9.9 0 0 1 .9.9v4.6a.9.9 0 0 1-.9.9H2.7a.9.9 0 0 1-.9-.9V3.1Z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/>',
   expand: '<path d="M7.2 2.2h2.6v2.6M4.8 9.8H2.2V7.2M9.8 2.2 6.8 5.2M2.2 9.8l3-3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>',
+  music: '<circle cx="6" cy="6" r="4.1" stroke="currentColor" stroke-width="1.15"/><circle cx="6" cy="6" r="1.2" fill="currentColor"/>',
+  film: '<rect x="1.5" y="2.6" width="9" height="6.8" rx="1" stroke="currentColor" stroke-width="1.15"/><path d="M3.6 2.6v6.8M8.4 2.6v6.8" stroke="currentColor" stroke-width="1"/>',
   external: '<path d="M3.4 8.6 8.6 3.4M4.7 3.4h3.9v3.9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 
@@ -189,7 +193,7 @@ export const CursorLabel: React.FC = () => {
       ref={pillRef}
       data-show="false"
       aria-hidden="true"
-      className="aden-cursor-pill pointer-events-none fixed top-0 left-0 z-[100] hidden md:inline-flex items-center whitespace-nowrap rounded-full px-3 py-[6px] text-[11.5px] font-medium leading-none tracking-[-0.012em] will-change-transform no-print"
+      className="aden-cursor-pill pointer-events-none fixed top-0 left-0 z-[120] hidden md:inline-flex items-center whitespace-nowrap rounded-full px-3 py-[6px] text-[11.5px] font-medium leading-none tracking-[-0.012em] will-change-transform no-print"
     >
       <span className="aden-cursor-shell">
         <svg

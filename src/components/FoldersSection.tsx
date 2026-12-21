@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,11 +12,14 @@ import {
   Shuffle,
   X,
 } from 'lucide-react';
-import type { BookmarkItem, ProjectItem, ReadingShelfItem } from '../data/portfolioData';
+import type { FavoriteAlbum, InterestItem, ReadingShelfItem } from '../data/portfolioData';
+import type { CinemaCaseStudy } from '../data/cinemaCaseStudies';
+import { ReadingRoomShelf } from './ReadingRoomShelf';
+import { VinylCrate } from './VinylCrate';
 
+export type ArchiveRoomId = 'rack' | 'listening' | 'frame' | 'grandstand';
 export type PhotoChapter = 'all' | 'roads' | 'gatherings' | 'quiet';
 type GalleryViewMode = 'contact' | 'deck';
-type ActiveFolderId = 'me' | 'roads' | 'books' | 'feed' | null;
 
 export interface MePhoto {
   id: string;
@@ -30,7 +34,7 @@ export interface MePhoto {
   objectPosition: string;
 }
 
-const ME_PHOTOS: MePhoto[] = [
+export const ME_PHOTOS: MePhoto[] = [
   {
     id: 'ladakh-himalayan',
     frame: '01',
@@ -201,6 +205,13 @@ const ME_PHOTOS: MePhoto[] = [
   },
 ];
 
+const ROOM_ORDER: Array<{ id: ArchiveRoomId; label: string; shortLabel: string }> = [
+  { id: 'rack', label: 'Off the Rack', shortLabel: 'Photos' },
+  { id: 'listening', label: 'The Listening Room', shortLabel: 'Listening' },
+  { id: 'frame', label: 'The Frame', shortLabel: 'Cinema' },
+  { id: 'grandstand', label: 'The Grandstand', shortLabel: 'Ideas' },
+];
+
 const CHAPTER_TABS: Array<{ id: PhotoChapter; label: string }> = [
   { id: 'all', label: 'All' },
   { id: 'roads', label: 'Roads' },
@@ -210,11 +221,30 @@ const CHAPTER_TABS: Array<{ id: PhotoChapter; label: string }> = [
 
 const DECK_TILTS = [-2.4, 1.7, -1.1, 2.3, -1.9, 1.4, -0.8, 2.0, -1.6, 1.1, -2.1, 1.5, -1.0, 1.9];
 
+export interface AboutEssays {
+  heading: string;
+  introLine: string;
+  leadParagraphs: string[];
+  paragraphs: string[];
+  closingLine: string;
+}
+
 interface FoldersSectionProps {
+  activeRoom: ArchiveRoomId | null;
+  activePhotoId: string | null;
+  activeAlbumId: string | null;
+  onOpenRoom: (room: ArchiveRoomId, replace?: boolean) => void;
+  onOpenPhoto: (photoId: string, replace?: boolean) => void;
+  onOpenAlbum: (albumId: string, replace?: boolean) => void;
+  onStepBack: () => void;
+  onCloseAll: () => void;
+  about: AboutEssays;
+  interests: InterestItem[];
   books: ReadingShelfItem[];
-  projects: ProjectItem[];
-  bookmarks: BookmarkItem[];
-  onSelectProject: (project: ProjectItem) => void;
+  albums: FavoriteAlbum[];
+  letterboxdUrl: string;
+  cinemaStudy: CinemaCaseStudy;
+  onOpenCaseStudy: (slug: string, fromRoom?: ArchiveRoomId) => void;
 }
 
 interface FolderStackCard {
@@ -224,66 +254,68 @@ interface FolderStackCard {
   kicker?: string;
   bg?: string;
   fg?: string;
-  kind?: 'photo' | 'feed-card' | 'spine';
+  kind?: 'photo' | 'sleeve' | 'slate';
 }
 
-/** Tactile front-plate embossed glyph matching adenekan.me */
-const FolderGlyph: React.FC<{ kind: 'me' | 'photos' | 'books' | 'feed' }> = ({ kind }) => {
-  if (kind === 'me') {
+const FolderGlyph: React.FC<{ kind: ArchiveRoomId }> = ({ kind }) => {
+  if (kind === 'rack') {
     return (
-      <div className="relative h-9 w-11 opacity-90 transition-opacity duration-300 group-hover:opacity-100 max-sm:scale-[0.72]">
+      <div className="relative h-9 w-11 opacity-90 transition-opacity duration-300 group-hover:opacity-100 max-sm:scale-[0.74]">
         <div className="absolute top-0 left-[13px] size-[17px] rounded-full border-[2.4px] border-[var(--folder-glyph)]" />
         <div className="absolute top-[20px] left-[4px] h-[16px] w-9 rounded-t-full border-[2.4px] border-b-0 border-[var(--folder-glyph)]" />
       </div>
     );
   }
-  if (kind === 'photos') {
+  if (kind === 'listening') {
     return (
-      <div className="relative h-9 w-11 opacity-90 transition-opacity duration-300 group-hover:opacity-100 max-sm:scale-[0.72]">
-        <div className="absolute top-0 left-0 h-[24px] w-[29px] -rotate-8 rounded-[6px] border-[2.4px] border-[var(--folder-glyph)]" />
-        <div className="absolute top-[9px] left-[11px] h-[24px] w-[30px] rounded-[6px] border-[2.4px] border-[var(--folder-glyph)] bg-[var(--folder-front-a)]" />
+      <div className="relative h-9 w-11 opacity-90 transition-opacity duration-300 group-hover:opacity-100 max-sm:scale-[0.74]">
+        <div className="absolute top-[2px] left-[6px] size-8 rounded-full border-[2.4px] border-[var(--folder-glyph)]" />
+        <div className="absolute top-[14px] left-[18px] size-2 rounded-full bg-[var(--folder-glyph)]" />
       </div>
     );
   }
-  if (kind === 'books') {
+  if (kind === 'frame') {
     return (
-      <div className="relative h-9 w-11 opacity-90 transition-opacity duration-300 group-hover:opacity-100 max-sm:scale-[0.72]">
-        <div className="absolute top-1 left-1 h-[27px] w-[17px] rounded-l-[5px] border-[2.4px] border-r-[1.2px] border-[var(--folder-glyph)]" />
-        <div className="absolute top-1 right-1 h-[27px] w-[17px] rounded-r-[5px] border-[2.4px] border-l-[1.2px] border-[var(--folder-glyph)]" />
+      <div className="relative h-9 w-11 opacity-90 transition-opacity duration-300 group-hover:opacity-100 max-sm:scale-[0.74]">
+        <div className="absolute inset-x-[4px] top-[5px] bottom-[5px] rounded-[5px] border-[2.4px] border-[var(--folder-glyph)]" />
+        <div className="absolute left-[11px] top-[5px] bottom-[5px] w-[2px] bg-[var(--folder-glyph)]" />
+        <div className="absolute right-[11px] top-[5px] bottom-[5px] w-[2px] bg-[var(--folder-glyph)]" />
       </div>
     );
   }
   return (
-    <div className="relative h-9 w-11 opacity-90 transition-opacity duration-300 group-hover:opacity-100 max-sm:scale-[0.72]">
-      <div className="absolute top-0 left-[3px] h-[15px] w-[38px] rounded-[5px] border-[2.4px] border-[var(--folder-glyph)]" />
-      <div className="absolute top-[19px] left-[3px] h-[16px] w-[38px] rounded-t-[5px] border-[2.4px] border-b-0 border-[var(--folder-glyph)]" />
+    <div className="relative h-9 w-11 opacity-90 transition-opacity duration-300 group-hover:opacity-100 max-sm:scale-[0.74]">
+      <div className="absolute top-1 left-1 h-[27px] w-[17px] rounded-l-[5px] border-[2.4px] border-r-[1.2px] border-[var(--folder-glyph)]" />
+      <div className="absolute top-1 right-1 h-[27px] w-[17px] rounded-r-[5px] border-[2.4px] border-l-[1.2px] border-[var(--folder-glyph)]" />
     </div>
   );
 };
 
 interface FolderTileProps {
+  room: ArchiveRoomId;
   label: string;
   meta: string;
   cursorLabel: string;
-  glyph: 'me' | 'photos' | 'books' | 'feed';
+  cursorIcon: string;
   stack: FolderStackCard[];
   onOpen: () => void;
   expanded: boolean;
 }
 
 const FolderTile: React.FC<FolderTileProps> = ({
+  room,
   label,
   meta,
   cursorLabel,
-  glyph,
+  cursorIcon,
   stack,
   onOpen,
   expanded,
 }) => {
   const cardMotion = [
-    'top-[6%] inset-x-[13%] -rotate-[3.5deg] group-hover:-translate-x-[23%] group-hover:-translate-y-[18px] sm:group-hover:-translate-y-[22px] group-hover:-rotate-[11deg]',
-    'top-[11%] inset-x-[11%] rotate-[2.5deg] group-hover:translate-x-[23%] group-hover:-translate-y-[18px] sm:group-hover:-translate-y-[22px] group-hover:rotate-[10deg]',
-    'top-[17%] inset-x-[15%] -rotate-[1deg] group-hover:-translate-y-[28px] sm:group-hover:-translate-y-[36px] group-hover:rotate-0',
+    'top-[6%] inset-x-[13%] -rotate-[3.5deg] group-hover:-translate-x-[23%] group-hover:-translate-y-[18px] sm:group-hover:-translate-y-[24px] group-hover:-rotate-[11deg] group-focus-visible:-translate-x-[20%] group-focus-visible:-translate-y-[16px] group-focus-visible:-rotate-[10deg]',
+    'top-[11%] inset-x-[11%] rotate-[2.5deg] group-hover:translate-x-[23%] group-hover:-translate-y-[18px] sm:group-hover:-translate-y-[24px] group-hover:rotate-[10deg] group-focus-visible:translate-x-[20%] group-focus-visible:-translate-y-[16px] group-focus-visible:rotate-[9deg]',
+    'top-[17%] inset-x-[15%] -rotate-[1deg] group-hover:-translate-y-[28px] sm:group-hover:-translate-y-[38px] group-hover:rotate-0 group-focus-visible:-translate-y-[24px] group-focus-visible:rotate-0',
   ];
 
   return (
@@ -293,22 +325,19 @@ const FolderTile: React.FC<FolderTileProps> = ({
       aria-haspopup="dialog"
       aria-expanded={expanded}
       data-cursor={cursorLabel}
-      data-cursor-icon="folder"
-      className="group flex w-full cursor-pointer flex-col items-center gap-2.5 sm:gap-3 rounded-[16px] text-center transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+      data-cursor-icon={cursorIcon}
+      className="group flex w-full cursor-pointer flex-col items-center gap-2.5 sm:gap-3 rounded-[16px] text-center transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
     >
-      <div aria-hidden="true" className="relative aspect-[1.2] w-[min(152px,100%)] sm:w-full">
+      <div aria-hidden="true" className="relative aspect-[1.2] w-[min(156px,100%)] sm:w-full">
         {/* Back tab */}
-        <div className="absolute top-0 left-0 h-[28%] w-[41%] rounded-tl-[11px] bg-[var(--folder-back)]" />
-        {/* Responsive SVG shoulder curve joined flush from y=0 into back plate */}
+        <div className="absolute top-0 left-0 h-[28%] w-[41.5%] rounded-tl-[11px] bg-[var(--folder-back)]" />
+        {/* Seamless flush SVG shoulder curve */}
         <svg
           viewBox="0 0 28 24"
           preserveAspectRatio="none"
-          className="absolute top-0 left-[40.5%] h-[11%] w-[16%] pointer-events-none"
+          className="absolute top-0 left-[40.2%] h-[11.5%] w-[16.5%] pointer-events-none"
         >
-          <path
-            d="M0 0 C11 0, 14 21, 28 21 L28 24 L0 24 Z"
-            fill="var(--folder-back)"
-          />
+          <path d="M0 0 C11 0, 14 21, 28 21 L28 25 L0 25 Z" fill="var(--folder-back)" />
         </svg>
         {/* Back plate */}
         <div className="absolute inset-x-0 top-[9.5%] bottom-0 rounded-[12px] bg-[var(--folder-back)] shadow-[inset_0_0_0_0.5px_var(--folder-rim)]" />
@@ -319,7 +348,7 @@ const FolderTile: React.FC<FolderTileProps> = ({
             <div
               key={idx}
               style={item.bg ? { backgroundColor: item.bg, color: item.fg ?? '#ededeb' } : undefined}
-              className={`absolute h-[94%] origin-[50%_140%] overflow-hidden rounded-[7px] bg-[var(--bg-surface)] shadow-[0_3px_10px_rgba(0,0,0,0.20),inset_0_0_0_0.5px_rgba(255,255,255,0.12)] transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none ${cardMotion[idx]}`}
+              className={`absolute h-[94%] origin-[50%_140%] overflow-hidden rounded-[7px] bg-[var(--bg-surface)] shadow-[0_4px_12px_rgba(0,0,0,0.22),inset_0_0_0_0.5px_rgba(255,255,255,0.12)] transition-transform duration-500 ease-[cubic-bezier(0.32,1.38,0.64,1)] motion-reduce:transition-none will-change-transform ${cardMotion[idx]}`}
             >
               {item.src ? (
                 <img
@@ -327,28 +356,31 @@ const FolderTile: React.FC<FolderTileProps> = ({
                   alt=""
                   loading="lazy"
                   decoding="async"
+                  referrerPolicy="no-referrer"
                   style={{ objectPosition: item.objectPosition ?? 'center' }}
                   className="size-full object-cover"
                 />
-              ) : item.kind === 'feed-card' ? (
+              ) : item.kind === 'slate' ? (
                 <div className="flex size-full flex-col justify-between p-2 text-left">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="size-1.5 rounded-full bg-current opacity-60" />
-                    <span className="font-mono-code text-[7.5px] opacity-45">{item.kicker}</span>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="block h-[2px] w-6 rounded-full bg-current opacity-20" />
-                    <span className="block font-sans text-[9.5px] font-medium leading-tight tracking-[-0.02em] opacity-90 truncate">
-                      {item.label}
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono-code text-[7.5px] opacity-55 tabular-nums">
+                      {item.kicker}
                     </span>
+                    <span className="h-[1px] w-4 bg-current opacity-30" />
                   </div>
+                  <span className="font-serif-editorial text-[13px] italic leading-tight opacity-92 truncate">
+                    {item.label}
+                  </span>
                 </div>
               ) : (
                 <div className="flex size-full flex-col justify-between p-2 text-left">
-                  <span className="h-1 w-5 rounded-full bg-current opacity-35" />
-                  <span className="font-mono-code text-[9px] font-medium leading-tight opacity-85 line-clamp-2">
-                    {item.label}
-                  </span>
+                  <span className="font-mono-code text-[7.5px] opacity-50">{item.kicker}</span>
+                  <div className="space-y-1">
+                    <span className="block h-[1px] w-5 bg-current opacity-25" />
+                    <span className="block font-sans text-[9.5px] font-medium leading-tight tracking-[-0.015em] opacity-90 truncate">
+                      {item.label}
+                    </span>
+                  </div>
                 </div>
               )}
             </div>
@@ -356,45 +388,163 @@ const FolderTile: React.FC<FolderTileProps> = ({
         </div>
 
         {/* Front tactile plate */}
-        <div className="absolute inset-x-0 top-[21.5%] bottom-0 flex items-center justify-center rounded-[12px] bg-[linear-gradient(180deg,var(--folder-front-a)_0%,var(--folder-front-b)_100%)] shadow-[inset_0_-1px_0_var(--folder-lip),inset_0_1px_0_var(--folder-lip),inset_0_0_0_0.5px_var(--folder-rim),0_-3px_10px_var(--folder-shadow)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-[1.5px]">
-          <FolderGlyph kind={glyph} />
+        <div className="absolute inset-x-0 top-[21.5%] bottom-0 flex items-center justify-center rounded-[12px] bg-[linear-gradient(180deg,var(--folder-front-a)_0%,var(--folder-front-b)_100%)] shadow-[inset_0_-1px_0_var(--folder-lip),inset_0_1px_0_var(--folder-lip),inset_0_0_0_0.5px_var(--folder-rim),0_-3px_10px_var(--folder-shadow)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-[1.5px] group-focus-visible:translate-y-[1.5px]">
+          <FolderGlyph kind={room} />
         </div>
       </div>
 
       <div className="flex flex-col items-center gap-0.5">
-        <span className="text-[14px] font-normal tracking-[-0.015em] text-[var(--text-primary)] transition-colors duration-200 group-hover:text-[var(--accent)]">
+        <span className="text-[13.5px] sm:text-[14px] font-normal leading-snug tracking-[-0.015em] text-[var(--text-primary)] transition-colors duration-200 group-hover:text-[var(--accent)]">
           {label}
         </span>
-        <span className="font-mono-code text-[10.5px] text-[var(--text-faint)] tabular-nums">
-          {meta}
-        </span>
+        <span className="font-mono-code text-[10.5px] text-[var(--text-faint)]">{meta}</span>
       </div>
     </button>
   );
 };
 
+interface RoomPagerProps {
+  current: ArchiveRoomId;
+  onSelect: (room: ArchiveRoomId) => void;
+}
+
+const RoomPager: React.FC<RoomPagerProps> = ({ current, onSelect }) => {
+  const idx = ROOM_ORDER.findIndex((r) => r.id === current);
+  const prev = ROOM_ORDER[(idx - 1 + ROOM_ORDER.length) % ROOM_ORDER.length];
+  const next = ROOM_ORDER[(idx + 1) % ROOM_ORDER.length];
+
+  return (
+    <div className="mt-14 border-t border-[var(--border-subtle)] pt-6 pb-4 flex items-center justify-between gap-4">
+      <button
+        type="button"
+        onClick={() => onSelect(prev.id)}
+        className="group flex flex-col items-start gap-0.5 text-left cursor-pointer min-w-0"
+      >
+        <span className="inline-flex items-center gap-1.5 font-mono-code text-[10.5px] text-[var(--text-muted)]">
+          <ArrowLeft className="size-3 transition-transform duration-150 group-hover:-translate-x-0.5" />
+          <span>Previous</span>
+        </span>
+        <span className="truncate text-[14px] font-medium tracking-[-0.015em] text-[var(--text-primary)]">
+          {prev.label}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onSelect(next.id)}
+        className="group flex flex-col items-end gap-0.5 text-right cursor-pointer min-w-0"
+      >
+        <span className="inline-flex items-center gap-1.5 font-mono-code text-[10.5px] text-[var(--text-muted)]">
+          <span>Next</span>
+          <ArrowRight className="size-3 transition-transform duration-150 group-hover:translate-x-0.5" />
+        </span>
+        <span className="truncate text-[14px] font-medium tracking-[-0.015em] text-[var(--text-primary)]">
+          {next.label}
+        </span>
+      </button>
+    </div>
+  );
+};
+
 export const FoldersSection: React.FC<FoldersSectionProps> = ({
+  activeRoom,
+  activePhotoId,
+  activeAlbumId,
+  onOpenRoom,
+  onOpenPhoto,
+  onOpenAlbum,
+  onStepBack,
+  onCloseAll,
+  about,
+  interests,
   books,
-  projects,
-  bookmarks,
-  onSelectProject,
+  albums,
+  letterboxdUrl,
+  cinemaStudy,
+  onOpenCaseStudy,
 }) => {
-  const [activeFolder, setActiveFolder] = useState<ActiveFolderId>(null);
+  // Smooth mount/exit animation strictly decoupled from browser history
+  const [mountedRoom, setMountedRoom] = useState<ArchiveRoomId | null>(activeRoom);
+  const mountedRoomRef = useRef<ArchiveRoomId | null>(activeRoom);
+  const [overlayState, setOverlayState] = useState<'opening' | 'open' | 'closing'>('opening');
+  const closeTimerRef = useRef<number | null>(null);
+  const deckTimerRef = useRef<number | null>(null);
+
+  // Off the Rack viewer state
   const [chapter, setChapter] = useState<PhotoChapter>('all');
   const [viewMode, setViewMode] = useState<GalleryViewMode>('contact');
-  const [lightboxId, setLightboxId] = useState<string | null>(null);
-  const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
-
-  // Deck state with live drag/flick physics
   const [deckOrder, setDeckOrder] = useState<string[]>(() => ME_PHOTOS.map((p) => p.id));
   const [deckIndex, setDeckIndex] = useState(0);
   const [dragX, setDragX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [deckFling, setDeckFling] = useState<'left' | 'right' | null>(null);
-  const dragStartRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+
+  const dragStartRef = useRef<{ x: number; moved: boolean } | null>(null);
   const touchStartX = useRef<number | null>(null);
   const deckStripRef = useRef<HTMLDivElement | null>(null);
   const lightboxStripRef = useRef<HTMLDivElement | null>(null);
+  const roomScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+      if (deckTimerRef.current) window.clearTimeout(deckTimerRef.current);
+    };
+  }, []);
+
+  // Smooth open/switch/exit overlay transitions without self-canceling rAFs
+  useEffect(() => {
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+
+    if (activeRoom) {
+      const wasClosed = mountedRoomRef.current === null;
+      mountedRoomRef.current = activeRoom;
+      setMountedRoom(activeRoom);
+      if (wasClosed) {
+        setOverlayState('opening');
+        let raf2 = 0;
+        const raf1 = window.requestAnimationFrame(() => {
+          raf2 = window.requestAnimationFrame(() => setOverlayState('open'));
+        });
+        return () => {
+          window.cancelAnimationFrame(raf1);
+          if (raf2) window.cancelAnimationFrame(raf2);
+        };
+      }
+      setOverlayState('open');
+      return;
+    }
+
+    if (mountedRoomRef.current) {
+      setOverlayState('closing');
+      closeTimerRef.current = window.setTimeout(() => {
+        mountedRoomRef.current = null;
+        setMountedRoom(null);
+        closeTimerRef.current = null;
+      }, 240);
+    }
+  }, [activeRoom]);
+
+  // Reset room scroll when changing rooms or opening/closing album detail
+  useEffect(() => {
+    if (roomScrollRef.current) {
+      roomScrollRef.current.scrollTop = 0;
+    }
+  }, [mountedRoom, activeAlbumId]);
+
+  const interestById = useMemo(
+    () => new Map(interests.map((item) => [item.id, item])),
+    [interests]
+  );
+
+  const musicInterest = interestById.get('music');
+  const cinemaInterest = interestById.get('cinema');
+  const booksInterest = interestById.get('books');
+  const philosophyInterest = interestById.get('philosophy');
+  const footballInterest = interestById.get('football');
 
   const visiblePhotos = useMemo(() => {
     if (chapter === 'all') return ME_PHOTOS;
@@ -411,46 +561,33 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
   const activeDeckPhoto = orderedDeck[safeDeckIndex];
 
   const lightboxIndex = useMemo(() => {
-    if (!lightboxId) return -1;
-    return visiblePhotos.findIndex((p) => p.id === lightboxId);
-  }, [lightboxId, visiblePhotos]);
+    if (!activePhotoId) return -1;
+    const inVisible = visiblePhotos.findIndex((p) => p.id === activePhotoId);
+    return inVisible >= 0 ? inVisible : ME_PHOTOS.findIndex((p) => p.id === activePhotoId);
+  }, [activePhotoId, visiblePhotos]);
 
-  const lightboxPhoto = lightboxIndex >= 0 ? visiblePhotos[lightboxIndex] : null;
-  const selectedBook = useMemo(
-    () => (selectedBookId ? books.find((b) => b.id === selectedBookId) ?? null : null),
-    [books, selectedBookId]
-  );
+  const lightboxList = useMemo(() => {
+    if (!activePhotoId) return visiblePhotos;
+    return visiblePhotos.some((p) => p.id === activePhotoId) ? visiblePhotos : ME_PHOTOS;
+  }, [activePhotoId, visiblePhotos]);
 
-  const openPhotoFolder = useCallback((initialChapter: PhotoChapter, folder: 'me' | 'roads') => {
-    setChapter(initialChapter);
-    setDeckIndex(0);
-    setDragX(0);
-    setDeckFling(null);
-    setLightboxId(null);
-    setViewMode('contact');
-    setActiveFolder(folder);
-  }, []);
-
-  const closeAll = useCallback(() => {
-    setLightboxId(null);
-    setSelectedBookId(null);
-    setActiveFolder(null);
-  }, []);
+  const lightboxPhoto = lightboxIndex >= 0 ? lightboxList[lightboxIndex] : null;
 
   const stepLightbox = useCallback(
     (delta: number) => {
-      if (visiblePhotos.length === 0 || lightboxIndex < 0) return;
-      const next = (lightboxIndex + delta + visiblePhotos.length) % visiblePhotos.length;
-      setLightboxId(visiblePhotos[next].id);
+      if (lightboxList.length === 0 || lightboxIndex < 0) return;
+      const next = (lightboxIndex + delta + lightboxList.length) % lightboxList.length;
+      onOpenPhoto(lightboxList[next].id, true);
     },
-    [visiblePhotos, lightboxIndex]
+    [lightboxList, lightboxIndex, onOpenPhoto]
   );
 
   const stepDeck = useCallback(
     (dir: 'prev' | 'next') => {
       if (orderedDeck.length <= 1 || deckFling) return;
       setDeckFling(dir === 'next' ? 'left' : 'right');
-      window.setTimeout(() => {
+      if (deckTimerRef.current) window.clearTimeout(deckTimerRef.current);
+      deckTimerRef.current = window.setTimeout(() => {
         setDeckIndex((prev) =>
           dir === 'next'
             ? (prev + 1) % orderedDeck.length
@@ -458,12 +595,17 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
         );
         setDragX(0);
         setDeckFling(null);
+        deckTimerRef.current = null;
       }, 190);
     },
     [orderedDeck.length, deckFling]
   );
 
   const shuffleDeck = useCallback(() => {
+    if (deckTimerRef.current) {
+      window.clearTimeout(deckTimerRef.current);
+      deckTimerRef.current = null;
+    }
     setDeckOrder((prev) => {
       const copy = [...prev];
       for (let i = copy.length - 1; i > 0; i -= 1) {
@@ -472,11 +614,11 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
       }
       return copy;
     });
+    setDeckFling(null);
     setDeckIndex(0);
     setDragX(0);
   }, []);
 
-  // Auto-center active thumbnail in Deck & Lightbox filmstrips
   useEffect(() => {
     if (viewMode !== 'deck' || !deckStripRef.current) return;
     const btn = deckStripRef.current.querySelector<HTMLButtonElement>('[data-current="true"]');
@@ -489,29 +631,23 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
     btn?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
   }, [lightboxPhoto]);
 
-  // Body scroll lock & Escape / Arrow keyboard controls
+  // Body scroll lock & Escape / Arrow keyboard handling
   useEffect(() => {
-    if (!activeFolder) return;
+    if (!mountedRoom) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (lightboxId) {
-          setLightboxId(null);
-        } else if (selectedBookId) {
-          setSelectedBookId(null);
-        } else {
-          setActiveFolder(null);
-        }
+        onStepBack();
         return;
       }
-      if (lightboxId) {
+      if (lightboxPhoto) {
         if (e.key === 'ArrowRight') stepLightbox(1);
         if (e.key === 'ArrowLeft') stepLightbox(-1);
         return;
       }
-      if ((activeFolder === 'me' || activeFolder === 'roads') && viewMode === 'deck') {
+      if (mountedRoom === 'rack' && viewMode === 'deck') {
         if (e.key === 'ArrowRight') stepDeck('next');
         if (e.key === 'ArrowLeft') stepDeck('prev');
       }
@@ -522,12 +658,11 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [activeFolder, lightboxId, selectedBookId, stepLightbox, viewMode, stepDeck]);
+  }, [mountedRoom, lightboxPhoto, onStepBack, stepLightbox, viewMode, stepDeck]);
 
-  // Live pointer drag handlers for the top Polaroid card
   const handleDeckPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
-    dragStartRef.current = { x: e.clientX, y: e.clientY, moved: false };
+    dragStartRef.current = { x: e.clientX, moved: false };
     setIsDragging(true);
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -541,6 +676,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
 
   const handleDeckPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragStartRef.current) return;
+    const finalDx = e.clientX - dragStartRef.current.x;
     const { moved } = dragStartRef.current;
     dragStartRef.current = null;
     setIsDragging(false);
@@ -548,9 +684,9 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
 
-    if (dragX < -72) {
+    if (finalDx < -68) {
       stepDeck('next');
-    } else if (dragX > 72) {
+    } else if (finalDx > 68) {
       stepDeck('prev');
     } else if (!moved) {
       setDragX(0);
@@ -573,11 +709,8 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
     stepLightbox(dx < 0 ? 1 : -1);
   };
 
-  // Pick 3 crisp book covers that exist on disk
-  const coverBooks = books.filter((b) => Boolean(b.coverUrl)).slice(0, 3);
-  const isPhotoModal = activeFolder === 'me' || activeFolder === 'roads';
+  const coverBooks = useMemo(() => books.filter((b) => Boolean(b.coverUrl)).slice(0, 3), [books]);
 
-  // Compute ordered visible slice (front 4 cards rendered with stable photo.id keys)
   const deckStackItems = useMemo(() => {
     const count = Math.min(4, orderedDeck.length);
     const items: Array<{ photo: MePhoto; depth: number; itemIdx: number }> = [];
@@ -589,10 +722,37 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
     return items;
   }, [orderedDeck, safeDeckIndex]);
 
+  const essayMinutes = useMemo(() => {
+    const words = [...about.leadParagraphs, ...about.paragraphs, about.closingLine]
+      .join(' ')
+      .split(/\s+/)
+      .filter(Boolean).length;
+    return Math.max(1, Math.round(words / 180));
+  }, [about]);
+
+  const selectedAlbum = useMemo(
+    () => (activeAlbumId ? albums.find((a) => a.id === activeAlbumId) ?? null : null),
+    [activeAlbumId, albums]
+  );
+
+  const currentRoomIdx = ROOM_ORDER.findIndex((r) => r.id === mountedRoom);
+  const currentMeta = ROOM_ORDER[currentRoomIdx] ?? null;
+  const nextRoom = currentRoomIdx >= 0 ? ROOM_ORDER[(currentRoomIdx + 1) % ROOM_ORDER.length] : null;
+  const prevRoom =
+    currentRoomIdx >= 0
+      ? ROOM_ORDER[(currentRoomIdx - 1 + ROOM_ORDER.length) % ROOM_ORDER.length]
+      : null;
+
+  const backLabel = activeAlbumId
+    ? 'Back to crate'
+    : lightboxPhoto
+      ? 'Off the Rack'
+      : 'Folders';
+
   return (
     <>
       {/* =================================================================
-          FOLDERS SECTION — Tactile layered folders (adenekan.me craft)
+          FOLDERS INDEX — Four Tactile Archive Folders
          ================================================================= */}
       <section
         id="folders"
@@ -607,19 +767,20 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
             Folders
           </h2>
           <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
-            Snapshots &amp; keepsakes
+            Four rooms
           </span>
         </div>
 
         <div className="px-5 sm:px-6 pt-7 pb-9">
-          <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-4 sm:gap-x-6">
+          <div className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-4 sm:gap-x-6">
             <FolderTile
-              label="Me"
-              meta={`${ME_PHOTOS.length} frames`}
-              cursorLabel="Open Me folder"
-              glyph="me"
-              expanded={activeFolder === 'me'}
-              onOpen={() => openPhotoFolder('all', 'me')}
+              room="rack"
+              label="Off the Rack"
+              meta={`${ME_PHOTOS.length} photos`}
+              cursorLabel="Open Off the Rack"
+              cursorIcon="folder"
+              expanded={activeRoom === 'rack'}
+              onOpen={() => onOpenRoom('rack')}
               stack={[
                 {
                   src: '/assets/me/charminar-night.thumb.webp',
@@ -637,513 +798,881 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
             />
 
             <FolderTile
-              label="On the road"
-              meta="6 frames"
-              cursorLabel="Open road trip"
-              glyph="photos"
-              expanded={activeFolder === 'roads'}
-              onOpen={() => openPhotoFolder('roads', 'roads')}
+              room="listening"
+              label="The Listening Room"
+              meta={`${albums.length} albums · writing`}
+              cursorLabel="Enter Listening Room"
+              cursorIcon="music"
+              expanded={activeRoom === 'listening'}
+              onOpen={() => onOpenRoom('listening')}
               stack={[
                 {
-                  src: '/assets/me/blue-lake.thumb.webp',
-                  objectPosition: '52% 62%',
+                  kind: 'sleeve',
+                  kicker: '1994',
+                  label: 'Illmatic',
+                  bg: '#24201c',
+                  fg: '#f0ece5',
                 },
                 {
-                  src: '/assets/me/classic-350-mist.thumb.webp',
-                  objectPosition: '48% 82%',
+                  kind: 'sleeve',
+                  kicker: '2012',
+                  label: 'ORANGE',
+                  bg: '#332014',
+                  fg: '#f7ede3',
                 },
                 {
-                  src: '/assets/me/golden-pass-bike.thumb.webp',
-                  objectPosition: '50% 56%',
-                },
-              ]}
-            />
-
-            <FolderTile
-              label="Shelf"
-              meta={`${books.length} books`}
-              cursorLabel="Browse books"
-              glyph="books"
-              expanded={activeFolder === 'books'}
-              onOpen={() => {
-                setSelectedBookId(null);
-                setActiveFolder('books');
-              }}
-              stack={
-                coverBooks.length >= 3
-                  ? coverBooks.map((b) => ({ src: b.coverUrl, objectPosition: 'center' }))
-                  : books.slice(0, 3).map((b) => ({
-                      label: b.title,
-                      bg: b.spineBg,
-                      fg: b.spineText,
-                      kind: 'spine' as const,
-                    }))
-              }
-            />
-
-            <FolderTile
-              label="Feed"
-              meta={`${projects.length + bookmarks.length} items`}
-              cursorLabel="Open feed"
-              glyph="feed"
-              expanded={activeFolder === 'feed'}
-              onOpen={() => setActiveFolder('feed')}
-              stack={[
-                {
-                  kind: 'feed-card',
-                  kicker: projects[0]?.index ?? '01',
-                  label: projects[0]?.title ?? 'Airlytics',
-                  bg: '#1c1c1a',
-                  fg: '#ededeb',
-                },
-                {
-                  kind: 'feed-card',
-                  kicker: projects[1]?.index ?? '02',
-                  label: projects[1]?.title ?? 'Buildlog',
-                  bg: '#2c2c29',
-                  fg: '#ededeb',
-                },
-                {
-                  kind: 'feed-card',
-                  kicker: projects[2]?.index ?? '03',
-                  label: projects[2]?.title.split(' ')[0] ?? 'Akath',
+                  kind: 'sleeve',
+                  kicker: 'Crate',
+                  label: `${albums.length} LPs`,
                   bg: '#f2f1ec',
                   fg: '#141413',
                 },
               ]}
+            />
+
+            <FolderTile
+              room="frame"
+              label="The Frame"
+              meta="Cinema"
+              cursorLabel="Enter The Frame"
+              cursorIcon="film"
+              expanded={activeRoom === 'frame'}
+              onOpen={() => onOpenRoom('frame')}
+              stack={[
+                {
+                  kind: 'slate',
+                  kicker: '2024–26',
+                  label: 'Star econ',
+                  bg: '#181817',
+                  fg: '#ededeb',
+                },
+                {
+                  kind: 'slate',
+                  kicker: 'Log',
+                  label: 'Letterboxd',
+                  bg: '#2a2a28',
+                  fg: '#ededeb',
+                },
+                {
+                  kind: 'slate',
+                  kicker: 'Essay',
+                  label: 'Cinema',
+                  bg: '#141413',
+                  fg: '#ededeb',
+                },
+              ]}
+            />
+
+            <FolderTile
+              room="grandstand"
+              label="The Grandstand"
+              meta="Football & ideas"
+              cursorLabel="Enter The Grandstand"
+              cursorIcon="books"
+              expanded={activeRoom === 'grandstand'}
+              onOpen={() => onOpenRoom('grandstand')}
+              stack={
+                coverBooks.length >= 3
+                  ? coverBooks.map((b) => ({ src: b.coverUrl, objectPosition: 'center' }))
+                  : books.slice(0, 3).map((b) => ({
+                      kind: 'sleeve' as const,
+                      kicker: b.shelf,
+                      label: b.title,
+                      bg: b.spineBg,
+                      fg: b.spineText,
+                    }))
+              }
             />
           </div>
         </div>
       </section>
 
       {/* =================================================================
-          FOLDER DRAWER / MODAL — Me Gallery (Contact Sheet + Polaroid Deck)
+          THEME-SYNCED FULL-VIEWPORT ROOM OVERLAY (Portaled above site chrome)
          ================================================================= */}
-      {isPhotoModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Me photo folder"
-          className="ak-modal-backdrop fixed inset-0 z-50 flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]"
-        >
-          {/* Sticky Top Chrome */}
-          <div className="shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 sm:px-8">
-            <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2 text-[14px]">
-                <button
-                  type="button"
-                  onClick={closeAll}
-                  className="text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  Folders
-                </button>
-                <span className="text-[var(--text-faint)]" aria-hidden="true">
-                  /
-                </span>
-                <span className="truncate font-medium tracking-[-0.015em]">
-                  {chapter === 'roads' && activeFolder === 'roads' ? 'On the road' : 'Me'}
-                </span>
-                <span className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
-                  {visiblePhotos.length}
+      {mountedRoom &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={currentMeta?.label ?? 'Archive room'}
+            data-state={overlayState}
+            className="folder-room-overlay fixed inset-0 z-[70] flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+          >
+            {/* Sticky Top Bar — Prominent Sticky Pill Back Button + Close */}
+            <div className="shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-md px-3 sm:px-8">
+              <div className="mx-auto flex h-12 sm:h-14 max-w-5xl items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={onStepBack}
+                    aria-label={`Back to ${backLabel}`}
+                    className="inline-flex h-9 sm:h-10 shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-[13px] font-medium text-[var(--text-primary)] shadow-xs transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-secondary)] cursor-pointer whitespace-nowrap"
+                  >
+                    <ArrowLeft className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>{backLabel}</span>
+                  </button>
+
+                <span className="hidden sm:inline truncate text-[14px] text-[var(--text-muted)]">
+                  {currentMeta?.label}
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
-                <div
-                  role="group"
-                  aria-label="Gallery layout"
-                  className="flex items-center rounded-[7px] border border-[var(--border-subtle)] p-0.5"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('contact')}
-                    aria-pressed={viewMode === 'contact'}
-                    data-cursor="Contact sheet"
-                    className={`inline-flex h-7 items-center gap-1.5 rounded-[5px] px-2.5 font-mono-code text-[11px] transition-colors cursor-pointer ${
-                      viewMode === 'contact'
-                        ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)]'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                    }`}
+              <div className="flex items-center gap-2 shrink-0">
+                {mountedRoom === 'rack' && (
+                  <div
+                    role="group"
+                    aria-label="Gallery layout"
+                    className="flex items-center rounded-[8px] border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-surface)]"
                   >
-                    <Grid className="size-3" aria-hidden="true" />
-                    <span className="hidden sm:inline">Sheet</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('deck')}
-                    aria-pressed={viewMode === 'deck'}
-                    data-cursor="Shuffle deck"
-                    className={`inline-flex h-7 items-center gap-1.5 rounded-[5px] px-2.5 font-mono-code text-[11px] transition-colors cursor-pointer ${
-                      viewMode === 'deck'
-                        ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)]'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    <Layers className="size-3" aria-hidden="true" />
-                    <span className="hidden sm:inline">Deck</span>
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('contact')}
+                      aria-pressed={viewMode === 'contact'}
+                      data-cursor="Contact sheet"
+                      className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] px-2.5 font-mono-code text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
+                        viewMode === 'contact'
+                          ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <Grid className="size-3" aria-hidden="true" />
+                      <span className="hidden sm:inline">Sheet</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('deck')}
+                      aria-pressed={viewMode === 'deck'}
+                      data-cursor="Shuffle deck"
+                      className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] px-2.5 font-mono-code text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
+                        viewMode === 'deck'
+                          ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <Layers className="size-3" aria-hidden="true" />
+                      <span className="hidden sm:inline">Deck</span>
+                    </button>
+                  </div>
+                )}
 
                 <button
                   type="button"
-                  onClick={closeAll}
-                  aria-label="Close folder"
+                  onClick={onCloseAll}
+                  aria-label="Exit folder"
                   data-cursor="Close"
-                  className="inline-flex size-8 items-center justify-center rounded-[7px] border border-[var(--border-subtle)] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   <X className="size-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            {/* Quiet underline chapter filter row */}
-            <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
-              <div className="flex items-center gap-5 overflow-x-auto">
-                {CHAPTER_TABS.map((tab) => {
-                  const active = chapter === tab.id;
-                  const count =
-                    tab.id === 'all'
-                      ? ME_PHOTOS.length
-                      : ME_PHOTOS.filter((p) => p.chapter === tab.id).length;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => {
-                        setChapter(tab.id);
-                        setDeckIndex(0);
-                        setDragX(0);
-                      }}
-                      className={`relative shrink-0 pb-2.5 pt-1 text-[13px] transition-colors cursor-pointer ${
-                        active
-                          ? 'text-[var(--text-primary)] font-medium'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      <span>{tab.label}</span>
-                      <span className="ml-1.5 font-mono-code text-[10px] text-[var(--text-faint)] tabular-nums">
-                        {count}
-                      </span>
-                      {active && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[var(--text-primary)]"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {viewMode === 'deck' && (
-                <button
-                  type="button"
-                  onClick={shuffleDeck}
-                  className="mb-2 inline-flex shrink-0 items-center gap-1.5 font-mono-code text-[11px] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  <Shuffle className="size-3" aria-hidden="true" />
-                  <span>Shuffle</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Scrollable Sheet OR Interactive Polaroid Deck */}
-          {viewMode === 'contact' ? (
-            <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-9">
-              <div className="mx-auto max-w-5xl">
-                <div className="mb-7 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-                  <p className="max-w-md text-[14px] leading-relaxed text-[var(--text-secondary)]">
-                    Between mountain passes, late-night walks, misty balconies, and days dressed up
-                    with friends.
-                  </p>
-                  <span className="font-mono-code text-[11px] text-[var(--text-faint)]">
-                    Tap any frame to inspect
-                  </span>
-                </div>
-
-                {/* Editorial Bento Contact Sheet */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:grid-flow-dense gap-x-5 gap-y-8">
-                  {visiblePhotos.map((photo, idx) => {
-                    const isWide = photo.orientation === 'landscape';
-                    const tilt = DECK_TILTS[idx % DECK_TILTS.length];
-                    return (
-                      <figure
-                        key={photo.id}
-                        style={{ '--card-tilt': `${tilt * 0.5}deg` } as React.CSSProperties}
-                        className={`group flex flex-col gap-2.5 ${isWide ? 'sm:col-span-2' : ''}`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setLightboxId(photo.id)}
-                          data-cursor={`Frame ${photo.frame}`}
-                          data-cursor-icon="expand"
-                          className={`relative block w-full overflow-hidden rounded-[8px] bg-[var(--bg-secondary)] shadow-[inset_0_0_0_0.5px_var(--border-subtle)] text-left transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:rotate-[var(--card-tilt)] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer ${
-                            isWide ? 'aspect-[4/3] sm:aspect-[16/10]' : 'aspect-[3/4]'
-                          }`}
-                        >
-                          <img
-                            src={photo.src}
-                            alt={`${photo.title} — ${photo.place}`}
-                            loading={idx < 4 ? 'eager' : 'lazy'}
-                            decoding="async"
-                            style={{ objectPosition: photo.objectPosition }}
-                            className="size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
-                          />
-                          <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute top-2.5 right-2.5 inline-flex size-7 items-center justify-center rounded-full bg-black/55 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-                          >
-                            <Expand className="size-3.5" />
-                          </span>
-                        </button>
-
-                        <figcaption className="flex items-baseline justify-between gap-3 px-0.5">
-                          <div className="min-w-0">
-                            <span className="font-mono-code mr-2 text-[10.5px] text-[var(--text-faint)] tabular-nums">
-                              {photo.frame}
-                            </span>
-                            <span className="text-[13.5px] font-medium text-[var(--text-primary)]">
-                              {photo.title}
-                            </span>
-                          </div>
-                          <span className="shrink-0 font-mono-code text-[10.5px] text-[var(--text-muted)]">
-                            {photo.place}
-                          </span>
-                        </figcaption>
-                      </figure>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          ) : (
-            /* Physical Draggable Polaroid Deck Mode (stable photo.id keys) */
-            <div className="flex flex-1 flex-col items-center justify-between overflow-hidden px-4 sm:px-8 py-5 sm:py-6">
-              <div className="relative flex w-full max-w-xl flex-1 items-center justify-center min-h-[340px]">
-                {deckStackItems.map(({ photo, depth, itemIdx }) => {
-                  const isTop = depth === 0;
-                  const baseRot =
-                    depth === 0 ? 0 : DECK_TILTS[itemIdx % DECK_TILTS.length] * 1.9;
-                  const dragRot = isTop ? Math.max(-14, Math.min(14, dragX * 0.06)) : 0;
-                  const tx =
-                    isTop && deckFling
-                      ? deckFling === 'left'
-                        ? -210
-                        : 210
-                      : isTop
-                        ? dragX
-                        : depth * 9 * (itemIdx % 2 === 0 ? 1 : -1);
-                  const ty = depth * 6;
-                  const scale = isTop ? 1 : 1 - depth * 0.045;
-                  const rot =
-                    isTop && deckFling
-                      ? deckFling === 'left'
-                        ? -14
-                        : 14
-                      : baseRot + dragRot;
-                  const opacity =
-                    isTop && deckFling
-                      ? 0.1
-                      : isTop
-                        ? Math.max(0.55, 1 - Math.abs(dragX) / 380)
-                        : 1 - depth * 0.15;
-
-                  return (
-                    <div
-                      key={photo.id}
-                      style={{
-                        zIndex: 10 - depth,
-                        transform: `translate3d(${tx}px, ${ty}px, 0) rotate(${rot}deg) scale(${scale})`,
-                        opacity,
-                        touchAction: isTop ? 'pan-y' : 'auto',
-                        transition:
-                          isTop && isDragging
-                            ? 'none'
-                            : 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease',
-                      }}
-                      onPointerDown={isTop ? handleDeckPointerDown : undefined}
-                      onPointerMove={isTop ? handleDeckPointerMove : undefined}
-                      onPointerUp={isTop ? handleDeckPointerUp : undefined}
-                      onPointerCancel={isTop ? handleDeckPointerUp : undefined}
-                      role={isTop ? 'button' : undefined}
-                      tabIndex={isTop ? 0 : undefined}
-                      aria-label={isTop ? `Next photo after ${photo.title}` : undefined}
-                      onKeyDown={(e) => {
-                        if (isTop && (e.key === 'Enter' || e.key === ' ')) {
-                          e.preventDefault();
-                          stepDeck('next');
-                        }
-                      }}
-                      className={`absolute w-[min(364px,88vw)] select-none rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 pb-4 shadow-[0_22px_48px_-18px_rgba(0,0,0,0.42)] will-change-transform ${
-                        isTop
-                          ? isDragging
-                            ? 'cursor-grabbing'
-                            : 'cursor-grab'
-                          : 'pointer-events-none'
-                      }`}
-                    >
-                      <div
-                        className={`relative w-full overflow-hidden rounded-[3px] bg-[var(--bg-secondary)] ${
-                          photo.orientation === 'landscape' ? 'aspect-[4/3]' : 'aspect-[4/5]'
-                        }`}
-                      >
-                        <img
-                          src={photo.src}
-                          alt={`${photo.title} — ${photo.place}`}
-                          decoding="async"
-                          style={{ objectPosition: photo.objectPosition }}
-                          className="size-full object-cover select-none pointer-events-none"
-                          draggable={false}
-                        />
-                        {isTop && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setLightboxId(photo.id);
-                            }}
-                            aria-label={`View ${photo.title} full size`}
-                            data-cursor="Expand"
-                            data-cursor-icon="expand"
-                            className="absolute top-2.5 right-2.5 inline-flex size-8 items-center justify-center rounded-full bg-black/55 text-white transition-transform hover:scale-105 cursor-pointer"
-                          >
-                            <Expand className="size-3.5" />
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="mt-3 flex items-end justify-between gap-3 px-1">
-                        <div className="min-w-0 text-left">
-                          <p className="font-hand text-[22px] leading-none text-[var(--text-primary)] truncate">
-                            {photo.title}
-                          </p>
-                          <p className="mt-1 font-mono-code text-[10.5px] text-[var(--text-muted)]">
-                            {photo.place}
-                          </p>
-                        </div>
-                        <span className="shrink-0 font-mono-code text-[10.5px] text-[var(--text-faint)] tabular-nums">
-                          {photo.frame}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Deck Controls + Auto-Centering Filmstrip */}
-              <div className="mt-3 flex w-full max-w-xl flex-col items-center gap-3">
-                {activeDeckPhoto && (
-                  <p
-                    aria-live="polite"
-                    className="max-w-md text-center text-[12.5px] leading-relaxed text-[var(--text-secondary)]"
-                  >
-                    {activeDeckPhoto.note}
-                  </p>
-                )}
-
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => stepDeck('prev')}
-                    aria-label="Previous photo"
-                    className="inline-flex size-9 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
-                  >
-                    <ArrowLeft className="size-4" />
-                  </button>
-                  <span className="font-mono-code min-w-[58px] text-center text-[11px] text-[var(--text-muted)] tabular-nums">
-                    {String(safeDeckIndex + 1).padStart(2, '0')} /{' '}
-                    {String(orderedDeck.length).padStart(2, '0')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => stepDeck('next')}
-                    aria-label="Next photo"
-                    className="inline-flex size-9 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
-                  >
-                    <ArrowRight className="size-4" />
-                  </button>
-                </div>
-
-                <div
-                  ref={deckStripRef}
-                  className="flex max-w-full items-center gap-1.5 overflow-x-auto px-2 pb-1 pt-0.5"
-                >
-                  {orderedDeck.map((photo, idx) => {
-                    const current = idx === safeDeckIndex;
+            {/* Chapter tabs inside Off the Rack */}
+            {mountedRoom === 'rack' && (
+              <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-1 sm:px-0">
+                <div className="flex items-center gap-5 overflow-x-auto no-scrollbar">
+                  {CHAPTER_TABS.map((tab) => {
+                    const active = chapter === tab.id;
+                    const count =
+                      tab.id === 'all'
+                        ? ME_PHOTOS.length
+                        : ME_PHOTOS.filter((p) => p.chapter === tab.id).length;
                     return (
                       <button
-                        key={photo.id}
+                        key={tab.id}
                         type="button"
-                        data-current={current ? 'true' : undefined}
                         onClick={() => {
+                          if (deckTimerRef.current) {
+                            window.clearTimeout(deckTimerRef.current);
+                            deckTimerRef.current = null;
+                          }
+                          setDeckFling(null);
+                          setChapter(tab.id);
+                          setDeckIndex(0);
                           setDragX(0);
-                          setDeckIndex(idx);
                         }}
-                        aria-label={`Jump to ${photo.title}`}
-                        className={`relative size-9 shrink-0 overflow-hidden rounded-[4px] transition-all cursor-pointer ${
-                          current
-                            ? 'ring-2 ring-[var(--text-primary)] opacity-100 scale-105'
-                            : 'opacity-40 hover:opacity-85'
+                        className={`relative shrink-0 pb-2.5 pt-1 text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                          active
+                            ? 'text-[var(--text-primary)] font-medium'
+                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                         }`}
                       >
-                        <img
-                          src={photo.thumb}
-                          alt=""
-                          loading="lazy"
-                          style={{ objectPosition: photo.objectPosition }}
-                          className="size-full object-cover"
-                        />
+                        <span>{tab.label}</span>
+                        <span className="ml-1.5 font-mono-code text-[10px] text-[var(--text-faint)] tabular-nums">
+                          {count}
+                        </span>
+                        {active && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[var(--text-primary)]"
+                          />
+                        )}
                       </button>
                     );
                   })}
                 </div>
-                <span className="hidden sm:block font-mono-code text-[10px] text-[var(--text-faint)]">
-                  Drag, click card, or use arrow keys
-                </span>
+
+                {viewMode === 'deck' && (
+                  <button
+                    type="button"
+                    onClick={shuffleDeck}
+                    className="mb-2 inline-flex shrink-0 items-center gap-1.5 font-mono-code text-[11px] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
+                  >
+                    <Shuffle className="size-3" aria-hidden="true" />
+                    <span>Shuffle</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* ---------------------------------------------------------------
+              ROOM 1: OFF THE RACK — Personal Photography (14 frames)
+             --------------------------------------------------------------- */}
+          {mountedRoom === 'rack' &&
+            (viewMode === 'contact' ? (
+              <div
+                key="rack-sheet"
+                ref={roomScrollRef}
+                className="folder-room-stage flex-1 overflow-y-auto px-4 sm:px-8 pt-6 pb-8 sm:py-9"
+              >
+                <div className="mx-auto max-w-5xl">
+                  <div className="mb-6 sm:hidden">
+                    <h3 className="font-serif-editorial text-[34px] leading-[1.05] text-[var(--text-primary)]">
+                      Off the Rack
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:grid-flow-dense gap-x-5 gap-y-8">
+                    {visiblePhotos.map((photo, idx) => {
+                      const isWide = photo.orientation === 'landscape';
+                      const tilt = DECK_TILTS[idx % DECK_TILTS.length];
+                      return (
+                        <figure
+                          key={photo.id}
+                          style={{ '--card-tilt': `${tilt * 0.45}deg` } as React.CSSProperties}
+                          className={`group flex flex-col gap-2 ${isWide ? 'sm:col-span-2' : ''}`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => onOpenPhoto(photo.id)}
+                            data-cursor={`Frame ${photo.frame}`}
+                            data-cursor-icon="expand"
+                            className={`relative block w-full overflow-hidden rounded-[8px] bg-[var(--bg-secondary)] shadow-[inset_0_0_0_0.5px_var(--border-subtle)] text-left transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:rotate-[var(--card-tilt)] active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer ${
+                              isWide ? 'aspect-[4/3] sm:aspect-[16/10]' : 'aspect-[3/4]'
+                            }`}
+                          >
+                            <img
+                              src={photo.src}
+                              alt={`${photo.title} — ${photo.place}`}
+                              loading={idx < 4 ? 'eager' : 'lazy'}
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              style={{ objectPosition: photo.objectPosition }}
+                              className="size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute top-2.5 right-2.5 inline-flex size-7 items-center justify-center rounded-full bg-black/55 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+                            >
+                              <Expand className="size-3.5" />
+                            </span>
+                          </button>
+
+                          <figcaption className="flex items-baseline justify-between gap-3 px-0.5">
+                            <div className="min-w-0">
+                              <span className="font-mono-code mr-2 text-[10.5px] text-[var(--text-faint)] tabular-nums">
+                                {photo.frame}
+                              </span>
+                              <span className="text-[13.5px] font-medium text-[var(--text-primary)]">
+                                {photo.title}
+                              </span>
+                            </div>
+                            <span className="shrink-0 font-mono-code text-[10.5px] text-[var(--text-muted)]">
+                              {photo.place}
+                            </span>
+                          </figcaption>
+                        </figure>
+                      );
+                    })}
+                  </div>
+
+                  <RoomPager current="rack" onSelect={(r) => onOpenRoom(r, true)} />
+                </div>
+              </div>
+            ) : (
+              <div
+                key="rack-deck"
+                className="folder-room-stage flex flex-1 flex-col items-center justify-between overflow-y-auto overflow-x-hidden px-4 sm:px-8 py-4 sm:py-6"
+              >
+                <div className="relative flex w-full max-w-xl flex-1 items-center justify-center min-h-[290px] sm:min-h-[360px] py-2">
+                  {deckStackItems.map(({ photo, depth, itemIdx }) => {
+                    const isTop = depth === 0;
+                    const baseRot =
+                      depth === 0 ? 0 : DECK_TILTS[itemIdx % DECK_TILTS.length] * 1.9;
+                    const dragRot = isTop ? Math.max(-14, Math.min(14, dragX * 0.06)) : 0;
+                    const tx =
+                      isTop && deckFling
+                        ? deckFling === 'left'
+                          ? -230
+                          : 230
+                        : isTop
+                          ? dragX
+                          : depth * 9 * (itemIdx % 2 === 0 ? 1 : -1);
+                    const ty = depth * 6;
+                    const scale = isTop ? 1 : 1 - depth * 0.045;
+                    const rot =
+                      isTop && deckFling
+                        ? deckFling === 'left'
+                          ? -14
+                          : 14
+                        : baseRot + dragRot;
+                    const opacity =
+                      isTop && deckFling
+                        ? 0.05
+                        : isTop
+                          ? Math.max(0.55, 1 - Math.abs(dragX) / 380)
+                          : 1 - depth * 0.15;
+
+                    return (
+                      <div
+                        key={photo.id}
+                        style={{
+                          zIndex: 10 - depth,
+                          transform: `translate3d(${tx}px, ${ty}px, 0) rotate(${rot}deg) scale(${scale})`,
+                          opacity,
+                          touchAction: isTop ? 'pan-y' : 'auto',
+                          transition:
+                            isTop && isDragging
+                              ? 'none'
+                              : 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease',
+                        }}
+                        className={`absolute w-[min(276px,72vw)] sm:w-[min(320px,38vh)] select-none rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 pb-3.5 shadow-[0_22px_48px_-18px_rgba(0,0,0,0.42)] will-change-transform ${
+                          isTop
+                            ? isDragging
+                              ? 'cursor-grabbing'
+                              : 'cursor-grab'
+                            : 'pointer-events-none'
+                        }`}
+                      >
+                        <div className="relative w-full">
+                          <div
+                            onPointerDown={isTop ? handleDeckPointerDown : undefined}
+                            onPointerMove={isTop ? handleDeckPointerMove : undefined}
+                            onPointerUp={isTop ? handleDeckPointerUp : undefined}
+                            onPointerCancel={isTop ? handleDeckPointerUp : undefined}
+                            role={isTop ? 'button' : undefined}
+                            tabIndex={isTop ? 0 : undefined}
+                            aria-label={isTop ? `Next photo after ${photo.title}` : undefined}
+                            onKeyDown={(e) => {
+                              if (isTop && (e.key === 'Enter' || e.key === ' ')) {
+                                e.preventDefault();
+                                stepDeck('next');
+                              }
+                            }}
+                            className={`relative w-full overflow-hidden rounded-[3px] bg-[var(--bg-secondary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+                              photo.orientation === 'landscape' ? 'aspect-[4/3]' : 'aspect-[4/5]'
+                            }`}
+                          >
+                            <img
+                              src={photo.src}
+                              alt={`${photo.title} — ${photo.place}`}
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              style={{ objectPosition: photo.objectPosition }}
+                              className="size-full object-cover select-none pointer-events-none"
+                              draggable={false}
+                            />
+                          </div>
+                          {isTop && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenPhoto(photo.id);
+                              }}
+                              aria-label={`View ${photo.title} full size`}
+                              data-cursor="Expand"
+                              data-cursor-icon="expand"
+                              className="absolute top-2.5 right-2.5 z-20 inline-flex size-9 items-center justify-center rounded-full bg-black/60 text-white transition-transform hover:scale-105 cursor-pointer"
+                            >
+                              <Expand className="size-3.5" />
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="mt-3 flex items-end justify-between gap-3 px-1">
+                          <div className="min-w-0 text-left">
+                            <p className="font-hand text-[22px] leading-none text-[var(--text-primary)] truncate">
+                              {photo.title}
+                            </p>
+                            <p className="mt-1 font-mono-code text-[10.5px] text-[var(--text-muted)]">
+                              {photo.place}
+                            </p>
+                          </div>
+                          <span className="shrink-0 font-mono-code text-[10.5px] text-[var(--text-faint)] tabular-nums">
+                            {photo.frame}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-2 flex w-full max-w-xl flex-col items-center gap-2.5">
+                  {activeDeckPhoto && (
+                    <p
+                      aria-live="polite"
+                      className="max-w-md text-center text-[12.5px] leading-relaxed text-[var(--text-secondary)]"
+                    >
+                      {activeDeckPhoto.note}
+                    </p>
+                  )}
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => stepDeck('prev')}
+                      aria-label="Previous photo"
+                      className="inline-flex size-9 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
+                    >
+                      <ArrowLeft className="size-4" />
+                    </button>
+                    <span className="font-mono-code min-w-[58px] text-center text-[11px] text-[var(--text-muted)] tabular-nums">
+                      {String(safeDeckIndex + 1).padStart(2, '0')} /{' '}
+                      {String(orderedDeck.length).padStart(2, '0')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => stepDeck('next')}
+                      aria-label="Next photo"
+                      className="inline-flex size-9 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
+                    >
+                      <ArrowRight className="size-4" />
+                    </button>
+                  </div>
+
+                  <div
+                    ref={deckStripRef}
+                    className="w-full overflow-x-auto px-2 pb-1 pt-0.5 no-scrollbar"
+                  >
+                    <div className="mx-auto flex w-fit items-center gap-1.5">
+                      {orderedDeck.map((photo, idx) => {
+                        const current = idx === safeDeckIndex;
+                        return (
+                          <button
+                            key={photo.id}
+                            type="button"
+                            data-current={current ? 'true' : undefined}
+                            onClick={() => {
+                              if (deckTimerRef.current) {
+                                window.clearTimeout(deckTimerRef.current);
+                                deckTimerRef.current = null;
+                              }
+                              setDeckFling(null);
+                              setDragX(0);
+                              setDeckIndex(idx);
+                            }}
+                            aria-label={`Jump to ${photo.title}`}
+                            className={`relative size-9 shrink-0 overflow-hidden rounded-[4px] transition-all cursor-pointer ${
+                              current
+                                ? 'ring-2 ring-[var(--text-primary)] opacity-100 scale-105'
+                                : 'opacity-40 hover:opacity-85'
+                            }`}
+                          >
+                            <img
+                              src={photo.thumb}
+                              alt=""
+                              loading="lazy"
+                              referrerPolicy="no-referrer"
+                              style={{ objectPosition: photo.objectPosition }}
+                              className="size-full object-cover"
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+
+          {/* ---------------------------------------------------------------
+              ROOM 2: THE LISTENING ROOM — 3D Vinyl Crate + Editorial Essay
+             --------------------------------------------------------------- */}
+          {mountedRoom === 'listening' && (
+            <div
+              key="listening"
+              ref={roomScrollRef}
+              className="folder-room-stage flex-1 overflow-y-auto px-5 sm:px-8 pt-6 pb-8 sm:py-10"
+            >
+              <div className="mx-auto max-w-4xl">
+                {!activeAlbumId && (
+                  <header className="mb-10 space-y-2 border-b border-[var(--border-subtle)] pb-6">
+                    <h3 className="font-serif-editorial text-[40px] sm:text-[52px] leading-[1.02] tracking-[-0.02em] text-[var(--text-primary)]">
+                      The Listening Room
+                    </h3>
+                    {musicInterest && (
+                      <p className="font-serif-editorial italic text-[19px] sm:text-[21px] text-[var(--text-muted)]">
+                        “{musicInterest.description}”
+                      </p>
+                    )}
+                  </header>
+                )}
+
+                <section className={activeAlbumId ? '' : 'pb-16 border-b border-[var(--border-subtle)]'}>
+                  <VinylCrate
+                    albums={albums}
+                    activeAlbumId={activeAlbumId}
+                    onOpenAlbum={(albumId) => onOpenAlbum(albumId, Boolean(activeAlbumId))}
+                    onCloseAlbum={onStepBack}
+                  />
+                </section>
+
+                {/* Personal essay shown below the crate when not viewing one album's tracklist */}
+                {!activeAlbumId && (
+                  <article className="mx-auto max-w-[60ch] pt-16 pb-4">
+                    <header className="space-y-4 pb-8 text-center">
+                      <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                        Personal essay · {essayMinutes} min read
+                      </p>
+                      <h4 className="font-serif-editorial text-[36px] sm:text-[46px] leading-[1.06] tracking-[-0.02em] text-[var(--text-primary)] text-balance">
+                        {about.heading}
+                      </h4>
+                      {about.leadParagraphs[0] && (
+                        <p className="mx-auto max-w-[44ch] font-serif-editorial italic text-[19px] sm:text-[21px] leading-[1.45] text-[var(--text-secondary)]">
+                          {about.leadParagraphs[0]}
+                        </p>
+                      )}
+                    </header>
+
+                    <div className="border-t border-[var(--border-subtle)] pt-9 space-y-6 text-[16px] sm:text-[17px] leading-[1.82] tracking-[-0.005em] text-[var(--text-secondary)]">
+                      {about.leadParagraphs.slice(1).map((para, idx) => (
+                        <p
+                          key={`essay-lead-${idx}`}
+                          className={idx === 0 ? 'editorial-dropcap text-[var(--text-primary)]' : ''}
+                        >
+                          {para}
+                        </p>
+                      ))}
+
+                      <div
+                        aria-hidden="true"
+                        className="flex items-center justify-center gap-3 py-3 text-[var(--text-faint)] select-none"
+                      >
+                        <span className="h-[1px] w-10 bg-[var(--border-subtle)]" />
+                        <span className="font-serif-editorial text-[14px] leading-none">§</span>
+                        <span className="h-[1px] w-10 bg-[var(--border-subtle)]" />
+                      </div>
+
+                      {about.paragraphs.map((para, idx) => {
+                        if (idx === 2) {
+                          return (
+                            <blockquote
+                              key={`essay-quote-${idx}`}
+                              className="my-8 border-t border-b border-[var(--border-subtle)] py-6 text-center"
+                            >
+                              <p className="mx-auto max-w-[38ch] font-serif-editorial italic text-[22px] sm:text-[24px] leading-[1.4] text-[var(--text-primary)]">
+                                “{para}”
+                              </p>
+                            </blockquote>
+                          );
+                        }
+                        return <p key={`essay-body-${idx}`}>{para}</p>;
+                      })}
+                    </div>
+
+                    <footer className="mt-12 flex flex-col items-center gap-3 border-t border-[var(--border-subtle)] pt-8 text-center">
+                      <p className="font-hand text-[26px] leading-snug text-[var(--text-primary)]">
+                        {about.closingLine}
+                      </p>
+                      <span className="font-mono-code text-[10.5px] text-[var(--text-faint)]">
+                        — {about.introLine.replace(/^I'm\s+/i, '').replace(/\.$/, '')}
+                      </span>
+                    </footer>
+                  </article>
+                )}
+
+                {!activeAlbumId && (
+                  <RoomPager current="listening" onSelect={(r) => onOpenRoom(r, true)} />
+                )}
               </div>
             </div>
           )}
-        </div>
-      )}
 
-      {/* =================================================================
-          FULL-SCREEN LIGHTBOX (object-contain, keyboard + swipe + strip)
-         ================================================================= */}
-      {lightboxPhoto && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={lightboxPhoto.title}
-          onTouchStart={handleLightboxTouchStart}
-          onTouchEnd={handleLightboxTouchEnd}
-          className="ak-modal-backdrop fixed inset-0 z-[60] flex flex-col justify-between bg-[#0b0b0a] text-[#ededeb]"
-        >
-          <div className="flex h-14 shrink-0 items-center justify-between px-4 sm:px-6">
-            <span className="font-mono-code text-[11px] text-[#a3a29c] tabular-nums">
-              Frame {lightboxPhoto.frame} · {lightboxIndex + 1} / {visiblePhotos.length}
-            </span>
-            <div className="flex items-center gap-3">
-              <span className="hidden sm:inline font-mono-code text-[10.5px] text-[#73726d]">
-                ← → navigate · esc close
-              </span>
+          {/* ---------------------------------------------------------------
+              ROOM 3: THE FRAME — Fully Theme-Synced Cinema Room
+             --------------------------------------------------------------- */}
+          {mountedRoom === 'frame' && (
+            <div
+              key="frame"
+              ref={roomScrollRef}
+              className="folder-room-stage flex-1 overflow-y-auto px-5 sm:px-8 pt-6 pb-8 sm:py-10"
+            >
+              <div className="mx-auto max-w-4xl">
+                <header className="mb-10 border-b border-[var(--border-subtle)] pb-6 space-y-2">
+                  <h3 className="font-serif-editorial text-[42px] sm:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--text-primary)]">
+                    The Frame
+                  </h3>
+                  {cinemaInterest && (
+                    <p className="font-serif-editorial italic text-[19px] sm:text-[21px] text-[var(--text-muted)]">
+                      {cinemaInterest.description}
+                    </p>
+                  )}
+                </header>
+
+                <section className="pb-12 border-b border-[var(--border-subtle)]">
+                  <div className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-9 space-y-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono-code text-[11px] text-[var(--text-faint)]">
+                      <span>Case study · {cinemaStudy.timeframe}</span>
+                      <span>{cinemaStudy.readTime}</span>
+                    </div>
+
+                    <h4 className="font-serif-editorial text-[30px] sm:text-[42px] leading-[1.1] text-[var(--text-primary)] max-w-[26ch] text-balance">
+                      {cinemaStudy.title}
+                    </h4>
+
+                    <p className="text-[15.5px] leading-[1.78] text-[var(--text-secondary)] max-w-[60ch]">
+                      {cinemaStudy.introParagraphs[0]}
+                    </p>
+
+                    {cinemaStudy.keyStats.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 border-t border-b border-[var(--border-subtle)] py-5">
+                        {cinemaStudy.keyStats.slice(0, 3).map((stat) => (
+                          <div key={stat.label} className="space-y-1">
+                            <p className="font-mono-code text-[22px] sm:text-[26px] leading-none text-[var(--text-primary)] tabular-nums">
+                              {stat.value}
+                            </p>
+                            <p className="text-[12.5px] leading-snug text-[var(--text-muted)]">
+                              {stat.label}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+                      <span className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                        {cinemaStudy.subtitle}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onOpenCaseStudy(cinemaStudy.slug, 'frame')}
+                        data-cursor="Read monograph"
+                        data-cursor-icon="film"
+                        className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[var(--text-primary)] px-5 py-2.5 text-[13px] font-medium text-[var(--bg-canvas)] transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap"
+                      >
+                        <span>Read case study</span>
+                        <ArrowRight className="size-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="pt-10 grid grid-cols-1 md:grid-cols-[150px_1fr] gap-4 md:gap-8">
+                  <span className="font-mono-code text-[11px] text-[var(--text-faint)] pt-1">
+                    Notes
+                  </span>
+                  <div className="space-y-6">
+                    {cinemaInterest && (
+                      <>
+                        <p className="text-[15.5px] leading-[1.78] text-[var(--text-secondary)] max-w-[58ch]">
+                          {cinemaInterest.detail}
+                        </p>
+                        {cinemaInterest.highlights && cinemaInterest.highlights.length > 0 && (
+                          <p className="font-mono-code text-[11.5px] text-[var(--text-muted)]">
+                            {cinemaInterest.highlights.join(' · ')}
+                          </p>
+                        )}
+                      </>
+                    )}
+
+                    <a
+                      href={letterboxdUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-cursor="Open Letterboxd"
+                      data-cursor-icon="external"
+                      className="group inline-flex items-center gap-2 border-b border-[var(--border-strong)] pb-1 text-[14.5px] text-[var(--text-primary)] transition-colors hover:border-[var(--text-primary)]"
+                    >
+                      <span>Letterboxd diary</span>
+                      <ArrowUpRight className="size-3.5 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--text-primary)]" />
+                    </a>
+                  </div>
+                </section>
+
+                <RoomPager current="frame" onSelect={(r) => onOpenRoom(r, true)} />
+              </div>
+            </div>
+          )}
+
+          {/* ---------------------------------------------------------------
+              ROOM 4: THE GRANDSTAND — Football, Philosophy & 3D Bookshelf
+             --------------------------------------------------------------- */}
+          {mountedRoom === 'grandstand' && (
+            <div
+              key="grandstand"
+              ref={roomScrollRef}
+              className="folder-room-stage flex-1 overflow-y-auto px-5 sm:px-8 pt-6 pb-8 sm:py-10"
+            >
+              <div className="mx-auto max-w-5xl">
+                <header className="mb-10 border-b border-[var(--border-subtle)] pb-6">
+                  <h3 className="font-serif-editorial text-[42px] sm:text-[54px] leading-[1.02] tracking-[-0.02em] text-[var(--text-primary)]">
+                    The Grandstand
+                  </h3>
+                </header>
+
+                <section className="pb-12 border-b border-[var(--border-subtle)] grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-0">
+                  {footballInterest && (
+                    <article className="md:pr-10 md:border-r md:border-[var(--border-subtle)] space-y-3.5">
+                      <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                        {footballInterest.title}
+                      </p>
+                      <h4 className="font-serif-editorial text-[27px] leading-[1.2] text-[var(--text-primary)]">
+                        {footballInterest.description}
+                      </h4>
+                      <p className="text-[15.5px] leading-[1.78] text-[var(--text-secondary)] max-w-[46ch]">
+                        {footballInterest.detail}
+                      </p>
+                    </article>
+                  )}
+
+                  {philosophyInterest && (
+                    <article className="md:pl-10 space-y-3.5">
+                      <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                        {philosophyInterest.title}
+                      </p>
+                      <h4 className="font-serif-editorial text-[27px] leading-[1.2] text-[var(--text-primary)]">
+                        {philosophyInterest.description}
+                      </h4>
+                      <p className="text-[15.5px] leading-[1.78] text-[var(--text-secondary)] max-w-[46ch]">
+                        {philosophyInterest.detail}
+                      </p>
+                    </article>
+                  )}
+                </section>
+
+                <section className="pt-12 space-y-5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <div className="space-y-1">
+                      <h4 className="font-serif-editorial text-[28px] leading-tight text-[var(--text-primary)]">
+                        The Reading Shelf
+                      </h4>
+                      {booksInterest && (
+                        <p className="text-[14px] leading-relaxed text-[var(--text-secondary)] max-w-[54ch]">
+                          {booksInterest.detail}
+                        </p>
+                      )}
+                    </div>
+                    <span className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                      {books.length} books
+                    </span>
+                  </div>
+
+                  <ReadingRoomShelf books={books} />
+                </section>
+
+                <RoomPager current="grandstand" onSelect={(r) => onOpenRoom(r, true)} />
+              </div>
+            </div>
+          )}
+
+          {/* Thumb-Friendly Bottom Back Bar — Mobile Only (< sm, compact 56px) */}
+          <div className="sm:hidden shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-md px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={() => setLightboxId(null)}
-                aria-label="Close lightbox"
-                className="inline-flex size-9 items-center justify-center rounded-full bg-white/10 text-[#ededeb] transition-colors hover:bg-white/20 cursor-pointer"
+                onClick={onStepBack}
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-4 text-[13px] font-medium text-[var(--bg-canvas)] active:scale-[0.97] transition-transform cursor-pointer whitespace-nowrap"
               >
-                <X className="size-4" />
+                <ArrowLeft className="size-3.5" aria-hidden="true" />
+                <span>Back</span>
               </button>
+
+              <span className="truncate text-[12.5px] font-medium text-[var(--text-muted)]">
+                {selectedAlbum ? selectedAlbum.title : currentMeta?.shortLabel}
+              </span>
+
+              {prevRoom && nextRoom && !activeAlbumId ? (
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onOpenRoom(prevRoom.id, true)}
+                    aria-label={`Previous room: ${prevRoom.label}`}
+                    className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] cursor-pointer"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenRoom(nextRoom.id, true)}
+                    aria-label={`Next room: ${nextRoom.label}`}
+                    className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] cursor-pointer"
+                  >
+                    <ChevronRight className="size-4" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onCloseAll}
+                  className="inline-flex h-10 shrink-0 items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-[12.5px] text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
+                >
+                  Exit
+                </button>
+              )}
             </div>
           </div>
+        </div>,
+          document.body
+        )}
 
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-3 sm:px-16">
+      {/* =================================================================
+          THEME-SYNCED FULL-SCREEN LIGHTBOX (Off the Rack photos)
+         ================================================================= */}
+      {lightboxPhoto &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={lightboxPhoto.title}
+            onTouchStart={handleLightboxTouchStart}
+            onTouchEnd={handleLightboxTouchEnd}
+            className="ak-modal-backdrop fixed inset-0 z-[85] flex flex-col justify-between bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+          >
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-3 sm:px-6">
+            <button
+              type="button"
+              onClick={onStepBack}
+              aria-label="Back to Off the Rack"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-[13px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer whitespace-nowrap"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              <span>Gallery</span>
+              <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums ml-1">
+                {lightboxIndex + 1}/{lightboxList.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onStepBack}
+              aria-label="Close photo"
+              className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+
+          <div className="relative flex min-h-0 flex-1 items-center justify-center px-3 py-4 sm:px-16">
             <button
               type="button"
               onClick={() => stepLightbox(-1)}
               aria-label="Previous frame"
-              className="hidden sm:inline-flex absolute left-4 size-10 items-center justify-center rounded-full bg-white/10 text-[#ededeb] transition-colors hover:bg-white/20 cursor-pointer"
+              className="hidden sm:inline-flex absolute left-4 size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
             >
               <ChevronLeft className="size-5" />
             </button>
@@ -1152,335 +1681,99 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
               key={lightboxPhoto.id}
               src={lightboxPhoto.src}
               alt={`${lightboxPhoto.title} — ${lightboxPhoto.place}`}
-              className="ak-modal-panel max-h-full max-w-full rounded-[6px] object-contain"
+              referrerPolicy="no-referrer"
+              className="ak-modal-panel max-h-full max-w-full rounded-[8px] object-contain shadow-[0_24px_54px_-22px_rgba(0,0,0,0.42)]"
             />
 
             <button
               type="button"
               onClick={() => stepLightbox(1)}
               aria-label="Next frame"
-              className="hidden sm:inline-flex absolute right-4 size-10 items-center justify-center rounded-full bg-white/10 text-[#ededeb] transition-colors hover:bg-white/20 cursor-pointer"
+              className="hidden sm:inline-flex absolute right-4 size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
             >
               <ChevronRight className="size-5" />
             </button>
           </div>
 
-          <div className="shrink-0 space-y-3 px-4 pt-3 pb-5 sm:px-8">
+          <div className="shrink-0 space-y-2.5 border-t border-[var(--border-subtle)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-8">
             <div className="mx-auto flex max-w-2xl flex-col items-center text-center gap-0.5">
               <div className="flex flex-wrap items-baseline justify-center gap-x-2.5 gap-y-0.5">
-                <h3 className="text-[15px] font-medium text-[#ededeb]">{lightboxPhoto.title}</h3>
-                <span className="font-mono-code text-[11px] text-[#8f8e88]">
+                <h3 className="text-[15px] font-medium text-[var(--text-primary)]">
+                  {lightboxPhoto.title}
+                </h3>
+                <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
                   {lightboxPhoto.place}
                 </span>
               </div>
-              <p className="text-[12.5px] text-[#a3a29c]">{lightboxPhoto.note}</p>
+              <p className="text-[12.5px] text-[var(--text-secondary)]">{lightboxPhoto.note}</p>
             </div>
 
             <div
               ref={lightboxStripRef}
-              className="flex max-w-full items-center justify-center gap-1.5 overflow-x-auto px-2 pb-0.5 pt-0.5"
+              className="w-full overflow-x-auto px-2 pb-0.5 pt-0.5 no-scrollbar"
             >
-              {visiblePhotos.map((photo) => {
-                const active = photo.id === lightboxPhoto.id;
-                return (
-                  <button
-                    key={photo.id}
-                    type="button"
-                    data-current={active ? 'true' : undefined}
-                    onClick={() => setLightboxId(photo.id)}
-                    aria-label={`View ${photo.title}`}
-                    className={`size-9 shrink-0 overflow-hidden rounded-[4px] transition-all cursor-pointer ${
-                      active
-                        ? 'ring-2 ring-[#ededeb] opacity-100 scale-105'
-                        : 'opacity-40 hover:opacity-80'
-                    }`}
-                  >
-                    <img
-                      src={photo.thumb}
-                      alt=""
-                      style={{ objectPosition: photo.objectPosition }}
-                      className="size-full object-cover"
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =================================================================
-          SHELF FOLDER MODAL — Real books + clickable reading notes
-         ================================================================= */}
-      {activeFolder === 'books' && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Shelf folder"
-          className="ak-modal-backdrop fixed inset-0 z-50 flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]"
-        >
-          <div className="shrink-0 border-b border-[var(--border-subtle)] px-4 sm:px-8">
-            <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-[14px]">
-                <button
-                  type="button"
-                  onClick={closeAll}
-                  className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  Folders
-                </button>
-                <span className="text-[var(--text-faint)]">/</span>
-                <span className="font-medium">Shelf</span>
-                <span className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
-                  {books.length}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={closeAll}
-                aria-label="Close shelf folder"
-                className="inline-flex size-8 items-center justify-center rounded-[7px] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-7">
-            <div className="mx-auto max-w-4xl space-y-7">
-              {selectedBook && (
-                <div className="ak-modal-panel flex flex-col sm:flex-row gap-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
-                  <div
-                    style={{
-                      backgroundColor: selectedBook.spineBg,
-                      color: selectedBook.spineText,
-                    }}
-                    className="h-36 w-24 shrink-0 overflow-hidden rounded-[5px] shadow-[0_6px_16px_-6px_rgba(0,0,0,0.35)]"
-                  >
-                    {selectedBook.coverUrl ? (
-                      <img
-                        src={selectedBook.coverUrl}
-                        alt={selectedBook.title}
-                        className="size-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex size-full flex-col justify-between p-2">
-                        <span className="font-mono-code text-[8px] uppercase opacity-75">
-                          {selectedBook.shelf}
-                        </span>
-                        <p className="text-[11px] font-semibold leading-tight">
-                          {selectedBook.title}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <span className="font-mono-code text-[10.5px] uppercase tracking-wider text-[var(--text-faint)]">
-                          {selectedBook.shelf}
-                        </span>
-                        <h3 className="text-[17px] font-medium leading-tight text-[var(--text-primary)]">
-                          {selectedBook.title}
-                        </h3>
-                        <p className="font-mono-code text-[11px] text-[var(--text-muted)]">
-                          {selectedBook.author}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedBookId(null)}
-                        aria-label="Close book note"
-                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-[5px] text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-                      >
-                        <X className="size-3.5" />
-                      </button>
-                    </div>
-                    <p className="text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
-                      {selectedBook.note}
-                    </p>
-                    {selectedBook.keyIdeas.length > 0 && (
-                      <p className="font-mono-code text-[11px] leading-relaxed text-[var(--text-muted)]">
-                        {selectedBook.keyIdeas.join(' · ')}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-5 gap-y-7">
-                {books.map((book) => {
-                  const active = selectedBookId === book.id;
+              <div className="mx-auto flex w-fit items-center gap-1.5">
+                {lightboxList.map((photo) => {
+                  const active = photo.id === lightboxPhoto.id;
                   return (
                     <button
-                      key={book.id}
+                      key={photo.id}
                       type="button"
-                      onClick={() => setSelectedBookId((prev) => (prev === book.id ? null : book.id))}
-                      className="group flex flex-col gap-2 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+                      data-current={active ? 'true' : undefined}
+                      onClick={() => onOpenPhoto(photo.id, true)}
+                      aria-label={`View ${photo.title}`}
+                      className={`size-9 shrink-0 overflow-hidden rounded-[4px] transition-all cursor-pointer ${
+                        active
+                          ? 'ring-2 ring-[var(--text-primary)] opacity-100 scale-105'
+                          : 'opacity-40 hover:opacity-80'
+                      }`}
                     >
-                      <div
-                        style={{ backgroundColor: book.spineBg, color: book.spineText }}
-                        className={`relative aspect-[2/3] w-full overflow-hidden rounded-[6px] shadow-[0_6px_18px_-8px_rgba(0,0,0,0.35)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 ${
-                          active ? 'ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--bg-canvas)]' : ''
-                        }`}
-                      >
-                        {book.coverUrl ? (
-                          <img
-                            src={book.coverUrl}
-                            alt={book.title}
-                            loading="lazy"
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex size-full flex-col justify-between p-3">
-                            <span className="font-mono-code text-[9px] uppercase tracking-wider opacity-75">
-                              {book.shelf}
-                            </span>
-                            <div>
-                              <p className="text-[14px] font-semibold leading-snug">{book.title}</p>
-                              {book.nativeTitle && (
-                                <p className="mt-1 text-[12px] opacity-85">{book.nativeTitle}</p>
-                              )}
-                            </div>
-                            <span className="font-mono-code text-[10px] opacity-75">
-                              {book.shortAuthor}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                      <div>
-                        <p className="text-[13px] font-medium leading-tight text-[var(--text-primary)] group-hover:text-[var(--accent)]">
-                          {book.title}
-                        </p>
-                        <p className="mt-0.5 font-mono-code text-[10.5px] text-[var(--text-muted)]">
-                          {book.shortAuthor}
-                        </p>
-                      </div>
+                      <img
+                        src={photo.thumb}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        style={{ objectPosition: photo.objectPosition }}
+                        className="size-full object-cover"
+                      />
                     </button>
                   );
                 })}
               </div>
             </div>
-          </div>
-        </div>
-      )}
 
-      {/* =================================================================
-          FEED FOLDER MODAL — Real projects & saved bookmarks
-         ================================================================= */}
-      {activeFolder === 'feed' && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Feed folder"
-          className="ak-modal-backdrop fixed inset-0 z-50 flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]"
-        >
-          <div className="shrink-0 border-b border-[var(--border-subtle)] px-4 sm:px-8">
-            <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-[14px]">
-                <button
-                  type="button"
-                  onClick={closeAll}
-                  className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  Folders
-                </button>
-                <span className="text-[var(--text-faint)]">/</span>
-                <span className="font-medium">Feed</span>
-                <span className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
-                  {projects.length + bookmarks.length}
-                </span>
-              </div>
+            {/* Mobile thumb-friendly Lightbox step/back bar */}
+            <div className="flex sm:hidden items-center justify-between gap-2 pt-1">
               <button
                 type="button"
-                onClick={closeAll}
-                aria-label="Close feed folder"
-                className="inline-flex size-8 items-center justify-center rounded-[7px] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                onClick={onStepBack}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-4 text-[13px] font-medium text-[var(--bg-canvas)] cursor-pointer"
               >
-                <X className="size-4" />
+                <ArrowLeft className="size-3.5" />
+                <span>Back</span>
               </button>
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-7">
-            <div className="mx-auto max-w-3xl space-y-9">
-              <div>
-                <div className="mb-3 flex items-baseline justify-between">
-                  <h3 className="font-mono-code text-[11px] uppercase tracking-wider text-[var(--text-faint)]">
-                    Builds
-                  </h3>
-                  <span className="font-mono-code text-[10.5px] text-[var(--text-faint)] tabular-nums">
-                    {projects.length}
-                  </span>
-                </div>
-                <div className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
-                  {projects.map((proj) => (
-                    <button
-                      key={proj.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveFolder(null);
-                        onSelectProject(proj);
-                      }}
-                      className="group flex w-full items-center justify-between gap-4 py-3.5 text-left transition-colors hover:bg-[var(--bg-section-bar)] cursor-pointer"
-                    >
-                      <div className="flex min-w-0 items-baseline gap-3">
-                        <span className="shrink-0 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
-                          {proj.index}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-[14px] font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)]">
-                            {proj.title}
-                          </p>
-                          <p className="mt-0.5 truncate font-mono-code text-[11px] text-[var(--text-muted)]">
-                            {proj.subtitle}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="flex shrink-0 items-center gap-2 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
-                        <span>{proj.year}</span>
-                        <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--text-primary)]" />
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-3 flex items-baseline justify-between">
-                  <h3 className="font-mono-code text-[11px] uppercase tracking-wider text-[var(--text-faint)]">
-                    Saved links
-                  </h3>
-                  <span className="font-mono-code text-[10.5px] text-[var(--text-faint)] tabular-nums">
-                    {bookmarks.length}
-                  </span>
-                </div>
-                <div className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
-                  {bookmarks.map((bm) => (
-                    <a
-                      key={bm.id}
-                      href={bm.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group flex items-center justify-between gap-4 py-3.5 transition-colors hover:bg-[var(--bg-section-bar)]"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-[14px] font-normal text-[var(--text-primary)] group-hover:text-[var(--accent)]">
-                          {bm.title}
-                        </p>
-                        <p className="mt-0.5 truncate font-mono-code text-[11px] text-[var(--text-muted)]">
-                          {bm.source} · {bm.category}
-                        </p>
-                      </div>
-                      <ArrowUpRight className="size-3.5 shrink-0 text-[var(--text-faint)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--text-primary)]" />
-                    </a>
-                  ))}
-                </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => stepLightbox(-1)}
+                  aria-label="Previous photo"
+                  className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] cursor-pointer"
+                >
+                  <ChevronLeft className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepLightbox(1)}
+                  aria-label="Next photo"
+                  className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] cursor-pointer"
+                >
+                  <ChevronRight className="size-4" />
+                </button>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </>
   );
 };

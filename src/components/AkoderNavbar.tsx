@@ -90,11 +90,9 @@ const ThemeMoonDot: React.FC<{ isDark: boolean }> = ({ isDark }) => (
 const NAV_CURSOR_META: Record<string, { label: string; icon: string }> = {
   work: { label: "Everything I've built", icon: 'work' },
   stack: { label: 'Tools I work with', icon: 'stack' },
-  folders: { label: 'Snapshots & keepsakes', icon: 'folder' },
-  'reading-room': { label: 'Books on my shelf', icon: 'books' },
+  folders: { label: 'Four archive rooms', icon: 'folder' },
   bookmarks: { label: 'Links worth keeping', icon: 'links' },
   socials: { label: 'Say hello', icon: 'mail' },
-  interests: { label: 'Off the clock', icon: 'spark' },
 };
 
 export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({

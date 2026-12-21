@@ -49,10 +49,10 @@ export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {
         if (isMid) return `rgba(176, 175, 170, ${(0.28 + clamped * 0.30).toFixed(2)})`;
         return `rgba(115, 114, 109, ${(0.14 + clamped * 0.26).toFixed(2)})`;
       }
-      if (isPeak) return `rgba(20, 71, 230, ${(0.64 + clamped * 0.24).toFixed(2)})`;
-      if (isCrest) return `rgba(20, 71, 230, ${(0.38 + clamped * 0.30).toFixed(2)})`;
-      if (isMid) return `rgba(24, 24, 27, ${(0.22 + clamped * 0.32).toFixed(2)})`;
-      return `rgba(113, 113, 122, ${(0.14 + clamped * 0.22).toFixed(2)})`;
+      if (isPeak) return `rgba(20, 20, 19, ${(0.72 + clamped * 0.22).toFixed(2)})`;
+      if (isCrest) return `rgba(20, 20, 19, ${(0.44 + clamped * 0.28).toFixed(2)})`;
+      if (isMid) return `rgba(24, 24, 27, ${(0.22 + clamped * 0.30).toFixed(2)})`;
+      return `rgba(113, 113, 122, ${(0.14 + clamped * 0.20).toFixed(2)})`;
     });
 
     const resize = () => {

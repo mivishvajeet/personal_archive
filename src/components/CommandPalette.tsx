@@ -5,6 +5,7 @@ import {
   Copy,
   FileText,
   Film,
+  Folder,
   Gamepad2,
   Moon,
   Search,
@@ -15,7 +16,7 @@ import {
 export interface CommandItem {
   id: string;
   label: string;
-  group: 'Sections' | 'Cinema' | 'Actions' | 'Links';
+  group: 'Sections' | 'Folders' | 'Cinema' | 'Actions' | 'Links';
   hint?: string;
   onSelect: () => void;
 }
@@ -37,24 +38,25 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setQuery('');
-      window.setTimeout(() => inputRef.current?.focus(), 20);
-      document.body.style.overflow = 'hidden';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
+    if (!isOpen) return;
+    setQuery('');
+    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 20);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
 
-  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
         onClose();
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
   }, [isOpen, onClose]);
 
   const filtered = useMemo(() => {
@@ -70,7 +72,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   if (!isOpen) return null;
 
-  const groups: CommandItem['group'][] = ['Sections', 'Cinema', 'Actions', 'Links'];
+  const groups: CommandItem['group'][] = ['Sections', 'Folders', 'Cinema', 'Actions', 'Links'];
 
   const renderIcon = (item: CommandItem) => {
     if (item.id === 'theme') {
@@ -89,18 +91,21 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (item.id === 'jot-note') {
       return <FileText className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />;
     }
-    if (item.id === 'reading-room') {
+    if (item.id === 'room-grandstand') {
       return <BookOpen className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />;
     }
-    if (item.id === 'letterboxd' || item.id === 'cinema-case-study') {
+    if (item.id === 'room-frame' || item.id === 'letterboxd' || item.id === 'cinema-case-study') {
       return <Film className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />;
+    }
+    if (item.group === 'Folders' || item.id === 'folders') {
+      return <Folder className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />;
     }
     return <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />;
   };
 
   return (
     <div
-      className="ak-modal-backdrop fixed inset-0 z-50 flex items-start justify-center pt-[14vh] px-4 bg-black/62"
+      className="ak-modal-backdrop fixed inset-0 z-[110] flex items-start justify-center pt-[14vh] px-4 bg-black/62"
       role="dialog"
       aria-modal="true"
       aria-label="Quick navigation command palette"

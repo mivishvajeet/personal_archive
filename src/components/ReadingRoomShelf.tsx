@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BookOpen, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { BookShelfGroup, ReadingShelfItem } from '../data/portfolioData';
 
@@ -157,18 +158,21 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
     return () => window.removeEventListener('resize', updateIndicator);
   }, [filter]);
 
-  // Lock body scroll & Escape when detail modal is open
+  // Lock body scroll & Escape when detail modal is open (capture-phase so parent room stays open)
   useEffect(() => {
     if (!detailBook) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDetailBook(null);
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setDetailBook(null);
+      }
     };
-    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
     return () => {
       document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown, true);
     };
   }, [detailBook]);
 
@@ -828,14 +832,16 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
       )}
 
       {/* Editorial Two-Column Book Detail Modal */}
-      {detailBook && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="book-detail-title"
-          onClick={() => setDetailBook(null)}
-          className="ak-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/72 p-4 sm:p-6"
-        >
+      {detailBook &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="book-detail-title"
+            onClick={() => setDetailBook(null)}
+            className="ak-modal-backdrop fixed inset-0 z-[90] flex items-center justify-center bg-black/72 p-4 sm:p-6"
+          >
           <div
             onClick={(e) => e.stopPropagation()}
             className="ak-modal-panel relative w-full max-w-[44rem] max-h-[90vh] flex flex-col overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-2xl"
@@ -947,8 +953,9 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 };

@@ -498,7 +498,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
     const palette =
       theme === 'dark'
         ? ['#ffffff', '#ededeb', '#c9c8c3', '#a3a29c']
-        : ['#1447e6', '#38bdf8', '#059669', '#6366f1'];
+        : ['#141413', '#3f3f46', '#52525b', '#71717a'];
 
     const particles: SparkleParticle[] = [];
     const fallingStars: FallingStar[] = [];
@@ -836,7 +836,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   const satMetalLight = isDark ? '#d4d4d8' : '#e4e4e7';
   const satMetalDark = isDark ? '#71717a' : '#a1a1aa';
   const satCellGrid = isDark ? 'rgba(147, 197, 253, 0.5)' : 'rgba(219, 234, 254, 0.72)';
-  const starColorClass = isDark ? 'text-[#ededeb]/70' : 'text-[#1447e6]/45';
+  const starColorClass = isDark ? 'text-[#ededeb]/70' : 'text-zinc-700/45';
   const dotColorClass = isDark ? 'bg-[#c9c8c3]/60' : 'bg-zinc-500/45';
 
   const renderDreamingTrigger = (extraClassName = '') => (
@@ -943,7 +943,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           style={{
             background: isDark
               ? 'radial-gradient(ellipse at 38% 50%, rgba(237, 237, 235, 0.10) 0%, rgba(163, 162, 156, 0.06) 36%, rgba(143, 142, 136, 0.02) 58%, transparent 74%)'
-              : 'radial-gradient(ellipse at 38% 50%, rgba(20, 71, 230, 0.12) 0%, rgba(14, 165, 233, 0.08) 38%, rgba(14, 165, 233, 0.02) 60%, transparent 74%)',
+              : 'radial-gradient(ellipse at 38% 50%, rgba(20, 20, 19, 0.08) 0%, rgba(82, 82, 91, 0.05) 38%, rgba(82, 82, 91, 0.015) 60%, transparent 74%)',
           }}
         />
         <div
@@ -951,7 +951,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           style={{
             background: isDark
               ? 'radial-gradient(ellipse at 62% 55%, rgba(52, 211, 153, 0.12) 0%, rgba(143, 142, 136, 0.08) 36%, rgba(143, 142, 136, 0.02) 56%, transparent 72%)'
-              : 'radial-gradient(ellipse at 62% 55%, rgba(5, 150, 105, 0.09) 0%, rgba(99, 102, 241, 0.07) 36%, rgba(99, 102, 241, 0.02) 56%, transparent 72%)',
+              : 'radial-gradient(ellipse at 62% 55%, rgba(20, 20, 19, 0.07) 0%, rgba(113, 113, 122, 0.05) 36%, rgba(113, 113, 122, 0.015) 56%, transparent 72%)',
           }}
         />
         {isPlayingSong && !reducedMotion && (
@@ -1112,7 +1112,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           style={{
             background: isDark
               ? 'radial-gradient(ellipse at 50% 92%, rgba(237, 237, 235, 0.12), rgba(201, 200, 195, 0.06) 42%, rgba(143, 142, 136, 0.03) 62%, transparent 76%)'
-              : 'radial-gradient(ellipse at 50% 92%, rgba(20, 71, 230, 0.11), rgba(56, 189, 248, 0.07) 44%, transparent 74%)',
+              : 'radial-gradient(ellipse at 50% 92%, rgba(20, 20, 19, 0.09), rgba(82, 82, 91, 0.05) 44%, transparent 74%)',
           }}
           aria-hidden="true"
         />
@@ -1143,18 +1143,18 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           <defs>
             {/* Glowing orbital telemetry stream gradient */}
             <linearGradient id="orbit-telemetry-grad" x1="0%" y1="50%" x2="100%" y2="50%">
-              <stop offset="0%" stopColor={isDark ? '#ededeb' : '#059669'} stopOpacity="0" />
-              <stop offset="28%" stopColor={isDark ? '#c9c8c3' : '#1447e6'} stopOpacity="0.82" />
-              <stop offset="50%" stopColor={isDark ? '#ffffff' : '#1447e6'} stopOpacity="0.95" />
-              <stop offset="72%" stopColor={isDark ? '#c9c8c3' : '#059669'} stopOpacity="0.82" />
-              <stop offset="100%" stopColor={isDark ? '#ededeb' : '#059669'} stopOpacity="0" />
+              <stop offset="0%" stopColor={isDark ? '#ededeb' : '#52525b'} stopOpacity="0" />
+              <stop offset="28%" stopColor={isDark ? '#c9c8c3' : '#27272a'} stopOpacity="0.82" />
+              <stop offset="50%" stopColor={isDark ? '#ffffff' : '#141413'} stopOpacity="0.95" />
+              <stop offset="72%" stopColor={isDark ? '#c9c8c3' : '#27272a'} stopOpacity="0.82" />
+              <stop offset="100%" stopColor={isDark ? '#ededeb' : '#52525b'} stopOpacity="0" />
             </linearGradient>
 
             {/* Tapered wake trail behind the moving spacecraft */}
             <linearGradient id="sat-wake-grad" x1="0%" y1="50%" x2="100%" y2="50%">
-              <stop offset="0%" stopColor={isDark ? '#ededeb' : '#1447e6'} stopOpacity="0" />
-              <stop offset="55%" stopColor={isDark ? '#c9c8c3' : '#1447e6'} stopOpacity="0.45" />
-              <stop offset="100%" stopColor={isDark ? '#ffffff' : '#059669'} stopOpacity="0.9" />
+              <stop offset="0%" stopColor={isDark ? '#ededeb' : '#52525b'} stopOpacity="0" />
+              <stop offset="55%" stopColor={isDark ? '#c9c8c3' : '#3f3f46'} stopOpacity="0.45" />
+              <stop offset="100%" stopColor={isDark ? '#ffffff' : '#141413'} stopOpacity="0.9" />
             </linearGradient>
 
             {/* Realistic metallic photovoltaic solar array gradient */}
@@ -1259,21 +1259,21 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                 strokeLinecap="round"
                 strokeDasharray="4 4"
               />
-              <circle cx="-54" cy="0" r="1.8" fill={isDark ? '#ffffff' : '#1447e6'} opacity="0.9" />
-              <circle cx="-70" cy="0" r="1.4" fill={isDark ? '#ededeb' : '#059669'} opacity="0.68" />
-              <circle cx="-86" cy="0" r="1.05" fill={isDark ? '#c9c8c3' : '#059669'} opacity="0.42" />
+              <circle cx="-54" cy="0" r="1.8" fill={isDark ? '#ffffff' : '#141413'} opacity="0.9" />
+              <circle cx="-70" cy="0" r="1.4" fill={isDark ? '#ededeb' : '#3f3f46'} opacity="0.68" />
+              <circle cx="-86" cy="0" r="1.05" fill={isDark ? '#c9c8c3' : '#71717a'} opacity="0.42" />
 
               {/* Downlink telemetry wave arcs radiating from the parabolic dish toward Earth */}
               <path
                 d="M -6 22 C -2 26 2 26 6 22"
-                stroke={isDark ? '#ededeb' : '#059669'}
+                stroke={isDark ? '#ededeb' : '#27272a'}
                 strokeWidth="1.35"
                 strokeLinecap="round"
                 className="telemetry-ping-anim"
               />
               <path
                 d="M -11 28 C -3.5 34 3.5 34 11 28"
-                stroke={isDark ? '#c9c8c3' : '#1447e6'}
+                stroke={isDark ? '#c9c8c3' : '#52525b'}
                 strokeWidth="1.25"
                 strokeLinecap="round"
                 className="telemetry-ping-anim"

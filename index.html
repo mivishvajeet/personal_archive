@@ -68,18 +68,24 @@
       (function () {
         try {
           var saved = localStorage.getItem('vvd_theme');
-          if (saved === 'light') {
-            document.documentElement.classList.remove('dark');
-          } else {
-            document.documentElement.classList.add('dark');
-          }
+          var isDark =
+            saved === 'dark'
+              ? true
+              : saved === 'light'
+                ? false
+                : window.matchMedia &&
+                  window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.classList.toggle('dark', !!isDark);
         } catch (e) {
-          document.documentElement.classList.add('dark');
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.classList.toggle('dark', !!prefersDark);
         }
       })();
     </script>
   </head>
-  <body class="bg-[#ffffff] text-[#141414] dark:bg-[#0e0e0d] dark:text-[#ededeb] antialiased selection:bg-[#1447e6]/15 selection:text-[#1447e6] dark:selection:bg-[#ededeb]/20 dark:selection:text-[#ededeb]">
+  <body class="bg-[#ffffff] text-[#141413] dark:bg-[#0e0e0d] dark:text-[#ededeb] antialiased selection:bg-[#141413]/12 selection:text-[#141413] dark:selection:bg-[#ededeb]/20 dark:selection:text-[#ededeb]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

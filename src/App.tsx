@@ -23,27 +23,92 @@ import { FrameGutters } from './components/FrameGutters';
 import { CommandItem, CommandPalette } from './components/CommandPalette';
 import { GitHubContributions } from './components/GitHubContributions';
 import { StackIcon } from './components/StackIcon';
-import { ReadingRoomShelf } from './components/ReadingRoomShelf';
 import { EditorialFooter } from './components/EditorialFooter';
 import { ProjectModal } from './components/ProjectModal';
 import { CinemaCaseStudyPage } from './components/CinemaCaseStudyPage';
 import { ScrollJourneyBeat } from './components/ScrollJourneyBeat';
 import { DotPillNotch } from './components/DotPillNotch';
 import { CursorLabel } from './components/CursorLabel';
-import { FoldersSection } from './components/FoldersSection';
+import { ArchiveRoomId, FoldersSection, ME_PHOTOS } from './components/FoldersSection';
 import { initAnalytics, trackPageView } from './utils/analytics';
 
 const THEME_STORAGE_KEY = 'vvd_theme';
 const CASE_STUDY_HASH_PREFIX = '#/cinema/';
+const FOLDER_HASH_PREFIX = '#/folder/';
 
-function getCaseStudySlugFromHash(): string | null {
-  if (typeof window === 'undefined') return null;
-  const h = window.location.hash;
-  if (h.startsWith(CASE_STUDY_HASH_PREFIX)) {
-    const slug = h.slice(CASE_STUDY_HASH_PREFIX.length).split('#')[0].trim();
-    return slug === BOLLYWOOD_CASE_STUDY.slug ? slug : null;
+const VALID_ROOMS: ReadonlySet<ArchiveRoomId> = new Set([
+  'rack',
+  'listening',
+  'frame',
+  'grandstand',
+]);
+const VALID_PHOTO_IDS: ReadonlySet<string> = new Set(ME_PHOTOS.map((p) => p.id));
+const VALID_ALBUM_IDS: ReadonlySet<string> = new Set(
+  PORTFOLIO_CONFIG.favoriteAlbums.map((a) => a.id)
+);
+
+interface AppRoute {
+  room: ArchiveRoomId | null;
+  photoId: string | null;
+  albumId: string | null;
+  caseStudySlug: string | null;
+}
+
+const EMPTY_ROUTE: AppRoute = {
+  room: null,
+  photoId: null,
+  albumId: null,
+  caseStudySlug: null,
+};
+
+function parseAppRoute(hashValue: string): AppRoute {
+  const clean = hashValue.trim();
+  if (!clean || clean === '#' || clean === '#/') return EMPTY_ROUTE;
+
+  if (clean.startsWith(CASE_STUDY_HASH_PREFIX)) {
+    const slug = clean.slice(CASE_STUDY_HASH_PREFIX.length).split(/[?#]/)[0].trim();
+    if (slug === BOLLYWOOD_CASE_STUDY.slug) {
+      return { room: null, photoId: null, albumId: null, caseStudySlug: slug };
+    }
+    return EMPTY_ROUTE;
   }
-  return null;
+
+  if (clean.startsWith(FOLDER_HASH_PREFIX)) {
+    const rest = clean.slice(FOLDER_HASH_PREFIX.length).split(/[?#]/)[0].trim();
+    const segments = rest.split('/').filter(Boolean).map((s) => {
+      try {
+        return decodeURIComponent(s);
+      } catch {
+        return s;
+      }
+    });
+    const roomRaw = segments[0] as ArchiveRoomId | undefined;
+    if (!roomRaw || !VALID_ROOMS.has(roomRaw)) return EMPTY_ROUTE;
+
+    const itemRaw = segments[1] ?? null;
+    if (roomRaw === 'rack' && itemRaw && VALID_PHOTO_IDS.has(itemRaw)) {
+      return { room: 'rack', photoId: itemRaw, albumId: null, caseStudySlug: null };
+    }
+    if (roomRaw === 'listening' && itemRaw && VALID_ALBUM_IDS.has(itemRaw)) {
+      return { room: 'listening', photoId: null, albumId: itemRaw, caseStudySlug: null };
+    }
+    return { room: roomRaw, photoId: null, albumId: null, caseStudySlug: null };
+  }
+
+  return EMPTY_ROUTE;
+}
+
+function getRouteUrl(route: AppRoute): string {
+  const base = window.location.pathname + window.location.search;
+  if (route.caseStudySlug) return `${base}${CASE_STUDY_HASH_PREFIX}${route.caseStudySlug}`;
+  if (!route.room) return base;
+  if (route.room === 'rack' && route.photoId) {
+    return `${base}${FOLDER_HASH_PREFIX}rack/${encodeURIComponent(route.photoId)}`;
+  }
+  if (route.room === 'listening' && route.albumId) {
+    return `${base}${FOLDER_HASH_PREFIX}listening/${encodeURIComponent(route.albumId)}`;
+  }
+  return `${base}${FOLDER_HASH_PREFIX}${route.room}`;
 }
 
 type WorkFilter = 'all' | 'data' | 'web';
@@ -53,20 +118,28 @@ const NAV_ITEMS: AkoderNavItem[] = [
   { id: 'work', label: 'Work' },
   { id: 'stack', label: 'Stack' },
   { id: 'folders', label: 'Folders' },
-  { id: 'reading-room', label: 'Reading' },
   { id: 'bookmarks', label: 'Bookmarks' },
   { id: 'socials', label: 'Contact' },
 ];
 
-function getInitialTheme(): 'light' | 'dark' {
-  if (typeof window === 'undefined') return 'dark';
+function getSavedManualTheme(): 'light' | 'dark' | null {
+  if (typeof window === 'undefined') return null;
   try {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (saved === 'light' || saved === 'dark') return saved;
   } catch {
     // Ignore storage access errors
   }
-  return 'dark';
+  return null;
+}
+
+function getSystemTheme(): 'light' | 'dark' {
+  if (typeof window === 'undefined' || !window.matchMedia) return 'dark';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function getInitialTheme(): 'light' | 'dark' {
+  return getSavedManualTheme() ?? getSystemTheme();
 }
 
 function getIndiaTimeLabel(): string {
@@ -101,10 +174,12 @@ export function App() {
     about,
     interests,
     readingRoom,
+    favoriteAlbums,
     bookmarks,
   } = PORTFOLIO_CONFIG;
 
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
+  const hasManualThemeRef = useRef<boolean>(getSavedManualTheme() !== null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [gameOpen, setGameOpen] = useState(false);
@@ -114,7 +189,24 @@ export function App() {
   const [dynamicGreeting, setDynamicGreeting] = useState(getDynamicTimeGreeting);
   const [activeSection, setActiveSection] = useState<string>('');
   const activeSectionRef = useRef<string>('');
-  const [aboutExpanded, setAboutExpanded] = useState(false);
+  const [showAllBookmarks, setShowAllBookmarks] = useState(false);
+
+  // Unified hash-routed archive & cinema state
+  const [route, setRoute] = useState<AppRoute>(() =>
+    typeof window === 'undefined' ? EMPTY_ROUTE : parseAppRoute(window.location.hash)
+  );
+  const routeRef = useRef<AppRoute>(route);
+  useEffect(() => {
+    routeRef.current = route;
+  }, [route]);
+
+  const savedPortfolioScrollRef = useRef<number | null>(null);
+  const caseStudyFromRoomRef = useRef<ArchiveRoomId | null>(null);
+
+  const activeRoom = route.room;
+  const activePhotoId = route.photoId;
+  const activeAlbumId = route.albumId;
+  const activeCaseStudySlug = route.caseStudySlug;
 
   // Work filters, per-project fold states & collapsible year folders
   const [workFilter, setWorkFilter] = useState<WorkFilter>('all');
@@ -129,20 +221,8 @@ export function App() {
   // Socials copy email feedback
   const [copiedEmail, setCopiedEmail] = useState(false);
 
-  // Curiosities expandable detail
-  const [expandedInterestId, setExpandedInterestId] = useState<string | null>(null);
-
   // Stack level filter
   const [stackFilter, setStackFilter] = useState<StackFilter>('all');
-
-  // Bookmarks expand/collapse (exact akoder.xyz 4 -> View all behavior)
-  const [showAllBookmarks, setShowAllBookmarks] = useState(false);
-
-  // Hash-routed same-tab Cinema Case Study view + smooth scroll restoration
-  const [activeCaseStudySlug, setActiveCaseStudySlug] = useState<string | null>(
-    getCaseStudySlugFromHash
-  );
-  const savedPortfolioScrollRef = useRef<number | null>(null);
 
   const runViewTransition = useCallback((update: () => void) => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -156,47 +236,177 @@ export function App() {
     }
   }, []);
 
-  const openCaseStudy = useCallback(
-    (slug: string) => {
-      savedPortfolioScrollRef.current = window.scrollY;
+  const restorePortfolioScroll = useCallback(() => {
+    const y = savedPortfolioScrollRef.current;
+    if (y === null) return;
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
+      });
+    });
+  }, []);
+
+  const applyRoute = useCallback(
+    (next: AppRoute, options?: { replace?: boolean; withTransition?: boolean }) => {
+      const prev = routeRef.current;
+      const replace = options?.replace ?? false;
+      const enteringFromRoot =
+        !prev.room && !prev.caseStudySlug && Boolean(next.room || next.caseStudySlug);
+      const returningToRoot =
+        Boolean(prev.room || prev.caseStudySlug) && !next.room && !next.caseStudySlug;
+
+      if (enteringFromRoot) {
+        savedPortfolioScrollRef.current = window.scrollY;
+      }
+
+      const prevState =
+        window.history.state && typeof window.history.state === 'object'
+          ? (window.history.state as Record<string, unknown>)
+          : {};
+      const prevDepth = typeof prevState.vvdDepth === 'number' ? prevState.vvdDepth : 0;
+
+      const nextUrl = getRouteUrl(next);
+      if (replace) {
+        window.history.replaceState(
+          {
+            ...prevState,
+            vvdHasParent: prevState.vvdHasParent ?? false,
+            vvdDepth: prevDepth,
+          },
+          '',
+          nextUrl
+        );
+      } else {
+        window.history.pushState(
+          {
+            ...prevState,
+            vvdHasParent: true,
+            vvdDepth: prevDepth + 1,
+          },
+          '',
+          nextUrl
+        );
+      }
+
+      if (options?.withTransition) {
+        runViewTransition(() => setRoute(next));
+      } else {
+        setRoute(next);
+      }
+
+      if (returningToRoot) {
+        restorePortfolioScroll();
+      }
+    },
+    [restorePortfolioScroll, runViewTransition]
+  );
+
+  const openRoom = useCallback(
+    (room: ArchiveRoomId, replace?: boolean) => {
       setMobileMenuOpen(false);
       setCommandOpen(false);
-      const nextHash = `${CASE_STUDY_HASH_PREFIX}${slug}`;
-      if (window.location.hash !== nextHash) {
-        window.history.pushState(null, '', nextHash);
-      }
-      runViewTransition(() => setActiveCaseStudySlug(slug));
+      setGameOpen(false);
+      const prev = routeRef.current;
+      const shouldReplace = replace ?? (prev.room !== null && !prev.caseStudySlug);
+      applyRoute(
+        { room, photoId: null, albumId: null, caseStudySlug: null },
+        { replace: shouldReplace }
+      );
     },
-    [runViewTransition]
+    [applyRoute]
+  );
+
+  const openPhoto = useCallback(
+    (photoId: string, replace = false) => {
+      if (!VALID_PHOTO_IDS.has(photoId)) return;
+      applyRoute(
+        { room: 'rack', photoId, albumId: null, caseStudySlug: null },
+        { replace }
+      );
+    },
+    [applyRoute]
+  );
+
+  const openAlbum = useCallback(
+    (albumId: string, replace = false) => {
+      if (!VALID_ALBUM_IDS.has(albumId)) return;
+      applyRoute(
+        { room: 'listening', photoId: null, albumId, caseStudySlug: null },
+        { replace }
+      );
+    },
+    [applyRoute]
+  );
+
+  const stepBack = useCallback(() => {
+    const current = routeRef.current;
+
+    if (current.photoId) {
+      applyRoute(
+        { room: 'rack', photoId: null, albumId: null, caseStudySlug: null },
+        { replace: true }
+      );
+      return;
+    }
+    if (current.albumId) {
+      applyRoute(
+        { room: 'listening', photoId: null, albumId: null, caseStudySlug: null },
+        { replace: true }
+      );
+      return;
+    }
+    if (current.room) {
+      applyRoute(EMPTY_ROUTE, { replace: true });
+    }
+  }, [applyRoute]);
+
+  const closeAllFolders = useCallback(() => {
+    applyRoute(EMPTY_ROUTE, { replace: true });
+  }, [applyRoute]);
+
+  const openCaseStudy = useCallback(
+    (slug: string, fromRoom?: ArchiveRoomId) => {
+      caseStudyFromRoomRef.current = fromRoom ?? routeRef.current.room ?? null;
+      setMobileMenuOpen(false);
+      setCommandOpen(false);
+      setGameOpen(false);
+      applyRoute(
+        { room: null, photoId: null, albumId: null, caseStudySlug: slug },
+        { withTransition: true }
+      );
+    },
+    [applyRoute]
   );
 
   const closeCaseStudy = useCallback(() => {
-    const restoreY = savedPortfolioScrollRef.current;
-    if (window.location.hash.startsWith(CASE_STUDY_HASH_PREFIX)) {
-      window.history.pushState(null, '', window.location.pathname + window.location.search);
+    const fromRoom = caseStudyFromRoomRef.current;
+    caseStudyFromRoomRef.current = null;
+    if (fromRoom) {
+      applyRoute(
+        { room: fromRoom, photoId: null, albumId: null, caseStudySlug: null },
+        { replace: true, withTransition: true }
+      );
+    } else {
+      applyRoute(EMPTY_ROUTE, { replace: true, withTransition: true });
     }
-    runViewTransition(() => setActiveCaseStudySlug(null));
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        if (restoreY !== null) {
-          window.scrollTo({ top: restoreY, behavior: 'instant' as ScrollBehavior });
-        } else {
-          const el = document.getElementById('interests');
-          if (el) el.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' });
-        }
-      });
-    });
-  }, [runViewTransition]);
+  }, [applyRoute]);
 
   useEffect(() => {
     const onHashOrPop = () => {
-      const nextSlug = getCaseStudySlugFromHash();
-      runViewTransition(() => setActiveCaseStudySlug(nextSlug));
-      if (!nextSlug && savedPortfolioScrollRef.current !== null) {
-        const y = savedPortfolioScrollRef.current;
-        window.requestAnimationFrame(() => {
-          window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
-        });
+      const prev = routeRef.current;
+      const next = parseAppRoute(window.location.hash);
+      const caseChanged = prev.caseStudySlug !== next.caseStudySlug;
+      const returningToRoot =
+        Boolean(prev.room || prev.caseStudySlug) && !next.room && !next.caseStudySlug;
+
+      if (caseChanged) {
+        runViewTransition(() => setRoute(next));
+      } else {
+        setRoute(next);
+      }
+
+      if (returningToRoot) {
+        restorePortfolioScroll();
       }
     };
     window.addEventListener('hashchange', onHashOrPop);
@@ -205,7 +415,7 @@ export function App() {
       window.removeEventListener('hashchange', onHashOrPop);
       window.removeEventListener('popstate', onHashOrPop);
     };
-  }, [runViewTransition]);
+  }, [restorePortfolioScroll, runViewTransition]);
 
   // Initialize non-blocking visitor analytics and record SPA route hits
   useEffect(() => {
@@ -213,29 +423,50 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const path = activeCaseStudySlug ? `/cinema/${activeCaseStudySlug}` : '/';
-    const title = activeCaseStudySlug ? `${BOLLYWOOD_CASE_STUDY.title} — Vishvajeet` : 'Vishvajeet';
+    const path = activeCaseStudySlug
+      ? `/cinema/${activeCaseStudySlug}`
+      : activeRoom
+        ? `/folder/${activeRoom}`
+        : '/';
+    const title = activeCaseStudySlug
+      ? `${BOLLYWOOD_CASE_STUDY.title} — Vishvajeet`
+      : 'Vishvajeet';
     trackPageView(path, title);
-  }, [activeCaseStudySlug]);
+  }, [activeCaseStudySlug, activeRoom]);
 
-  // Sync theme class + localStorage
+  // Sync theme class; persist only when manually overridden by visitor
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-      // Ignore storage errors
+    root.classList.toggle('dark', theme === 'dark');
+    if (hasManualThemeRef.current) {
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+      } catch {
+        // Ignore storage errors
+      }
     }
   }, [theme]);
 
-  // Smooth theme cross-fade toggle
+  // Follow system Light/Dark preference changes live when no manual override is saved
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = (event: MediaQueryListEvent) => {
+      if (hasManualThemeRef.current) return;
+      setTheme(event.matches ? 'dark' : 'light');
+    };
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', handleChange);
+      return () => mq.removeEventListener('change', handleChange);
+    }
+    mq.addListener(handleChange);
+    return () => mq.removeListener(handleChange);
+  }, []);
+
+  // Smooth theme cross-fade toggle (persists manual choice)
   const toggleTheme = useCallback(() => {
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    hasManualThemeRef.current = true;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const doc = document as Document & {
       startViewTransition?: (cb: () => void) => void;
@@ -415,10 +646,37 @@ export function App() {
       { id: 'work', label: 'Work & Projects', group: 'Sections', hint: '#work', onSelect: () => jumpToSection('work') },
       { id: 'contributions', label: 'GitHub Contributions', group: 'Sections', hint: '#contributions', onSelect: () => jumpToSection('contributions') },
       { id: 'stack', label: 'Technology Stack', group: 'Sections', hint: '#stack', onSelect: () => jumpToSection('stack') },
-      { id: 'interests', label: 'Curiosities', group: 'Sections', hint: '#interests', onSelect: () => jumpToSection('interests') },
-      { id: 'reading-room', label: 'Reading Room', group: 'Sections', hint: '#reading-room', onSelect: () => jumpToSection('reading-room') },
+      { id: 'folders', label: 'Archive Folders', group: 'Sections', hint: '#folders', onSelect: () => jumpToSection('folders') },
       { id: 'bookmarks', label: 'Bookmarks', group: 'Sections', hint: '#bookmarks', onSelect: () => jumpToSection('bookmarks') },
       { id: 'socials', label: 'Socials', group: 'Sections', hint: '#socials', onSelect: () => jumpToSection('socials') },
+      {
+        id: 'room-rack',
+        label: 'Open Off the Rack',
+        group: 'Folders',
+        hint: 'Personal',
+        onSelect: () => openRoom('rack'),
+      },
+      {
+        id: 'room-listening',
+        label: 'Open The Listening Room',
+        group: 'Folders',
+        hint: 'Albums & Writing',
+        onSelect: () => openRoom('listening'),
+      },
+      {
+        id: 'room-frame',
+        label: 'Open The Frame',
+        group: 'Folders',
+        hint: 'Cinema',
+        onSelect: () => openRoom('frame'),
+      },
+      {
+        id: 'room-grandstand',
+        label: 'Open The Grandstand',
+        group: 'Folders',
+        hint: 'Football & Ideas',
+        onSelect: () => openRoom('grandstand'),
+      },
       {
         id: 'play-game',
         label: gameOpen ? 'Close dot display games' : 'Open dot display games',
@@ -466,6 +724,7 @@ export function App() {
       gameOpen,
       handleCopyEmail,
       jumpToSection,
+      openRoom,
       openCaseStudy,
       personal.email,
       personal.github,
@@ -485,13 +744,7 @@ export function App() {
   const renderBookmarkIcon = (kind: BookmarkKind) => {
     if (kind === 'youtube') {
       return (
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 576 512"
-          fill="currentColor"
-          aria-hidden="true"
-        >
+        <svg width="18" height="18" viewBox="0 0 576 512" fill="currentColor" aria-hidden="true">
           <path d="M549.655 124.083c-6.281-23.65-24.787-42.276-48.284-48.597C458.781 64 288 64 288 64S117.22 64 74.629 75.486c-23.497 6.322-42.003 24.947-48.284 48.597-11.412 42.867-11.412 132.305-11.412 132.305s0 89.438 11.412 132.305c6.281 23.65 24.787 41.5 48.284 47.821C117.22 448 288 448 288 448s170.78 0 213.371-11.486c23.497-6.321 42.003-24.171 48.284-47.821 11.412-42.867 11.412-132.305 11.412-132.305s0-89.438-11.412-132.305zm-317.51 213.508V175.185l142.739 81.205-142.739 81.201z" />
         </svg>
       );
@@ -676,7 +929,7 @@ export function App() {
               </h2>
             </div>
 
-            <div className="px-5 sm:px-6 py-5 space-y-3 text-[15px] leading-[1.65] text-[var(--text-secondary)]">
+            <div className="px-5 sm:px-6 py-5 space-y-2.5 text-[15px] leading-[1.65] text-[var(--text-secondary)]">
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <p className="font-mono-code text-xs font-medium text-[var(--accent)]">
                   {dynamicGreeting}
@@ -686,43 +939,17 @@ export function App() {
                 </p>
               </div>
 
-              {about.leadParagraphs.map((para, idx) => (
-                <p key={`lead-${idx}`}>{para}</p>
-              ))}
-
-              <div
-                className="ak-accordion"
-                data-open={aboutExpanded ? 'true' : 'false'}
-                aria-hidden={!aboutExpanded}
-              >
-                <div className="ak-accordion-inner">
-                  <div className="pt-3 space-y-3 border-t border-[var(--border-subtle)]">
-                    {about.paragraphs.map((para, idx) => (
-                      <p key={`body-${idx}`}>{para}</p>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
-                <p className="font-hand text-[22px] leading-snug text-[var(--accent-warm)]">
-                  {about.closingLine}
-                </p>
+              <p className="text-[14px] text-[var(--text-muted)]">
+                Notes, personal essays, and longer reflections live inside{' '}
                 <button
                   type="button"
-                  aria-expanded={aboutExpanded}
-                  onClick={() => setAboutExpanded((prev) => !prev)}
-                  className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono-code text-[11px] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+                  onClick={() => openRoom('listening')}
+                  className="inline-flex items-center gap-1 text-[var(--text-primary)] underline decoration-dashed decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--accent)] hover:decoration-[var(--accent)] transition-colors cursor-pointer"
                 >
-                  <span>{aboutExpanded ? 'Show less' : 'Read more'}</span>
-                  <ChevronDown
-                    className={`w-3 h-3 transition-transform duration-200 ${
-                      aboutExpanded ? 'rotate-180' : 'rotate-0'
-                    }`}
-                    aria-hidden="true"
-                  />
+                  <span>The Listening Room</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
-              </div>
+              </p>
             </div>
           </section>
 
@@ -1257,169 +1484,29 @@ export function App() {
           </section>
 
           {/* ===============================================================
-              6. CURIOSITIES — Minimal Compact Expandable Rows
+              6. FOLDERS — Four Distinct Editorial Archive Rooms
              =============================================================== */}
           <ScrollJourneyBeat stage="bloom" />
-          <section id="interests" className="reveal-section scroll-mt-14" aria-labelledby="interests-heading">
-            <div className="ak-section-heading flex items-center justify-between gap-3">
-              <h2 id="interests-heading" className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]">
-                Curiosities
-              </h2>
-              <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
-                Off the clock
-              </span>
-            </div>
-
-            <div className="px-5 sm:px-6 py-2 divide-y divide-[var(--border-subtle)]">
-              {interests.map((item) => {
-                const isExpanded = expandedInterestId === item.id;
-                return (
-                  <div key={item.id}>
-                    <div className="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        aria-expanded={isExpanded}
-                        onClick={() =>
-                          setExpandedInterestId((prev) => (prev === item.id ? null : item.id))
-                        }
-                        className="group flex min-h-10 flex-1 min-w-0 items-center justify-between gap-3 py-2 text-left cursor-pointer"
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span
-                            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] bg-[var(--bg-secondary)] text-[14px] leading-none transition-transform duration-200 group-hover:scale-110"
-                            aria-hidden="true"
-                          >
-                            {item.emoji}
-                          </span>
-                          <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
-                            {item.title}
-                          </span>
-                          <span className="font-mono-code text-xs text-[var(--text-muted)] truncate">
-                            {item.description}
-                          </span>
-                        </div>
-                        <ChevronDown
-                          className={`w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-transform duration-200 ${
-                            isExpanded ? 'rotate-180 text-[var(--accent)]' : 'rotate-0'
-                          }`}
-                          aria-hidden="true"
-                        />
-                      </button>
-
-                      {item.actionExternal && item.actionLabel && item.actionHref && (
-                        <a
-                          href={item.actionHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-mono-code text-[11px] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors whitespace-nowrap"
-                        >
-                          <span>{item.actionLabel}</span>
-                          <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-                        </a>
-                      )}
-                    </div>
-
-                    <div
-                      className={`ak-accordion ${isExpanded ? '' : 'pointer-events-none'}`}
-                      data-open={isExpanded ? 'true' : 'false'}
-                      aria-hidden={!isExpanded}
-                    >
-                      <div className="ak-accordion-inner">
-                        <div className="pb-4 pl-8.5 pr-1 space-y-3">
-                          <p className="font-mono-code text-xs leading-relaxed text-[var(--text-secondary)]">
-                            {item.detail}
-                          </p>
-                          {item.highlights && item.highlights.length > 0 && (
-                            <p className="font-mono-code text-[11px] text-[var(--text-muted)]">
-                              {item.highlightsLabel && (
-                                <span className="text-[var(--accent)]">{item.highlightsLabel}: </span>
-                              )}
-                              {item.highlights.join(' · ')}
-                            </p>
-                          )}
-
-                          {/* Minimal Case Study Link Inside Expanded Cinema */}
-                          {item.id === 'cinema' && (
-                            <a
-                              href={`${CASE_STUDY_HASH_PREFIX}${BOLLYWOOD_CASE_STUDY.slug}`}
-                              tabIndex={isExpanded ? 0 : -1}
-                              onClick={(e) => {
-                                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
-                                  return;
-                                }
-                                e.preventDefault();
-                                openCaseStudy(BOLLYWOOD_CASE_STUDY.slug);
-                              }}
-                              className="group flex items-center justify-between gap-3 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 transition-colors hover:border-[var(--border-strong)]"
-                            >
-                              <div className="min-w-0 space-y-0.5">
-                                <span className="block font-mono-code text-[10.5px] text-[var(--accent)]">
-                                  Case study · {BOLLYWOOD_CASE_STUDY.timeframe}
-                                </span>
-                                <span className="block text-[13.5px] font-medium leading-snug text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
-                                  {BOLLYWOOD_CASE_STUDY.title}
-                                </span>
-                              </div>
-                              <ArrowRight
-                                className="w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--accent)]"
-                                aria-hidden="true"
-                              />
-                            </a>
-                          )}
-
-                          {!item.actionExternal && item.actionLabel && item.actionHref && (
-                            <a
-                              href={item.actionHref}
-                              tabIndex={isExpanded ? 0 : -1}
-                              className="inline-flex items-center gap-1 font-mono-code text-[11px] text-[var(--accent)] hover:underline"
-                            >
-                              <span>{item.actionLabel}</span>
-                              <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* ===============================================================
-              6B. FOLDERS — Tactile Layered Folders & Creative Me Gallery
-             =============================================================== */}
           <FoldersSection
+            activeRoom={activeRoom}
+            activePhotoId={activePhotoId}
+            activeAlbumId={activeAlbumId}
+            onOpenRoom={openRoom}
+            onOpenPhoto={openPhoto}
+            onOpenAlbum={openAlbum}
+            onStepBack={stepBack}
+            onCloseAll={closeAllFolders}
+            about={about}
+            interests={interests}
             books={readingRoom.books}
-            projects={projects}
-            bookmarks={bookmarks}
-            onSelectProject={setSelectedProject}
+            albums={favoriteAlbums}
+            letterboxdUrl={personal.letterboxd}
+            cinemaStudy={BOLLYWOOD_CASE_STUDY}
+            onOpenCaseStudy={openCaseStudy}
           />
 
           {/* ===============================================================
-              7. READING ROOM — 3D Interactive Rotating Bookshelf
-             =============================================================== */}
-          <section
-            id="reading-room"
-            className="reveal-section scroll-mt-14"
-            aria-labelledby="reading-heading"
-          >
-            <div className="ak-section-heading flex items-center justify-between gap-3">
-              <h2 id="reading-heading" className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]">
-                {readingRoom.heading}
-              </h2>
-              <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
-                Drag or click · {readingRoom.books.length} books
-              </span>
-            </div>
-
-            <div className="px-4 sm:px-5 py-5">
-              <ReadingRoomShelf books={readingRoom.books} />
-            </div>
-          </section>
-
-          {/* ===============================================================
-              8. BOOKMARKS — Exact akoder.xyz 2-Column Blueprint Card Grid
+              7. BOOKMARKS — Standalone Outside Folders (All 10 Kept Cleanly)
              =============================================================== */}
           <section
             id="bookmarks"
@@ -1427,7 +1514,10 @@ export function App() {
             aria-labelledby="bookmarks-heading"
           >
             <div className="ak-section-heading flex items-center justify-between gap-3">
-              <h2 id="bookmarks-heading" className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]">
+              <h2
+                id="bookmarks-heading"
+                className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]"
+              >
                 Bookmarks
               </h2>
               <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
@@ -1485,7 +1575,7 @@ export function App() {
           </section>
 
           {/* ===============================================================
-              9. SOCIALS — Ultra-Minimal Compact Inline Strip
+              8. SOCIALS — Ultra-Minimal Compact Inline Strip
              =============================================================== */}
           <section id="socials" className="reveal-section scroll-mt-14" aria-labelledby="socials-heading">
             <div className="ak-section-heading flex items-center justify-between gap-3">

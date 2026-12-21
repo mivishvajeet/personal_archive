@@ -1,0 +1,839 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Disc3,
+  Pause,
+  Play,
+  RotateCcw,
+} from 'lucide-react';
+import type { FavoriteAlbum } from '../data/portfolioData';
+import {
+  AlbumTrack,
+  fetchAlbumWithTracks,
+  formatTrackDuration,
+  getCachedAlbum,
+  preloadAlbumCovers,
+  ResolvedAlbumData,
+} from '../utils/musicCatalog';
+
+type AlbumFilter = 'all' | FavoriteAlbum['shelf'];
+
+const ALBUM_TABS: Array<{ id: AlbumFilter; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'Hip-Hop', label: 'Hip-Hop' },
+  { id: 'Rock & Pop', label: 'Rock & Pop' },
+  { id: 'Indian & Marathi', label: 'Indian & Marathi' },
+];
+
+interface SleeveArtworkProps {
+  album: FavoriteAlbum;
+  artworkUrl?: string | null;
+  sizes?: string;
+  className?: string;
+  showTextFallback?: boolean;
+}
+
+/** Resilient square sleeve jacket that displays real 600px artwork or styled fallback */
+const SleeveArtwork: React.FC<SleeveArtworkProps> = ({
+  album,
+  artworkUrl,
+  className = '',
+  showTextFallback = true,
+}) => {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [artworkUrl]);
+
+  const showImg = Boolean(artworkUrl) && !imgFailed;
+
+  return (
+    <div
+      style={{ backgroundColor: album.bg, color: album.fg }}
+      className={`relative overflow-hidden ${className}`}
+    >
+      {showImg ? (
+        <img
+          src={artworkUrl!}
+          alt={`${album.title} by ${album.artist}`}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          onError={() => setImgFailed(true)}
+          className="size-full object-cover select-none"
+        />
+      ) : (
+        <div className="flex size-full flex-col justify-between p-4 text-left bg-[radial-gradient(circle_at_80%_20%,rgba(255,255,255,0.12),transparent_60%)]">
+          {showTextFallback ? (
+            <>
+              <span className="font-mono-code text-[10px] opacity-65 tabular-nums">
+                {album.year}
+              </span>
+              <div className="space-y-1">
+                <p className="font-serif-editorial text-[20px] leading-[1.1] line-clamp-2">
+                  {album.title}
+                </p>
+                <p className="font-mono-code text-[10px] opacity-70 truncate">
+                  {album.artist.split('·')[0]?.trim()}
+                </p>
+              </div>
+            </>
+          ) : (
+            <div className="flex size-full items-center justify-center">
+              <Disc3 className="size-4 opacity-50" aria-hidden="true" />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+interface VinylCrateProps {
+  albums: FavoriteAlbum[];
+  activeAlbumId: string | null;
+  onOpenAlbum: (albumId: string) => void;
+  onCloseAlbum: () => void;
+}
+
+export const VinylCrate: React.FC<VinylCrateProps> = ({
+  albums,
+  activeAlbumId,
+  onOpenAlbum,
+  onCloseAlbum,
+}) => {
+  const [filter, setFilter] = useState<AlbumFilter>('all');
+  const [crateIndex, setCrateIndex] = useState(0);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  // Live catalog metadata cache hydrated into React state
+  const [catalogMap, setCatalogMap] = useState<Record<string, ResolvedAlbumData>>(() => {
+    const seed: Record<string, ResolvedAlbumData> = {};
+    for (const album of albums) {
+      const c = getCachedAlbum(album.id);
+      if (c) seed[album.id] = c;
+    }
+    return seed;
+  });
+  const [tracklistLoading, setTracklistLoading] = useState(false);
+  const [tracklistError, setTracklistError] = useState<string | null>(null);
+  const [playingTrackKey, setPlayingTrackKey] = useState<string | null>(null);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const stripRef = useRef<HTMLDivElement | null>(null);
+
+  const filteredAlbums = useMemo(() => {
+    if (filter === 'all') return albums;
+    return albums.filter((a) => a.shelf === filter);
+  }, [albums, filter]);
+
+  const safeIndex =
+    filteredAlbums.length > 0 ? Math.min(crateIndex, filteredAlbums.length - 1) : 0;
+  const frontAlbum = filteredAlbums[safeIndex] ?? null;
+
+  const selectedAlbum = useMemo(
+    () => (activeAlbumId ? albums.find((a) => a.id === activeAlbumId) ?? null : null),
+    [activeAlbumId, albums]
+  );
+
+  // Stop any playing track preview cleanly
+  const stopPreview = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = '';
+    }
+    setPlayingTrackKey(null);
+  }, []);
+
+  // Preload real 600px album covers gently in the background (front records first)
+  useEffect(() => {
+    let cancelled = false;
+    const ordered = [
+      ...albums.slice(safeIndex, safeIndex + 5),
+      ...albums.slice(0, safeIndex),
+      ...albums.slice(safeIndex + 5),
+    ];
+    preloadAlbumCovers(
+      ordered,
+      (albumId, data) => {
+        if (cancelled) return;
+        setCatalogMap((prev) => ({ ...prev, [albumId]: data }));
+      },
+      () => cancelled
+    );
+    return () => {
+      cancelled = true;
+    };
+    // Only kick off cover preloading once when albums list mounts
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [albums]);
+
+  // Listen to global audio bus so hero clip pauses preview and vice versa
+  useEffect(() => {
+    const onOtherAudio = (e: Event) => {
+      const detail = (e as CustomEvent<{ id?: string }>).detail;
+      if (detail?.id && detail.id !== 'vinyl-preview') {
+        stopPreview();
+      }
+    };
+    window.addEventListener('portfolio:audio-play', onOtherAudio);
+    return () => {
+      window.removeEventListener('portfolio:audio-play', onOtherAudio);
+      stopPreview();
+    };
+  }, [stopPreview]);
+
+  // Stop preview when switching or closing selected album
+  useEffect(() => {
+    stopPreview();
+  }, [activeAlbumId, stopPreview]);
+
+  // Load full live tracklist whenever an album is opened
+  const loadTracksForAlbum = useCallback(async (album: FavoriteAlbum) => {
+    setTracklistError(null);
+    const cached = getCachedAlbum(album.id);
+    if (cached && cached.tracks.length > 0) {
+      setCatalogMap((prev) => ({ ...prev, [album.id]: cached }));
+      setTracklistLoading(false);
+      return;
+    }
+
+    setTracklistLoading(true);
+    try {
+      const resolved = await fetchAlbumWithTracks(album);
+      if (resolved) {
+        setCatalogMap((prev) => ({ ...prev, [album.id]: resolved }));
+        if (resolved.tracks.length === 0) {
+          setTracklistError('Tracklist unavailable for this edition.');
+        }
+      } else {
+        setTracklistError('Could not load tracks right now.');
+      }
+    } catch {
+      setTracklistError('Could not load tracks right now.');
+    } finally {
+      setTracklistLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!selectedAlbum) return;
+    void loadTracksForAlbum(selectedAlbum);
+  }, [selectedAlbum, loadTracksForAlbum]);
+
+  // Keep crate index synced to opened album when stepping Back
+  useEffect(() => {
+    if (!selectedAlbum) return;
+    const idx = filteredAlbums.findIndex((a) => a.id === selectedAlbum.id);
+    if (idx >= 0) setCrateIndex(idx);
+  }, [selectedAlbum, filteredAlbums]);
+
+  // Center active mini cover in the bottom strip
+  useEffect(() => {
+    if (activeAlbumId || !stripRef.current) return;
+    const el = stripRef.current.querySelector<HTMLButtonElement>('[data-current="true"]');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }, [safeIndex, filter, activeAlbumId]);
+
+  const stepCrate = useCallback(
+    (delta: number) => {
+      if (filteredAlbums.length <= 1) return;
+      setCrateIndex((prev) => (prev + delta + filteredAlbums.length) % filteredAlbums.length);
+    },
+    [filteredAlbums.length]
+  );
+
+  // ArrowLeft / ArrowRight flip crate when not inspecting a specific album
+  useEffect(() => {
+    if (activeAlbumId) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable ||
+          target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT')
+      ) {
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        stepCrate(1);
+      } else if (e.key === 'ArrowLeft') {
+        stepCrate(-1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeAlbumId, stepCrate]);
+
+  const handleTogglePreview = useCallback(
+    (albumId: string, track: AlbumTrack) => {
+      if (!track.previewUrl) return;
+      const key = `${albumId}-${track.discNumber}-${track.number}`;
+
+      if (playingTrackKey === key) {
+        stopPreview();
+        return;
+      }
+
+      stopPreview();
+      window.dispatchEvent(
+        new CustomEvent('portfolio:audio-play', { detail: { id: 'vinyl-preview' } })
+      );
+
+      if (!audioRef.current) {
+        audioRef.current = new Audio();
+        audioRef.current.addEventListener('ended', () => setPlayingTrackKey(null));
+        audioRef.current.addEventListener('error', () => setPlayingTrackKey(null));
+      }
+
+      audioRef.current.src = track.previewUrl;
+      audioRef.current.currentTime = 0;
+      setPlayingTrackKey(key);
+      audioRef.current.play().catch(() => {
+        setPlayingTrackKey(null);
+      });
+    },
+    [playingTrackKey, stopPreview]
+  );
+
+  // Drag / flick handlers on the front crate sleeve
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    dragStartRef.current = { x: e.clientX, y: e.clientY, moved: false };
+    setIsDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStartRef.current) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+    const primary = Math.abs(dx) >= Math.abs(dy) ? dx : dy * 0.85;
+    if (Math.abs(primary) > 6) dragStartRef.current.moved = true;
+    setDragOffset(Math.max(-140, Math.min(140, primary)));
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStartRef.current) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+    const primary = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
+    const { moved } = dragStartRef.current;
+    dragStartRef.current = null;
+    setIsDragging(false);
+    setDragOffset(0);
+
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+
+    if (primary < -52) {
+      stepCrate(1);
+    } else if (primary > 52) {
+      stepCrate(-1);
+    } else if (!moved && frontAlbum) {
+      onOpenAlbum(frontAlbum.id);
+    }
+  };
+
+  // =========================================================================
+  // SUB-VIEW: ALBUM DETAIL & LIVE TRACKLIST
+  // =========================================================================
+  if (selectedAlbum) {
+    const meta = catalogMap[selectedAlbum.id];
+    const tracks = meta?.tracks ?? [];
+    const isAnyPreviewPlaying = Boolean(playingTrackKey?.startsWith(`${selectedAlbum.id}-`));
+    const firstPlayable = tracks.find((t) => Boolean(t.previewUrl));
+    const currentAlbumIdx = albums.findIndex((a) => a.id === selectedAlbum.id);
+    const prevAlbum = albums[(currentAlbumIdx - 1 + albums.length) % albums.length];
+    const nextAlbum = albums[(currentAlbumIdx + 1) % albums.length];
+
+    return (
+      <div className="folder-room-stage space-y-8">
+        {/* Inline album counter & prev/next album switcher (Back lives in top/bottom sticky bars) */}
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+          <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
+            Record {String(currentAlbumIdx + 1).padStart(2, '0')} /{' '}
+            {String(albums.length).padStart(2, '0')}
+          </span>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onOpenAlbum(prevAlbum.id)}
+              aria-label={`Previous album: ${prevAlbum.title}`}
+              className="inline-flex size-9 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
+            >
+              <ArrowLeft className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenAlbum(nextAlbum.id)}
+              aria-label={`Next album: ${nextAlbum.title}`}
+              className="inline-flex size-9 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
+            >
+              <ArrowRight className="size-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Asymmetric Split: Protruding Spinning Vinyl Jacket | Tracklist */}
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(250px,330px)_1fr] gap-8 md:gap-12 items-start">
+          {/* Left: Sleeve + Spinning Vinyl Record */}
+          <div className="mx-auto w-full max-w-[330px] space-y-5">
+            <div className="relative pr-[22%]">
+              {/* Protruding grooved vinyl disc */}
+              <div
+                aria-hidden="true"
+                className="absolute top-[5%] right-0 aspect-square w-[76%] rounded-full vinyl-disc flex items-center justify-center overflow-hidden"
+              >
+                <div
+                  className={`relative size-full rounded-full flex items-center justify-center ${
+                    isAnyPreviewPlaying ? 'vinyl-spin' : 'vinyl-spin-paused'
+                  }`}
+                >
+                  <div className="absolute inset-0 vinyl-disc-sheen rounded-full" />
+                  <div
+                    style={{ backgroundColor: selectedAlbum.bg, color: selectedAlbum.fg }}
+                    className="relative size-[33%] rounded-full flex flex-col items-center justify-center border border-white/20 shadow-inner"
+                  >
+                    <span className="size-2.5 rounded-full bg-[var(--bg-canvas)] border border-black/30" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Real album jacket */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (isAnyPreviewPlaying) {
+                    stopPreview();
+                  } else if (firstPlayable) {
+                    handleTogglePreview(selectedAlbum.id, firstPlayable);
+                  }
+                }}
+                aria-label={
+                  isAnyPreviewPlaying
+                    ? 'Pause preview'
+                    : firstPlayable
+                      ? `Play preview of ${firstPlayable.name}`
+                      : selectedAlbum.title
+                }
+                className="group relative z-10 block aspect-square w-full overflow-hidden rounded-[8px] shadow-[0_22px_42px_-16px_rgba(0,0,0,0.45),inset_0_0_0_0.5px_rgba(255,255,255,0.14)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-x-1 cursor-pointer"
+              >
+                <SleeveArtwork
+                  album={selectedAlbum}
+                  artworkUrl={meta?.artworkUrl}
+                  className="size-full"
+                />
+                {firstPlayable && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-3 bottom-3 inline-flex size-10 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur-sm transition-transform duration-200 group-hover:scale-105"
+                  >
+                    {isAnyPreviewPlaying ? (
+                      <Pause className="size-4" />
+                    ) : (
+                      <Play className="size-4 translate-x-[1px] fill-current" />
+                    )}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <h4 className="font-serif-editorial text-[30px] leading-[1.08] tracking-[-0.018em] text-[var(--text-primary)] text-balance">
+                {meta?.collectionName ?? selectedAlbum.title}
+              </h4>
+              <p className="text-[14px] text-[var(--text-secondary)]">
+                {selectedAlbum.artist}
+              </p>
+              <p className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                {meta?.releaseYear ?? selectedAlbum.year}
+                {meta?.genre ? ` · ${meta.genre}` : ` · ${selectedAlbum.shelf}`}
+                {tracks.length > 0 ? ` · ${tracks.length} tracks` : ''}
+              </p>
+              {meta?.collectionViewUrl && (
+                <a
+                  href={meta.collectionViewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] text-[var(--text-muted)] hover:text-[var(--text-primary)] underline decoration-dashed underline-offset-4 transition-colors"
+                >
+                  <span>Open on Apple Music</span>
+                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          </div>
+
+          {/* Right: Hairline-Ruled Full Tracklist */}
+          <div className="min-w-0 space-y-3">
+            <div className="flex items-baseline justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
+              <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                Tracklist
+              </span>
+              {tracks.some((t) => Boolean(t.previewUrl)) && (
+                <span className="font-mono-code text-[10.5px] text-[var(--text-faint)]">
+                  Tap a song for a 30s preview
+                </span>
+              )}
+            </div>
+
+            {tracklistLoading ? (
+              <div className="divide-y divide-[var(--border-subtle)]" aria-label="Loading tracks">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-3 py-3.5 animate-pulse">
+                    <span className="h-3 w-5 rounded bg-[var(--bg-secondary)]" />
+                    <span className="h-3.5 flex-1 max-w-[65%] rounded bg-[var(--bg-secondary)]" />
+                    <span className="h-3 w-9 rounded bg-[var(--bg-secondary)] ml-auto" />
+                  </div>
+                ))}
+              </div>
+            ) : tracks.length > 0 ? (
+              <ol className="divide-y divide-[var(--border-subtle)] border-b border-[var(--border-subtle)]">
+                {tracks.map((track) => {
+                  const key = `${selectedAlbum.id}-${track.discNumber}-${track.number}`;
+                  const isPlaying = playingTrackKey === key;
+                  const canPlay = Boolean(track.previewUrl);
+
+                  return (
+                    <li key={key}>
+                      <button
+                        type="button"
+                        disabled={!canPlay}
+                        onClick={() => handleTogglePreview(selectedAlbum.id, track)}
+                        className={`group flex w-full min-h-[44px] items-center gap-3 px-2 -mx-2 py-2.5 text-left rounded-[6px] transition-colors ${
+                          canPlay
+                            ? 'cursor-pointer hover:bg-[var(--bg-secondary)]/70'
+                            : 'cursor-default'
+                        } ${isPlaying ? 'bg-[var(--bg-secondary)]' : ''}`}
+                      >
+                        <span className="relative flex w-6 shrink-0 items-center justify-center font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                          {isPlaying ? (
+                            <Pause className="size-3.5 text-[var(--text-primary)]" />
+                          ) : canPlay ? (
+                            <>
+                              <span className="group-hover:hidden">{String(track.number).padStart(2, '0')}</span>
+                              <Play className="hidden size-3 fill-current text-[var(--text-primary)] group-hover:block" />
+                            </>
+                          ) : (
+                            <span>{String(track.number).padStart(2, '0')}</span>
+                          )}
+                        </span>
+
+                        <span
+                          className={`min-w-0 flex-1 truncate text-[14px] ${
+                            isPlaying
+                              ? 'font-medium text-[var(--text-primary)]'
+                              : 'text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {track.name}
+                        </span>
+
+                        <span className="shrink-0 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                          {formatTrackDuration(track.durationMs)}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <div className="py-10 text-center space-y-3 border-b border-[var(--border-subtle)]">
+                <p className="text-[13.5px] text-[var(--text-muted)]">
+                  {tracklistError ?? 'Tracklist unavailable right now.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void loadTracksForAlbum(selectedAlbum)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-4 text-[12.5px] text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="size-3.5" aria-hidden="true" />
+                  <span>Try again</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // MAIN VIEW: TACTILE 3D VINYL CRATE STACK
+  // =========================================================================
+  const crateSlots: Array<{ album: FavoriteAlbum; depth: number; index: number }> = [];
+  const stackCount = Math.min(5, filteredAlbums.length);
+  for (let depth = stackCount - 1; depth >= 0; depth -= 1) {
+    const idx = (safeIndex + depth) % filteredAlbums.length;
+    crateSlots.push({ album: filteredAlbums[idx], depth, index: idx });
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Header + Filter Tabs */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-0.5">
+          <h4 className="font-serif-editorial text-[26px] leading-tight text-[var(--text-primary)]">
+            Record crate
+          </h4>
+          <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+            Flip the stack · click a sleeve for songs
+          </p>
+        </div>
+
+        <div className="flex items-center gap-4 overflow-x-auto no-scrollbar" role="tablist" aria-label="Filter albums">
+          {ALBUM_TABS.map((tab) => {
+            const active = filter === tab.id;
+            const count =
+              tab.id === 'all'
+                ? albums.length
+                : albums.filter((a) => a.shelf === tab.id).length;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setFilter(tab.id);
+                  setCrateIndex(0);
+                }}
+                className={`relative shrink-0 pb-1 text-[12.5px] transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'text-[var(--text-primary)] font-medium'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className="ml-1 font-mono-code text-[10px] text-[var(--text-faint)] tabular-nums">
+                  {count}
+                </span>
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[var(--text-primary)]"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Physical 3D Record Crate Stack */}
+      <div className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 sm:px-8 pt-10 pb-6 overflow-hidden">
+        <div className="crate-perspective relative mx-auto flex h-[340px] sm:h-[420px] w-full max-w-[460px] items-end justify-center">
+          {/* Subtle back bin edge */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-3 sm:inset-x-6 bottom-0 h-[30px] rounded-t-[6px] border-t border-x border-[var(--border-subtle)] bg-[var(--bg-secondary)]"
+          />
+
+          {crateSlots.map(({ album, depth, index }) => {
+            const isFront = depth === 0;
+            const meta = catalogMap[album.id];
+            const translateY = isFront
+              ? -12 + Math.min(0, dragOffset * 0.14)
+              : -12 - depth * 28;
+            const translateZ = -depth * 42;
+            const translateX = isFront
+              ? dragOffset
+              : (index % 2 === 0 ? -1 : 1) * depth * 5;
+            const scale = 1 - depth * 0.068;
+            const rotateX = isFront ? 4 : 11 + depth * 2.5;
+            const rotateZ = isFront ? dragOffset * 0.035 : (index % 2 === 0 ? -0.9 : 0.9) * depth;
+            const opacity = isFront ? 1 : Math.max(0.45, 1 - depth * 0.14);
+
+            return (
+              <div
+                key={album.id}
+                style={{
+                  zIndex: 20 - depth,
+                  transform: `translate3d(${translateX}px, ${translateY}px, ${translateZ}px) rotateX(${rotateX}deg) rotateZ(${rotateZ}deg) scale(${scale})`,
+                  opacity,
+                  transformOrigin: '50% 100%',
+                  touchAction: isFront ? 'pan-y' : 'auto',
+                  transition:
+                    isFront && isDragging
+                      ? 'none'
+                      : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease',
+                }}
+                onPointerDown={isFront ? handlePointerDown : undefined}
+                onPointerMove={isFront ? handlePointerMove : undefined}
+                onPointerUp={isFront ? handlePointerUp : undefined}
+                onPointerCancel={isFront ? handlePointerUp : undefined}
+                onClick={
+                  !isFront
+                    ? () => setCrateIndex(index)
+                    : undefined
+                }
+                role="button"
+                tabIndex={isFront ? 0 : -1}
+                aria-label={
+                  isFront
+                    ? `Open tracklist for ${album.title} by ${album.artist}`
+                    : `Bring ${album.title} to front`
+                }
+                onKeyDown={(e) => {
+                  if (isFront && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    onOpenAlbum(album.id);
+                  }
+                }}
+                className={`group absolute bottom-3 w-[min(242px,68vw)] sm:w-[278px] aspect-square select-none will-change-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] ${
+                  isFront
+                    ? isDragging
+                      ? 'cursor-grabbing'
+                      : 'cursor-pointer'
+                    : 'cursor-pointer hover:opacity-90'
+                }`}
+              >
+                {/* Sliding grooved vinyl disc peeking out on hover/focus of the front sleeve */}
+                {isFront && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-[4%] right-0 aspect-square w-[90%] rounded-full vinyl-disc flex items-center justify-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] translate-x-[10%] group-hover:translate-x-[26%] sm:group-hover:translate-x-[38%] group-focus-visible:translate-x-[26%] sm:group-focus-visible:translate-x-[36%]"
+                  >
+                    <div className="absolute inset-0 rounded-full vinyl-disc-sheen" />
+                    <div
+                      style={{ backgroundColor: album.bg }}
+                      className="relative size-[30%] rounded-full flex items-center justify-center border border-white/20"
+                    >
+                      <span className="size-2 rounded-full bg-[var(--bg-surface)]" />
+                    </div>
+                  </div>
+                )}
+
+                {/* Physical sleeve jacket */}
+                <div className="relative z-10 size-full overflow-hidden rounded-[6px] shadow-[0_18px_38px_-14px_rgba(0,0,0,0.48),inset_0_0_0_0.5px_rgba(255,255,255,0.16)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5">
+                  <SleeveArtwork
+                    album={album}
+                    artworkUrl={meta?.artworkUrl}
+                    className="size-full"
+                  />
+                  {/* Subtle top edge highlight on buried records so they read like real cardboard jackets */}
+                  {!isFront && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-white/30"
+                    />
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Front lip rail of the record crate */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none relative z-30 h-5 w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/95 shadow-[0_-6px_18px_-8px_rgba(0,0,0,0.22)]"
+          />
+        </div>
+
+        {/* Active Front Record Info & Controls */}
+        {frontAlbum && (
+          <div className="mt-6 flex flex-col items-center gap-4 text-center">
+            <div className="space-y-0.5 max-w-md">
+              <p className="font-serif-editorial text-[26px] sm:text-[30px] leading-[1.1] text-[var(--text-primary)]">
+                {frontAlbum.title}
+              </p>
+              <p className="text-[13px] text-[var(--text-muted)]">
+                {frontAlbum.artist}
+                <span className="mx-1.5 text-[var(--text-faint)]" aria-hidden="true">·</span>
+                <span className="font-mono-code text-[11.5px] tabular-nums">
+                  {catalogMap[frontAlbum.id]?.releaseYear ?? frontAlbum.year}
+                </span>
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => stepCrate(-1)}
+                aria-label="Previous record"
+                className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-secondary)] cursor-pointer"
+              >
+                <ArrowLeft className="size-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onOpenAlbum(frontAlbum.id)}
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--text-primary)] px-5 text-[13px] font-medium text-[var(--bg-canvas)] transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap"
+              >
+                <span>Open tracklist</span>
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => stepCrate(1)}
+                aria-label="Next record"
+                className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-secondary)] cursor-pointer"
+              >
+                <ArrowRight className="size-4" />
+              </button>
+            </div>
+
+            <span className="font-mono-code text-[10.5px] text-[var(--text-faint)] tabular-nums">
+              {String(safeIndex + 1).padStart(2, '0')} / {String(filteredAlbums.length).padStart(2, '0')}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Horizontal Mini-Sleeve Index Shelf (all 18 covers at a glance) */}
+      <div
+        ref={stripRef}
+        className="w-full overflow-x-auto pb-2 pt-1 no-scrollbar"
+        aria-label="Album cover index"
+      >
+        <div className="flex w-fit items-center gap-2.5 px-0.5 mx-auto">
+          {filteredAlbums.map((album, idx) => {
+            const isCurrent = idx === safeIndex;
+            const meta = catalogMap[album.id];
+            return (
+              <button
+                key={album.id}
+                type="button"
+                data-current={isCurrent ? 'true' : undefined}
+                onClick={() => {
+                  if (isCurrent) {
+                    onOpenAlbum(album.id);
+                  } else {
+                    setCrateIndex(idx);
+                  }
+                }}
+                aria-label={isCurrent ? `Open ${album.title} tracklist` : `Select ${album.title}`}
+                title={`${album.title} — ${album.artist}`}
+                className={`relative size-12 sm:size-14 shrink-0 overflow-hidden rounded-[5px] transition-all duration-200 cursor-pointer ${
+                  isCurrent
+                    ? 'ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--bg-canvas)] opacity-100 scale-[1.04]'
+                    : 'opacity-55 hover:opacity-95'
+                }`}
+              >
+                <SleeveArtwork
+                  album={album}
+                  artworkUrl={meta?.artworkUrl}
+                  showTextFallback={false}
+                  className="size-full"
+                />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};

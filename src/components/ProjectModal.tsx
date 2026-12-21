@@ -31,8 +31,13 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
   };
 
   useEffect(() => {
+    if (!project) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.stopPropagation();
         onClose();
       } else if (e.key === 'ArrowLeft' && hasMultiple) {
         e.preventDefault();
@@ -44,13 +49,11 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
         onSelectProject(projects[nextIdx]);
       }
     };
-    if (project) {
-      window.addEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'hidden';
-    }
+
+    window.addEventListener('keydown', handleKeyDown, true);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = '';
+      window.removeEventListener('keydown', handleKeyDown, true);
+      document.body.style.overflow = prevOverflow;
     };
   }, [project, projects, currentIndex, hasMultiple, onSelectProject, onClose]);
 
@@ -58,7 +61,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
   return (
     <div
-      className="ak-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/68 overflow-y-auto"
+      className="ak-modal-backdrop fixed inset-0 z-[105] flex items-center justify-center p-4 sm:p-6 bg-black/68 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-project-title"

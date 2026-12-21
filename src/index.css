@@ -34,15 +34,15 @@
     --text-secondary: #52525b;
     --text-muted: #666666;
     --text-faint: #8c8c8c;
-    --accent: #1447e6;
-    --accent-hover: #1d4ed8;
-    --accent-ink: #fafafa;
-    --accent-soft: rgba(20, 71, 230, 0.05);
-    --accent-warm: #b45309;
-    --accent-mint: #059669;
-    --border-subtle: #e5e5e5;
-    --border-strong: #c8c8cc;
-    --focus-ring: #1447e6;
+    --accent: #141413;
+    --accent-hover: #000000;
+    --accent-ink: #fafaf9;
+    --accent-soft: rgba(20, 20, 19, 0.06);
+    --accent-warm: #52525b;
+    --accent-mint: #141413;
+    --border-subtle: #e5e5e3;
+    --border-strong: #c8c7c2;
+    --focus-ring: #141413;
 
     /* Exact adenekan.me Light Liquid-Glass Cursor Tokens */
     --glass-fill: rgba(16, 16, 14, 0.72);
@@ -65,6 +65,7 @@
     --folder-lip: rgba(255, 255, 255, 0.85);
     --folder-rim: rgba(0, 0, 0, 0.06);
     --folder-shadow: rgba(0, 0, 0, 0.09);
+    color-scheme: light;
   }
 
   .dark {
@@ -453,6 +454,119 @@ html.theme-transitioning *::after {
 
 .ak-modal-panel {
   animation: ak-modal-in 240ms var(--motion-ease) both;
+}
+
+/* Smooth adenekan-inspired folder room transitions (GPU transform + opacity) */
+.folder-room-overlay {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0) scale(0.988);
+  transition:
+    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.folder-room-overlay[data-state='open'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.folder-room-overlay[data-state='closing'] {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.99);
+  pointer-events: none;
+}
+
+@keyframes folder-stage-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.folder-room-stage {
+  animation: folder-stage-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.editorial-dropcap::first-letter {
+  font-family: var(--font-serif-editorial), Georgia, serif;
+  float: left;
+  font-size: 3.35rem;
+  line-height: 0.82;
+  padding-right: 0.5rem;
+  padding-top: 0.14rem;
+  color: var(--text-primary);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Tactile Vinyl Crate & Grooved Record Disc */
+.vinyl-disc {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.08) 0%, transparent 18%),
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      #141413 0px,
+      #141413 2px,
+      #222220 2.5px,
+      #141413 3.5px
+    );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 18px 36px -14px rgba(0, 0, 0, 0.52);
+}
+
+.vinyl-disc-sheen {
+  background: conic-gradient(
+    from 18deg,
+    transparent 0deg,
+    rgba(255, 255, 255, 0.12) 28deg,
+    transparent 56deg,
+    transparent 180deg,
+    rgba(255, 255, 255, 0.1) 208deg,
+    transparent 236deg,
+    transparent 360deg
+  );
+}
+
+@keyframes vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vinyl-spin {
+  animation: vinyl-spin 5.5s linear infinite;
+}
+
+.vinyl-spin-paused {
+  animation: vinyl-spin 5.5s linear infinite;
+  animation-play-state: paused;
+}
+
+.crate-perspective {
+  perspective: 1100px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vinyl-spin,
+  .folder-room-stage {
+    animation: none;
+  }
 }
 
 .hero-reveal-1 {
