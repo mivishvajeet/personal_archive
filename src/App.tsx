@@ -665,9 +665,9 @@ export function App() {
       },
       {
         id: 'room-frame',
-        label: 'Open The Frame',
+        label: 'Open Cinema',
         group: 'Folders',
-        hint: 'Cinema',
+        hint: 'Letterboxd & Articles',
         onSelect: () => openRoom('frame'),
       },
       {
@@ -1502,6 +1502,7 @@ export function App() {
             albums={favoriteAlbums}
             letterboxdUrl={personal.letterboxd}
             cinemaStudy={BOLLYWOOD_CASE_STUDY}
+            theme={theme}
             onOpenCaseStudy={openCaseStudy}
           />
 

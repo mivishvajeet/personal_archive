@@ -1,0 +1,566 @@
+import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = Number(process.env.PORT) || 3000;
+const IS_PROD = process.env.NODE_ENV === 'production';
+
+// Hardcoded allowlisted upstream origins — prevents SSRF via query params.
+const LETTERBOXD_USERNAME = 'mivishvajeet';
+const LETTERBOXD_ORIGIN = 'https://letterboxd.com';
+const LETTERBOXD_ASSET_ORIGIN = 'https://a.ltrbxd.com';
+const LETTERBOXD_PROFILE_URL = `${LETTERBOXD_ORIGIN}/${LETTERBOXD_USERNAME}/`;
+const IMDB_SUGGEST_ORIGIN = 'https://v3.sg.media-imdb.com';
+const AMAZON_MEDIA_ORIGIN = 'https://m.media-amazon.com';
+const FETCH_TIMEOUT_MS = 8000;
+const CACHE_TTL_MS = 20 * 60 * 1000;
+
+const BROWSER_UA =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+
+interface WatchedFilmPayload {
+  title: string;
+  year: string;
+  rating: number | null;
+  watchedDate: string;
+  rewatch: boolean;
+  tmdbId: string;
+  link: string;
+  poster: string;
+}
+
+interface WatchlistItemPayload {
+  title: string;
+  year: string;
+  slug: string;
+  link: string;
+}
+
+interface LetterboxdListPayload {
+  title: string;
+  link: string;
+  note: string;
+  pubDate: string;
+}
+
+interface LetterboxdPayload {
+  source: 'live';
+  updatedAt: string;
+  username: string;
+  profileUrl: string;
+  avatar: string;
+  watchlistCount: number;
+  watched: WatchedFilmPayload[];
+  watchlist: WatchlistItemPayload[];
+  lists: LetterboxdListPayload[];
+}
+
+interface ImdbSuggestionItem {
+  l?: string;
+  y?: number;
+  qid?: string;
+  i?: { imageUrl?: string };
+}
+
+let cachedPayload: { data: LetterboxdPayload; expiresAt: number } | null = null;
+const posterCache = new Map<string, string | null>();
+const posterInflight = new Map<string, Promise<string | null>>();
+
+function decodeEntities(raw: string): string {
+  return raw
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&#039;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#(\d+);/g, (_, num: string) => {
+      const code = Number(num);
+      return Number.isFinite(code) && code > 0 && code < 0x110000
+        ? String.fromCodePoint(code)
+        : '';
+    })
+    .trim();
+}
+
+function getXmlTag(xml: string, tag: string): string {
+  const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`<${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)</${escaped}>`, 'i');
+  const match = xml.match(re);
+  return match ? decodeEntities(match[1]) : '';
+}
+
+function safeLetterboxdUrl(value: string): string {
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === 'https:' && parsed.origin === LETTERBOXD_ORIGIN) {
+      return parsed.toString();
+    }
+  } catch {
+    // Invalid URL
+  }
+  return '';
+}
+
+function safeAssetUrl(value: string): string {
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === 'https:' && parsed.origin === LETTERBOXD_ASSET_ORIGIN) {
+      return parsed.toString();
+    }
+  } catch {
+    // Invalid URL
+  }
+  return '';
+}
+
+function safeAmazonPosterUrl(value: string): string {
+  try {
+    const parsed = new URL(value);
+    if (
+      parsed.protocol === 'https:' &&
+      parsed.origin === AMAZON_MEDIA_ORIGIN &&
+      parsed.pathname.startsWith('/images/')
+    ) {
+      // Request crisp medium 360px-wide JPEG poster for fast loading
+      const resized = parsed.toString().replace(/\._V1_[^/]*\.jpg$/i, '._V1_UX360_.jpg');
+      return resized;
+    }
+  } catch {
+    // Invalid URL
+  }
+  return '';
+}
+
+async function fetchTextWithTimeout(url: string): Promise<string> {
+  const res = await fetch(url, {
+    headers: {
+      'User-Agent': BROWSER_UA,
+      Accept: 'text/html,application/rss+xml,application/xml;q=0.9,*/*;q=0.8',
+    },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  if (!res.ok) {
+    throw new Error(`Upstream returned ${res.status}`);
+  }
+  const text = await res.text();
+  if (text.includes('Just a moment...') && text.includes('challenge-platform')) {
+    throw new Error('Upstream challenge detected');
+  }
+  return text;
+}
+
+function normalizeTitle(str: string): string {
+  return str
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+async function lookupMoviePoster(rawTitle: string, rawYear = ''): Promise<string | null> {
+  const cleanTitle = rawTitle
+    .replace(/[^\p{L}\p{N}\s:'\-.,&!?()]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 100);
+  const cleanYear = rawYear.replace(/\D/g, '').slice(0, 4);
+  if (!cleanTitle) return null;
+
+  const cacheKey = `${normalizeTitle(cleanTitle)}::${cleanYear}`;
+  if (posterCache.has(cacheKey)) {
+    return posterCache.get(cacheKey) ?? null;
+  }
+  const existing = posterInflight.get(cacheKey);
+  if (existing) return existing;
+
+  const job = (async () => {
+    try {
+      const normalized = normalizeTitle(cleanTitle);
+      const firstCharMatch = normalized.match(/[a-z0-9]/);
+      const bucket = firstCharMatch ? firstCharMatch[0] : 'a';
+      const query = encodeURIComponent(
+        cleanYear ? `${cleanTitle} ${cleanYear}` : cleanTitle
+      );
+      const suggestUrl = `${IMDB_SUGGEST_ORIGIN}/suggestion/${bucket}/${query}.json`;
+      const res = await fetch(suggestUrl, {
+        headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' },
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!res.ok) {
+        posterCache.set(cacheKey, null);
+        return null;
+      }
+      const data = (await res.json()) as { d?: ImdbSuggestionItem[] };
+      const candidates = Array.isArray(data.d)
+        ? data.d.filter(
+            (item) =>
+              item &&
+              typeof item.i?.imageUrl === 'string' &&
+              (item.qid === 'movie' ||
+                item.qid === 'tvMovie' ||
+                item.qid === 'tvMiniSeries' ||
+                item.qid === 'tvSeries' ||
+                item.qid === 'short')
+          )
+        : [];
+
+      const yearNum = cleanYear ? Number(cleanYear) : 0;
+      let best: ImdbSuggestionItem | undefined;
+
+      if (yearNum > 0) {
+        best = candidates.find(
+          (c) =>
+            normalizeTitle(c.l || '') === normalized &&
+            typeof c.y === 'number' &&
+            Math.abs(c.y - yearNum) <= 1
+        );
+        if (!best) {
+          best = candidates.find(
+            (c) => typeof c.y === 'number' && Math.abs(c.y - yearNum) <= 1
+          );
+        }
+      }
+      if (!best) {
+        best = candidates.find((c) => normalizeTitle(c.l || '') === normalized);
+      }
+      if (!best) best = candidates[0];
+
+      const safeUrl = best?.i?.imageUrl ? safeAmazonPosterUrl(best.i.imageUrl) : '';
+      const result = safeUrl || null;
+      posterCache.set(cacheKey, result);
+      return result;
+    } catch {
+      posterCache.set(cacheKey, null);
+      return null;
+    } finally {
+      posterInflight.delete(cacheKey);
+    }
+  })();
+
+  posterInflight.set(cacheKey, job);
+  return job;
+}
+
+function parseRss(xml: string): {
+  watched: WatchedFilmPayload[];
+  lists: LetterboxdListPayload[];
+} {
+  const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => m[1]);
+  const watched: WatchedFilmPayload[] = [];
+  const lists: LetterboxdListPayload[] = [];
+
+  for (const item of items) {
+    const link = safeLetterboxdUrl(getXmlTag(item, 'link'));
+    const title = getXmlTag(item, 'title');
+    const pubDate = getXmlTag(item, 'pubDate');
+    const desc = getXmlTag(item, 'description');
+
+    if (!link) continue;
+
+    if (link.includes('/list/')) {
+      const cleaned = decodeEntities(
+        desc
+          .replace(/<ul[\s\S]*?<\/ul>/gi, '')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+      );
+      lists.push({
+        title: title.slice(0, 140),
+        link,
+        note: cleaned.slice(0, 180),
+        pubDate,
+      });
+    } else {
+      const imgMatch = desc.match(/<img[^>]+src="([^"]+)"/i);
+      const poster = imgMatch ? safeAssetUrl(imgMatch[1]) : '';
+      const ratingRaw = getXmlTag(item, 'letterboxd:memberRating');
+      const ratingNum = ratingRaw ? Number(ratingRaw) : NaN;
+      const rating =
+        Number.isFinite(ratingNum) && ratingNum >= 0.5 && ratingNum <= 5 ? ratingNum : null;
+
+      watched.push({
+        title: (getXmlTag(item, 'letterboxd:filmTitle') || title).slice(0, 140),
+        year: getXmlTag(item, 'letterboxd:filmYear').replace(/\D/g, '').slice(0, 4),
+        rating,
+        watchedDate: getXmlTag(item, 'letterboxd:watchedDate').slice(0, 10),
+        rewatch: getXmlTag(item, 'letterboxd:rewatch') === 'Yes',
+        tmdbId: getXmlTag(item, 'tmdb:movieId').replace(/\D/g, '').slice(0, 12),
+        link,
+        poster,
+      });
+    }
+  }
+
+  watched.sort((a, b) => (b.watchedDate || '').localeCompare(a.watchedDate || ''));
+  return { watched, lists };
+}
+
+function parseWatchlistPage(html: string): {
+  items: WatchlistItemPayload[];
+  totalCount: number;
+  avatar: string;
+} {
+  const items: WatchlistItemPayload[] = [];
+  const countMatch = html.match(/js-watchlist-count"[^>]*>(\d+)/);
+  const totalCount = countMatch ? Number(countMatch[1]) : 0;
+
+  const avatarMatch = html.match(/https:\/\/a\.ltrbxd\.com\/resized\/avatar\/[^"'\s>]+/);
+  const avatar = avatarMatch ? safeAssetUrl(avatarMatch[0]) : '';
+
+  const posterRe =
+    /data-item-name="([^"]+)"[^>]*data-item-slug="([^"]+)"[^>]*data-item-link="([^"]+)"/g;
+  for (const match of html.matchAll(posterRe)) {
+    const rawName = decodeEntities(match[1]);
+    const yearMatch = rawName.match(/^(.*?)\s*\((\d{4})\)$/);
+    const slug = match[2].replace(/[^a-z0-9-]/gi, '').slice(0, 120);
+    const relativeLink = match[3].startsWith('/film/') ? match[3] : '';
+    const link = relativeLink ? safeLetterboxdUrl(`${LETTERBOXD_ORIGIN}${relativeLink}`) : '';
+    if (!slug || !link) continue;
+
+    items.push({
+      title: (yearMatch ? yearMatch[1] : rawName).slice(0, 140),
+      year: yearMatch ? yearMatch[2] : '',
+      slug,
+      link,
+    });
+  }
+
+  return { items, totalCount, avatar };
+}
+
+async function loadLiveLetterboxd(): Promise<LetterboxdPayload> {
+  const now = Date.now();
+  if (cachedPayload && cachedPayload.expiresAt > now) {
+    return cachedPayload.data;
+  }
+
+  const [rssXml, page1Html] = await Promise.all([
+    fetchTextWithTimeout(`${LETTERBOXD_PROFILE_URL}rss/`),
+    fetchTextWithTimeout(`${LETTERBOXD_PROFILE_URL}watchlist/`),
+  ]);
+
+  const { watched, lists } = parseRss(rssXml);
+  const page1 = parseWatchlistPage(page1Html);
+
+  const totalCount = page1.totalCount || page1.items.length;
+  const maxPages = Math.min(5, Math.max(1, Math.ceil(totalCount / 28)));
+  const extraPageNumbers: number[] = [];
+  for (let p = 2; p <= maxPages; p += 1) {
+    extraPageNumbers.push(p);
+  }
+
+  const extraResults = await Promise.allSettled(
+    extraPageNumbers.map((page) =>
+      fetchTextWithTimeout(`${LETTERBOXD_PROFILE_URL}watchlist/page/${page}/`).then(
+        parseWatchlistPage
+      )
+    )
+  );
+
+  const seenSlugs = new Set<string>();
+  const watchlist: WatchlistItemPayload[] = [];
+  const pushUnique = (list: WatchlistItemPayload[]) => {
+    for (const item of list) {
+      if (!seenSlugs.has(item.slug)) {
+        seenSlugs.add(item.slug);
+        watchlist.push(item);
+      }
+    }
+  };
+
+  pushUnique(page1.items);
+  for (const result of extraResults) {
+    if (result.status === 'fulfilled') {
+      pushUnique(result.value.items);
+    }
+  }
+
+  const payload: LetterboxdPayload = {
+    source: 'live',
+    updatedAt: new Date(now).toISOString(),
+    username: LETTERBOXD_USERNAME,
+    profileUrl: LETTERBOXD_PROFILE_URL,
+    avatar: page1.avatar,
+    watchlistCount: totalCount || watchlist.length,
+    watched,
+    watchlist,
+    lists,
+  };
+
+  cachedPayload = {
+    data: payload,
+    expiresAt: now + CACHE_TTL_MS,
+  };
+
+  return payload;
+}
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T) => Promise<R>
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+
+  async function run() {
+    while (cursor < items.length) {
+      const idx = cursor;
+      cursor += 1;
+      results[idx] = await worker(items[idx]);
+    }
+  }
+
+  const workers = Array.from({ length: Math.min(limit, items.length) }, () => run());
+  await Promise.all(workers);
+  return results;
+}
+
+async function createServer() {
+  const app = express();
+  app.disable('x-powered-by');
+
+  app.get('/api/letterboxd', async (_req, res) => {
+    try {
+      const data = await loadLiveLetterboxd();
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.json(data);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to fetch Letterboxd feed';
+      if (cachedPayload) {
+        res.setHeader('Cache-Control', 'public, max-age=60');
+        res.json(cachedPayload.data);
+        return;
+      }
+      res.status(502).json({
+        source: 'unavailable',
+        error: message,
+      });
+    }
+  });
+
+  // Safe single-film poster lookup for Favourite films (hardcoded IMDb suggest origin)
+  app.get('/api/movie-poster', async (req, res) => {
+    const title = typeof req.query.title === 'string' ? req.query.title : '';
+    const year = typeof req.query.year === 'string' ? req.query.year : '';
+    if (!title.trim()) {
+      res.status(400).json({ poster: null });
+      return;
+    }
+    const poster = await lookupMoviePoster(title, year);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.json({ poster });
+  });
+
+  // Safe live movie search for adding/updating Letterboxd Favourite films with real posters
+  app.get('/api/movie-search', async (req, res) => {
+    const rawQuery = typeof req.query.q === 'string' ? req.query.q : '';
+    const clean = rawQuery
+      .replace(/[^\p{L}\p{N}\s:'\-.,&!?()]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80);
+    if (clean.length < 2) {
+      res.json({ results: [] });
+      return;
+    }
+    try {
+      const normalized = normalizeTitle(clean);
+      const firstCharMatch = normalized.match(/[a-z0-9]/);
+      const bucket = firstCharMatch ? firstCharMatch[0] : 'a';
+      const suggestUrl = `${IMDB_SUGGEST_ORIGIN}/suggestion/${bucket}/${encodeURIComponent(clean)}.json`;
+      const upstream = await fetch(suggestUrl, {
+        headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' },
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!upstream.ok) {
+        res.json({ results: [] });
+        return;
+      }
+      const data = (await upstream.json()) as { d?: ImdbSuggestionItem[] };
+      const results = (Array.isArray(data.d) ? data.d : [])
+        .filter(
+          (item) =>
+            item &&
+            typeof item.l === 'string' &&
+            (item.qid === 'movie' ||
+              item.qid === 'tvMovie' ||
+              item.qid === 'tvMiniSeries' ||
+              item.qid === 'tvSeries')
+        )
+        .slice(0, 6)
+        .map((item) => ({
+          title: String(item.l).slice(0, 120),
+          year: typeof item.y === 'number' ? String(item.y) : '',
+          poster: item.i?.imageUrl ? safeAmazonPosterUrl(item.i.imageUrl) : '',
+        }));
+
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.json({ results });
+    } catch {
+      res.json({ results: [] });
+    }
+  });
+
+  // Batch poster resolver strictly for the live Letterboxd watchlist (prevents arbitrary bulk scraping)
+  app.get('/api/watchlist-posters', async (req, res) => {
+    try {
+      const data = await loadLiveLetterboxd();
+      const offsetRaw = Number(req.query.offset);
+      const limitRaw = Number(req.query.limit);
+      const offset = Number.isFinite(offsetRaw) && offsetRaw >= 0 ? Math.floor(offsetRaw) : 0;
+      const limit =
+        Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(64, Math.floor(limitRaw)) : 18;
+      const slice = data.watchlist.slice(offset, offset + limit);
+
+      const resolved = await mapWithConcurrency(slice, 6, async (item) => ({
+        slug: item.slug,
+        poster: await lookupMoviePoster(item.title, item.year),
+      }));
+
+      const posters: Record<string, string> = {};
+      for (const entry of resolved) {
+        if (entry.poster) posters[entry.slug] = entry.poster;
+      }
+
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.json({ posters });
+    } catch {
+      res.status(502).json({ posters: {} });
+    }
+  });
+
+  if (!IS_PROD) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      const indexPath = path.join(distDir, 'index.html');
+      if (fs.existsSync(indexPath)) {
+        res.sendFile(indexPath);
+      } else {
+        res.status(404).send('Build not found');
+      }
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server listening on http://localhost:${PORT}`);
+  });
+}
+
+createServer().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});

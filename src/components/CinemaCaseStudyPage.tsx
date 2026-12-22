@@ -11,8 +11,9 @@ import {
   Sun,
 } from 'lucide-react';
 import { CinemaCaseStudy } from '../data/cinemaCaseStudies';
-import { EditorialFooter } from './EditorialFooter';
+import { CinemaFooter } from './CinemaFooter';
 import { FrameGutters } from './FrameGutters';
+import { CinemaArticlesSection } from './CinemaArticlesSection';
 
 interface CinemaCaseStudyPageProps {
   study: CinemaCaseStudy;
@@ -200,9 +201,10 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
         </div>
       </header>
 
-      {/* Main Framed Editorial Article Column */}
-      <div className="relative z-10 mx-auto w-full max-w-[48rem] bg-[var(--bg-canvas)]">
-        <article className="pb-16">
+      {/* Main Framed Editorial Article Column (curtain scrolling over sticky CinemaFooter) */}
+      <div className="relative z-10 w-full bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] shadow-[0_24px_64px_rgba(0,0,0,0.42)]">
+        <div className="mx-auto w-full max-w-[48rem] bg-[var(--bg-canvas)]">
+          <article className="pb-16">
           {/* Masthead */}
           <div className="px-5 sm:px-8 pt-10 sm:pt-14 pb-8 border-b border-[var(--border-subtle)]">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--accent)]">
@@ -551,11 +553,20 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
               <span>Top</span>
             </button>
           </div>
+
+          {/* Cinema Articles Section at Bottom of Cinema Page */}
+          <div className="px-5 sm:px-8 mt-10">
+            <CinemaArticlesSection
+              currentCaseStudySlug={study.slug}
+              onOpenCaseStudy={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            />
+          </div>
         </article>
+        </div>
       </div>
 
-      {/* Matching Landing-Page Animated Footer (Name + Rotating Earth & Satellite Only) */}
-      <EditorialFooter personal={personal} theme={theme} minimal />
+      {/* Sticky Curtain-Reveal ASCII IMAX Cinema Footer (The Prestige, Ford v Ferrari, The Batman, Dune) */}
+      <CinemaFooter theme={theme} name={personal.name} initialReel="prestige" />
     </div>
   );
 };

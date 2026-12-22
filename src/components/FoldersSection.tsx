@@ -16,6 +16,8 @@ import type { FavoriteAlbum, InterestItem, ReadingShelfItem } from '../data/port
 import type { CinemaCaseStudy } from '../data/cinemaCaseStudies';
 import { ReadingRoomShelf } from './ReadingRoomShelf';
 import { VinylCrate } from './VinylCrate';
+import { CinemaRoom } from './CinemaRoom';
+import { CinemaFooter } from './CinemaFooter';
 
 export type ArchiveRoomId = 'rack' | 'listening' | 'frame' | 'grandstand';
 export type PhotoChapter = 'all' | 'roads' | 'gatherings' | 'quiet';
@@ -208,7 +210,7 @@ export const ME_PHOTOS: MePhoto[] = [
 const ROOM_ORDER: Array<{ id: ArchiveRoomId; label: string; shortLabel: string }> = [
   { id: 'rack', label: 'Off the Rack', shortLabel: 'Photos' },
   { id: 'listening', label: 'The Listening Room', shortLabel: 'Listening' },
-  { id: 'frame', label: 'The Frame', shortLabel: 'Cinema' },
+  { id: 'frame', label: 'Cinema', shortLabel: 'Cinema' },
   { id: 'grandstand', label: 'The Grandstand', shortLabel: 'Ideas' },
 ];
 
@@ -244,6 +246,7 @@ interface FoldersSectionProps {
   albums: FavoriteAlbum[];
   letterboxdUrl: string;
   cinemaStudy: CinemaCaseStudy;
+  theme: 'dark' | 'light';
   onOpenCaseStudy: (slug: string, fromRoom?: ArchiveRoomId) => void;
 }
 
@@ -460,7 +463,8 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
   books,
   albums,
   letterboxdUrl,
-  cinemaStudy,
+  cinemaStudy: _cinemaStudy,
+  theme,
   onOpenCaseStudy,
 }) => {
   // Smooth mount/exit animation strictly decoupled from browser history
@@ -832,9 +836,9 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
 
             <FolderTile
               room="frame"
-              label="The Frame"
-              meta="Cinema"
-              cursorLabel="Enter The Frame"
+              label="Cinema"
+              meta="Letterboxd · articles"
+              cursorLabel="Open Cinema"
               cursorIcon="film"
               expanded={activeRoom === 'frame'}
               onOpen={() => onOpenRoom('frame')}
@@ -1403,108 +1407,27 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
           )}
 
           {/* ---------------------------------------------------------------
-              ROOM 3: THE FRAME — Fully Theme-Synced Cinema Room
+              ROOM 3: CINEMA — Letterboxd Feed, Articles & Atmospheric Stage Footer
              --------------------------------------------------------------- */}
           {mountedRoom === 'frame' && (
             <div
               key="frame"
               ref={roomScrollRef}
-              className="folder-room-stage flex-1 overflow-y-auto px-5 sm:px-8 pt-6 pb-8 sm:py-10"
+              className="folder-room-stage relative flex-1 overflow-y-auto overflow-x-clip bg-[#080807]"
             >
-              <div className="mx-auto max-w-4xl">
-                <header className="mb-10 border-b border-[var(--border-subtle)] pb-6 space-y-2">
-                  <h3 className="font-serif-editorial text-[42px] sm:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--text-primary)]">
-                    The Frame
-                  </h3>
-                  {cinemaInterest && (
-                    <p className="font-serif-editorial italic text-[19px] sm:text-[21px] text-[var(--text-muted)]">
-                      {cinemaInterest.description}
-                    </p>
-                  )}
-                </header>
+              <div className="relative z-10 w-full bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] shadow-[0_24px_64px_rgba(0,0,0,0.45)]">
+                <div className="mx-auto max-w-4xl px-5 sm:px-8 pt-6 pb-8 sm:pt-8">
+                  <CinemaRoom
+                    cinemaInterest={cinemaInterest}
+                    letterboxdUrl={letterboxdUrl}
+                    onOpenCaseStudy={(slug) => onOpenCaseStudy(slug, 'frame')}
+                  />
 
-                <section className="pb-12 border-b border-[var(--border-subtle)]">
-                  <div className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-9 space-y-6">
-                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono-code text-[11px] text-[var(--text-faint)]">
-                      <span>Case study · {cinemaStudy.timeframe}</span>
-                      <span>{cinemaStudy.readTime}</span>
-                    </div>
-
-                    <h4 className="font-serif-editorial text-[30px] sm:text-[42px] leading-[1.1] text-[var(--text-primary)] max-w-[26ch] text-balance">
-                      {cinemaStudy.title}
-                    </h4>
-
-                    <p className="text-[15.5px] leading-[1.78] text-[var(--text-secondary)] max-w-[60ch]">
-                      {cinemaStudy.introParagraphs[0]}
-                    </p>
-
-                    {cinemaStudy.keyStats.length > 0 && (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 border-t border-b border-[var(--border-subtle)] py-5">
-                        {cinemaStudy.keyStats.slice(0, 3).map((stat) => (
-                          <div key={stat.label} className="space-y-1">
-                            <p className="font-mono-code text-[22px] sm:text-[26px] leading-none text-[var(--text-primary)] tabular-nums">
-                              {stat.value}
-                            </p>
-                            <p className="text-[12.5px] leading-snug text-[var(--text-muted)]">
-                              {stat.label}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                      <span className="font-mono-code text-[11px] text-[var(--text-faint)]">
-                        {cinemaStudy.subtitle}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onOpenCaseStudy(cinemaStudy.slug, 'frame')}
-                        data-cursor="Read monograph"
-                        data-cursor-icon="film"
-                        className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[var(--text-primary)] px-5 py-2.5 text-[13px] font-medium text-[var(--bg-canvas)] transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap"
-                      >
-                        <span>Read case study</span>
-                        <ArrowRight className="size-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                </section>
-
-                <section className="pt-10 grid grid-cols-1 md:grid-cols-[150px_1fr] gap-4 md:gap-8">
-                  <span className="font-mono-code text-[11px] text-[var(--text-faint)] pt-1">
-                    Notes
-                  </span>
-                  <div className="space-y-6">
-                    {cinemaInterest && (
-                      <>
-                        <p className="text-[15.5px] leading-[1.78] text-[var(--text-secondary)] max-w-[58ch]">
-                          {cinemaInterest.detail}
-                        </p>
-                        {cinemaInterest.highlights && cinemaInterest.highlights.length > 0 && (
-                          <p className="font-mono-code text-[11.5px] text-[var(--text-muted)]">
-                            {cinemaInterest.highlights.join(' · ')}
-                          </p>
-                        )}
-                      </>
-                    )}
-
-                    <a
-                      href={letterboxdUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      data-cursor="Open Letterboxd"
-                      data-cursor-icon="external"
-                      className="group inline-flex items-center gap-2 border-b border-[var(--border-strong)] pb-1 text-[14.5px] text-[var(--text-primary)] transition-colors hover:border-[var(--text-primary)]"
-                    >
-                      <span>Letterboxd diary</span>
-                      <ArrowUpRight className="size-3.5 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--text-primary)]" />
-                    </a>
-                  </div>
-                </section>
-
-                <RoomPager current="frame" onSelect={(r) => onOpenRoom(r, true)} />
+                  <RoomPager current="frame" onSelect={(r) => onOpenRoom(r, true)} />
+                </div>
               </div>
+
+              <CinemaFooter theme={theme} name="Vishvajeet Dhawale" initialReel="prestige" />
             </div>
           )}
 
