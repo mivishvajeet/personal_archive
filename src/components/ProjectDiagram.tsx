@@ -1,0 +1,380 @@
+import React from 'react';
+import { TopProjectSlug } from '../data/topProjects';
+
+interface ProjectDiagramProps {
+  slug: TopProjectSlug;
+  caption: string;
+}
+
+const NANDED_COMPOSITION = [
+  { label: 'ICDS Anganwadis', count: 4121, share: 64.9 },
+  { label: 'Revenue villages', count: 1588, share: 25.0 },
+  { label: 'Health facilities', count: 507, share: 8.0 },
+  { label: 'NFHS-5 indicators', count: 104, share: 1.6 },
+  { label: 'IDSP bulletins', count: 29, share: 0.45 },
+  { label: 'Medical colleges', count: 5, share: 0.08 },
+];
+
+function BharatMargDiagram() {
+  const modes = ['Bus · 36 UTs', 'Rail', 'Metro', 'Roads', 'Air', 'Water'];
+
+  return (
+    <div className="space-y-4">
+      <svg
+        viewBox="0 0 640 200"
+        className="w-full h-auto block"
+        role="img"
+        aria-label="BharatMarg architecture diagram connecting six transport modes through PostGIS and FastAPI into an evidence-aware MapLibre atlas"
+      >
+        <defs>
+          <pattern id="bm-dot-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <circle cx="10" cy="10" r="0.8" fill="currentColor" opacity="0.16" />
+          </pattern>
+        </defs>
+
+        <rect x="0" y="0" width="640" height="200" fill="url(#bm-dot-grid)" className="text-[var(--text-primary)]" />
+
+        {/* Left column: 6 Transport modes */}
+        {modes.map((label, idx) => {
+          const y = 24 + idx * 29;
+          return (
+            <g key={label}>
+              <rect
+                x="18"
+                y={y - 11}
+                width="112"
+                height="22"
+                rx="4"
+                fill="var(--bg-canvas)"
+                stroke="var(--border-strong)"
+                strokeWidth="1"
+              />
+              <text
+                x="30"
+                y={y + 3.5}
+                fill="var(--text-secondary)"
+                fontSize="10"
+                fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+              >
+                {label}
+              </text>
+              <path
+                d={`M130 ${y} C 178 ${y}, 178 100, 224 100`}
+                fill="none"
+                stroke="var(--border-strong)"
+                strokeWidth="1"
+                strokeDasharray={idx % 2 === 1 ? '3 3' : undefined}
+              />
+              <circle cx="130" cy={y} r="2" fill="var(--text-faint)" />
+            </g>
+          );
+        })}
+
+        {/* Middle node: Registry & PostGIS */}
+        <rect
+          x="224"
+          y="58"
+          width="174"
+          height="84"
+          rx="6"
+          fill="var(--bg-canvas)"
+          stroke="var(--text-primary)"
+          strokeWidth="1.2"
+        />
+        <text
+          x="311"
+          y="83"
+          textAnchor="middle"
+          fill="var(--text-primary)"
+          fontSize="11.5"
+          fontWeight="500"
+          fontFamily="ui-sans-serif, system-ui, sans-serif"
+        >
+          Source Registry
+        </text>
+        <line x1="248" y1="94" x2="374" y2="94" stroke="var(--border-subtle)" strokeWidth="1" />
+        <text
+          x="311"
+          y="112"
+          textAnchor="middle"
+          fill="var(--text-muted)"
+          fontSize="10"
+          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+        >
+          PostgreSQL + PostGIS
+        </text>
+        <text
+          x="311"
+          y="128"
+          textAnchor="middle"
+          fill="var(--text-faint)"
+          fontSize="9.5"
+          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+        >
+          FastAPI viewport queries
+        </text>
+
+        {/* Connector to Atlas */}
+        <path d="M398 100 L446 100" fill="none" stroke="var(--text-primary)" strokeWidth="1.1" />
+        <path d="M441 96 L447 100 L441 104" fill="none" stroke="var(--text-primary)" strokeWidth="1.1" />
+
+        {/* Right node: Atlas layers */}
+        <rect
+          x="450"
+          y="46"
+          width="172"
+          height="108"
+          rx="6"
+          fill="var(--bg-canvas)"
+          stroke="var(--border-strong)"
+          strokeWidth="1"
+        />
+        <text
+          x="468"
+          y="70"
+          fill="var(--text-primary)"
+          fontSize="11.5"
+          fontWeight="500"
+          fontFamily="ui-sans-serif, system-ui, sans-serif"
+        >
+          Evidence-Aware Atlas
+        </text>
+        {[
+          { tag: 'Verified', y: 92, filled: true },
+          { tag: 'Source-imported', y: 112, filled: false },
+          { tag: 'Estimated / open', y: 132, filled: false },
+        ].map((item) => (
+          <g key={item.tag}>
+            <circle
+              cx="473"
+              cy={item.y - 3.5}
+              r="3"
+              fill={item.filled ? 'var(--accent)' : 'none'}
+              stroke={item.filled ? 'var(--accent)' : 'var(--text-faint)'}
+              strokeWidth="1"
+            />
+            <text
+              x="484"
+              y={item.y}
+              fill="var(--text-secondary)"
+              fontSize="10"
+              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+            >
+              {item.tag}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+function NandedHealthDiagram() {
+  return (
+    <div className="space-y-5">
+      {/* Compact reconciliation pipeline */}
+      <div className="flex flex-wrap items-center gap-2 font-mono-code text-[10.5px] text-[var(--text-muted)]">
+        <span className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[var(--text-primary)]">
+          61 sources · 18 datasets
+        </span>
+        <span aria-hidden="true" className="text-[var(--text-faint)]">→</span>
+        <span className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1">
+          Audit · 114 repaired · 86 quarantined
+        </span>
+        <span aria-hidden="true" className="text-[var(--text-faint)]">→</span>
+        <span className="rounded-[4px] border border-[var(--text-primary)]/40 bg-[var(--bg-canvas)] px-2.5 py-1 text-[var(--text-primary)]">
+          6,354-record MapLibre atlas
+        </span>
+      </div>
+
+      {/* Minimal proportional horizontal bars */}
+      <div className="space-y-2.5 pt-1">
+        {NANDED_COMPOSITION.map((row, idx) => (
+          <div key={row.label} className="grid grid-cols-[126px_1fr_48px] sm:grid-cols-[164px_1fr_60px] items-center gap-2.5 sm:gap-3">
+            <span className="text-[12px] text-[var(--text-secondary)] truncate">{row.label}</span>
+            <div className="h-[6px] w-full rounded-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all"
+                style={{
+                  width: `${Math.max(row.share, 1.5)}%`,
+                  backgroundColor: idx === 0 ? 'var(--text-primary)' : idx === 2 ? 'var(--accent)' : 'var(--text-muted)',
+                  opacity: idx === 0 ? 0.9 : idx === 1 ? 0.65 : idx === 2 ? 0.95 : 0.45,
+                }}
+              />
+            </div>
+            <span className="text-right font-mono-code text-[11px] tabular-nums text-[var(--text-faint)]">
+              {row.count.toLocaleString('en-US')}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AirlyticsDiagram() {
+  const stages = [
+    { step: '01', title: 'OpenSky', sub: 'ADS-B REST' },
+    { step: '02', title: 'Poller', sub: 'SQLite state' },
+    { step: '03', title: 'Kafka', sub: 'KRaft buffer' },
+    { step: '04', title: 'PySpark', sub: 'Bronze → Silver' },
+    { step: '05', title: 'dbt + DuckDB', sub: 'Marts & tests' },
+    { step: '06', title: 'Streamlit', sub: 'Analytics UI' },
+  ];
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+        {stages.map((stage, idx) => (
+          <div key={stage.step} className="relative flex items-center">
+            <div className="w-full rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-3 space-y-1">
+              <span className="block font-mono-code text-[9.5px] tabular-nums text-[var(--text-faint)]">
+                {stage.step}
+              </span>
+              <span className="block text-[12px] font-medium text-[var(--text-primary)] leading-tight">
+                {stage.title}
+              </span>
+              <span className="block font-mono-code text-[9.5px] text-[var(--text-muted)] leading-tight">
+                {stage.sub}
+              </span>
+            </div>
+            {idx < stages.length - 1 && (
+              <span
+                aria-hidden="true"
+                className="hidden md:block absolute -right-[9px] top-1/2 -translate-y-1/2 font-mono-code text-[11px] text-[var(--text-faint)] z-10"
+              >
+                ›
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-dashed border-[var(--border-subtle)] font-mono-code text-[10px] text-[var(--text-faint)]">
+        <span>Dead-letter validation + consecutive-miss guard on stage 02</span>
+        <span className="text-[var(--text-muted)]">Docker Compose · $0 local</span>
+      </div>
+    </div>
+  );
+}
+
+function AkathDiagram() {
+  return (
+    <svg
+      viewBox="0 0 640 168"
+      className="w-full h-auto block"
+      role="img"
+      aria-label="Akath Publications publishing workflow connecting Author Workspace, CMS, dual runtime, and reader storefront"
+    >
+      {/* Top horizontal flow */}
+      {[
+        { x: 14, y: 26, w: 140, h: 68, title: 'Author Portal', sub1: 'Manuscript intake', sub2: 'Resubmissions' },
+        { x: 186, y: 26, w: 140, h: 68, title: 'Editorial CMS', sub1: 'Books & excerpts', sub2: 'Orders & audit logs' },
+        { x: 358, y: 26, w: 132, h: 68, title: 'Storefront', sub1: 'Server-quoted cart', sub2: 'Checkout & tracking' },
+        { x: 522, y: 26, w: 104, h: 68, title: 'Vachankatta', sub1: 'Essays & lists', sub2: 'Reader library' },
+      ].map((box, idx, arr) => (
+        <g key={box.title}>
+          <rect
+            x={box.x}
+            y={box.y}
+            width={box.w}
+            height={box.h}
+            rx="6"
+            fill="var(--bg-canvas)"
+            stroke={idx === 1 ? 'var(--text-primary)' : 'var(--border-strong)'}
+            strokeWidth={idx === 1 ? '1.2' : '1'}
+          />
+          <text
+            x={box.x + 12}
+            y={box.y + 24}
+            fill="var(--text-primary)"
+            fontSize="11.5"
+            fontWeight="500"
+            fontFamily="ui-sans-serif, system-ui, sans-serif"
+          >
+            {box.title}
+          </text>
+          <text
+            x={box.x + 12}
+            y={box.y + 42}
+            fill="var(--text-muted)"
+            fontSize="9.5"
+            fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+          >
+            {box.sub1}
+          </text>
+          <text
+            x={box.x + 12}
+            y={box.y + 56}
+            fill="var(--text-faint)"
+            fontSize="9.5"
+            fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+          >
+            {box.sub2}
+          </text>
+          {idx < arr.length - 1 && (
+            <g>
+              <line
+                x1={box.x + box.w}
+                y1={box.y + box.h / 2}
+                x2={arr[idx + 1].x - 2}
+                y2={box.y + box.h / 2}
+                stroke="var(--border-strong)"
+                strokeWidth="1.1"
+              />
+              <path
+                d={`M${arr[idx + 1].x - 7} ${box.y + box.h / 2 - 3.5} L${arr[idx + 1].x - 1} ${box.y + box.h / 2} L${arr[idx + 1].x - 7} ${box.y + box.h / 2 + 3.5}`}
+                fill="none"
+                stroke="var(--border-strong)"
+                strokeWidth="1.1"
+              />
+            </g>
+          )}
+        </g>
+      ))}
+
+      {/* Bottom dual runtime rail */}
+      <line x1="84" y1="94" x2="84" y2="118" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="3 3" />
+      <line x1="256" y1="94" x2="256" y2="118" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="3 3" />
+      <line x1="424" y1="94" x2="424" y2="118" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="3 3" />
+      <line x1="574" y1="94" x2="574" y2="118" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="3 3" />
+
+      <rect
+        x="14"
+        y="118"
+        width="612"
+        height="34"
+        rx="5"
+        fill="var(--bg-canvas)"
+        stroke="var(--border-subtle)"
+        strokeWidth="1"
+      />
+      <text
+        x="320"
+        y="139"
+        textAnchor="middle"
+        fill="var(--text-muted)"
+        fontSize="10"
+        fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+      >
+        Express API (snapshot + Firebase)  ·  Static GitHub Pages adapter
+      </text>
+    </svg>
+  );
+}
+
+export const ProjectDiagram: React.FC<ProjectDiagramProps> = ({ slug, caption }) => {
+  return (
+    <figure className="space-y-2.5">
+      <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5 overflow-hidden">
+        {slug === 'bharatmarg' && <BharatMargDiagram />}
+        {slug === 'nanded-health' && <NandedHealthDiagram />}
+        {slug === 'airlytics' && <AirlyticsDiagram />}
+        {slug === 'akath-publications' && <AkathDiagram />}
+      </div>
+      <figcaption className="font-mono-code text-[11px] leading-[1.55] text-[var(--text-faint)]">
+        {caption}
+      </figcaption>
+    </figure>
+  );
+};

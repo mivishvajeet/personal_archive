@@ -86,20 +86,8 @@ export const ME_PHOTOS: MePhoto[] = [
     objectPosition: '50% 56%',
   },
   {
-    id: 'orange-pheta',
-    frame: '05',
-    src: '/assets/me/orange-pheta.webp',
-    thumb: '/assets/me/orange-pheta.thumb.webp',
-    title: 'Saffron pheta',
-    place: 'Celebration afternoon',
-    note: 'Traditional orange pheta paired with a teal jacket and dark shades.',
-    chapter: 'gatherings',
-    orientation: 'portrait',
-    objectPosition: '55% 24%',
-  },
-  {
     id: 'blue-lake',
-    frame: '06',
+    frame: '05',
     src: '/assets/me/blue-lake.webp',
     thumb: '/assets/me/blue-lake.thumb.webp',
     title: 'Still water, thin air',
@@ -111,7 +99,7 @@ export const ME_PHOTOS: MePhoto[] = [
   },
   {
     id: 'haldi-friends',
-    frame: '07',
+    frame: '06',
     src: '/assets/me/haldi-friends.webp',
     thumb: '/assets/me/haldi-friends.thumb.webp',
     title: 'Good company in yellow',
@@ -123,7 +111,7 @@ export const ME_PHOTOS: MePhoto[] = [
   },
   {
     id: 'classic-350-mist',
-    frame: '08',
+    frame: '07',
     src: '/assets/me/classic-350-mist.webp',
     thumb: '/assets/me/classic-350-mist.thumb.webp',
     title: 'Parked in passing fog',
@@ -135,7 +123,7 @@ export const ME_PHOTOS: MePhoto[] = [
   },
   {
     id: 'grey-blazer-florals',
-    frame: '09',
+    frame: '08',
     src: '/assets/me/grey-blazer-florals.webp',
     thumb: '/assets/me/grey-blazer-florals.thumb.webp',
     title: 'Dressed up',
@@ -147,7 +135,7 @@ export const ME_PHOTOS: MePhoto[] = [
   },
   {
     id: 'magnetic-hill',
-    frame: '10',
+    frame: '09',
     src: '/assets/me/magnetic-hill.webp',
     thumb: '/assets/me/magnetic-hill.thumb.webp',
     title: 'Gravity check',
@@ -159,7 +147,7 @@ export const ME_PHOTOS: MePhoto[] = [
   },
   {
     id: 'foggy-ridge',
-    frame: '11',
+    frame: '10',
     src: '/assets/me/foggy-ridge.webp',
     thumb: '/assets/me/foggy-ridge.thumb.webp',
     title: 'Somewhere above the mist',
@@ -171,7 +159,7 @@ export const ME_PHOTOS: MePhoto[] = [
   },
   {
     id: 'wedding-lights-kurta',
-    frame: '12',
+    frame: '11',
     src: '/assets/me/wedding-lights-kurta.webp',
     thumb: '/assets/me/wedding-lights-kurta.thumb.webp',
     title: 'Under string lights',
@@ -183,7 +171,7 @@ export const ME_PHOTOS: MePhoto[] = [
   },
   {
     id: 'biryani-table',
-    frame: '13',
+    frame: '12',
     src: '/assets/me/biryani-table.webp',
     thumb: '/assets/me/biryani-table.thumb.webp',
     title: 'Pause for biryani',
@@ -195,7 +183,7 @@ export const ME_PHOTOS: MePhoto[] = [
   },
   {
     id: 'mountain-river',
-    frame: '14',
+    frame: '13',
     src: '/assets/me/mountain-river.webp',
     thumb: '/assets/me/mountain-river.thumb.webp',
     title: 'Glacial stream',
@@ -1033,7 +1021,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
           </div>
 
           {/* ---------------------------------------------------------------
-              ROOM 1: OFF THE RACK — Personal Photography (14 frames)
+              ROOM 1: OFF THE RACK — Personal Photography (13 frames)
              --------------------------------------------------------------- */}
           {mountedRoom === 'rack' &&
             (viewMode === 'contact' ? (

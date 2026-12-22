@@ -535,6 +535,230 @@ async function createServer() {
     }
   });
 
+  // Allowlisted live GitHub metadata & README fetcher for the 4 featured Work projects
+  const GITHUB_OWNER = 'mivishvajeet';
+  const TOP_GITHUB_REPOS = [
+    { slug: 'bharatmarg', repo: 'BharatMarg' },
+    { slug: 'nanded-health', repo: 'Nanded-Health' },
+    { slug: 'airlytics', repo: 'Airlytics' },
+    { slug: 'akath-publications', repo: 'akath-prakashan' },
+  ] as const;
+
+  interface GithubProjectPayload {
+    slug: string;
+    repo: string;
+    fullName: string;
+    htmlUrl: string;
+    homepage: string;
+    description: string;
+    language: string;
+    languages: Array<{ name: string; bytes: number; percent: number }>;
+    topics: string[];
+    stars: number;
+    forks: number;
+    defaultBranch: string;
+    createdAt: string;
+    pushedAt: string;
+    readme: string;
+  }
+
+  let githubProjectsCache: {
+    data: { source: 'live'; updatedAt: string; projects: GithubProjectPayload[] };
+    expiresAt: number;
+  } | null = null;
+
+  function cleanReadmeText(raw: string): string {
+    const placeholders: string[] = [];
+    const stash = (segment: string) => {
+      const token = `\u0000CODE_${placeholders.length}\u0000`;
+      placeholders.push(segment);
+      return token;
+    };
+
+    // Protect fenced code blocks (``` or ~~~) and inline code spans before stripping HTML tags
+    // so expressions like `<25` or TypeScript generics are never destroyed.
+    const protectedText = raw
+      .replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g, stash)
+      .replace(/`[^`\n]+`/g, stash);
+
+    const cleaned = protectedText
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<div\b[^>\n]*>/gi, '\n')
+      .replace(/<\/div>/gi, '\n')
+      .replace(/<p\b[^>\n]*>/gi, '\n')
+      .replace(/<\/p>/gi, '\n')
+      .replace(/<img\b[^>\n]*\/?>/gi, '')
+      .replace(/<br\s*\/?>/gi, '\n')
+      // Only strip genuine HTML tags on a single line (must start with letter or /letter)
+      .replace(/<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^>\n]*)?\/?>/g, '')
+      .replace(/\n{3,}/g, '\n\n');
+
+    return cleaned
+      .replace(/\u0000CODE_(\d+)\u0000/g, (_, idx) => placeholders[Number(idx)] ?? '')
+      .trim()
+      .slice(0, 40000);
+  }
+
+  function safeHttpsUrl(raw: unknown): string {
+    if (typeof raw !== 'string' || !raw.trim()) return '';
+    try {
+      const candidate = raw.trim().startsWith('http') ? raw.trim() : `https://${raw.trim()}`;
+      const u = new URL(candidate);
+      return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function normalizeLanguagePercentages(
+    rawEntries: Array<[string, number]>
+  ): Array<{ name: string; bytes: number; percent: number }> {
+    const sorted = rawEntries
+      .filter(([k, v]) => typeof k === 'string' && typeof v === 'number' && v > 0)
+      .sort((a, b) => b[1] - a[1]);
+    const grandTotal = sorted.reduce((sum, [, v]) => sum + v, 0);
+    if (grandTotal <= 0) return [];
+
+    // Keep languages >= 0.5% (capped at 6) so tiny config files don't push totals over 100%
+    let picked = sorted.filter(([, v]) => (v / grandTotal) * 100 >= 0.5).slice(0, 6);
+    if (picked.length === 0) picked = sorted.slice(0, 1);
+
+    const pickedTotal = picked.reduce((sum, [, v]) => sum + v, 0);
+    const exact = picked.map(([name, bytes]) => {
+      const pct = (bytes / pickedTotal) * 100;
+      const floored = Math.floor(pct);
+      return { name: name.slice(0, 32), bytes, floored, frac: pct - floored };
+    });
+    let remainder = 100 - exact.reduce((sum, e) => sum + e.floored, 0);
+    const byFrac = [...exact].sort((a, b) => b.frac - a.frac);
+    for (let i = 0; i < byFrac.length && remainder > 0; i += 1) {
+      byFrac[i].floored += 1;
+      remainder -= 1;
+    }
+
+    return exact.map((e) => ({
+      name: e.name,
+      bytes: e.bytes,
+      percent: e.floored,
+    }));
+  }
+
+  async function fetchSingleGithubRepo(entry: {
+    slug: string;
+    repo: string;
+  }): Promise<GithubProjectPayload | null> {
+    const baseHeaders: Record<string, string> = {
+      'User-Agent': 'vishvajeet-portfolio-server',
+      Accept: 'application/vnd.github+json',
+    };
+    const token = process.env.GITHUB_TOKEN;
+    if (token) {
+      baseHeaders.Authorization = `Bearer ${token}`;
+    }
+
+    const baseUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${entry.repo}`;
+    const [metaRes, langRes, readmeRes] = await Promise.all([
+      fetch(baseUrl, { headers: baseHeaders, signal: AbortSignal.timeout(7000) }),
+      fetch(`${baseUrl}/languages`, { headers: baseHeaders, signal: AbortSignal.timeout(7000) }),
+      fetch(`${baseUrl}/readme`, {
+        headers: { ...baseHeaders, Accept: 'application/vnd.github.raw+json' },
+        signal: AbortSignal.timeout(7000),
+      }),
+    ]);
+
+    if (!metaRes.ok) return null;
+    const meta = (await metaRes.json()) as {
+      full_name?: string;
+      html_url?: string;
+      homepage?: string | null;
+      description?: string | null;
+      language?: string | null;
+      topics?: string[];
+      stargazers_count?: number;
+      forks_count?: number;
+      default_branch?: string;
+      created_at?: string;
+      pushed_at?: string;
+    };
+
+    let languages: Array<{ name: string; bytes: number; percent: number }> = [];
+    if (langRes.ok) {
+      const langJson = (await langRes.json()) as Record<string, number>;
+      languages = normalizeLanguagePercentages(Object.entries(langJson));
+    }
+
+    const readme = readmeRes.ok ? cleanReadmeText(await readmeRes.text()) : '';
+
+    return {
+      slug: entry.slug,
+      repo: entry.repo,
+      fullName: typeof meta.full_name === 'string' ? meta.full_name : `${GITHUB_OWNER}/${entry.repo}`,
+      htmlUrl:
+        safeHttpsUrl(meta.html_url) || `https://github.com/${GITHUB_OWNER}/${entry.repo}`,
+      homepage: safeHttpsUrl(meta.homepage),
+      description: typeof meta.description === 'string' ? meta.description.slice(0, 400) : '',
+      language: typeof meta.language === 'string' ? meta.language : languages[0]?.name || '',
+      languages,
+      topics: Array.isArray(meta.topics)
+        ? meta.topics.filter((t): t is string => typeof t === 'string').slice(0, 8)
+        : [],
+      stars: typeof meta.stargazers_count === 'number' ? meta.stargazers_count : 0,
+      forks: typeof meta.forks_count === 'number' ? meta.forks_count : 0,
+      defaultBranch: typeof meta.default_branch === 'string' ? meta.default_branch : 'main',
+      createdAt: typeof meta.created_at === 'string' ? meta.created_at : '',
+      pushedAt: typeof meta.pushed_at === 'string' ? meta.pushed_at : '',
+      readme,
+    };
+  }
+
+  app.get('/api/github-projects', async (_req, res) => {
+    const now = Date.now();
+    if (githubProjectsCache && githubProjectsCache.expiresAt > now) {
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.json(githubProjectsCache.data);
+      return;
+    }
+
+    try {
+      const settled = await Promise.allSettled(
+        TOP_GITHUB_REPOS.map((entry) => fetchSingleGithubRepo(entry))
+      );
+      const projects = settled
+        .map((r) => (r.status === 'fulfilled' ? r.value : null))
+        .filter((p): p is GithubProjectPayload => p !== null);
+
+      if (projects.length === 0) {
+        if (githubProjectsCache) {
+          res.setHeader('Cache-Control', 'public, max-age=60');
+          res.json(githubProjectsCache.data);
+          return;
+        }
+        res.status(502).json({ source: 'unavailable', projects: [] });
+        return;
+      }
+
+      const payload = {
+        source: 'live' as const,
+        updatedAt: new Date(now).toISOString(),
+        projects,
+      };
+      githubProjectsCache = {
+        data: payload,
+        expiresAt: now + CACHE_TTL_MS,
+      };
+
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.json(payload);
+    } catch {
+      if (githubProjectsCache) {
+        res.setHeader('Cache-Control', 'public, max-age=60');
+        res.json(githubProjectsCache.data);
+        return;
+      }
+      res.status(502).json({ source: 'unavailable', projects: [] });
+    }
+  });
+
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

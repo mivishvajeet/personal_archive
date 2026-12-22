@@ -1,30 +1,31 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight,
   ArrowUpRight,
   Bookmark,
-  Check,
   ChevronDown,
-  Copy,
-  Github,
-  Linkedin,
-  Mail,
 } from 'lucide-react';
 import {
   BookmarkKind,
   PORTFOLIO_CONFIG,
-  ProjectItem,
 } from './data/portfolioData';
+import {
+  GithubRepoSnapshot,
+  TOP_PROJECTS,
+  TOP_PROJECT_SLUGS,
+  TopProjectSlug,
+} from './data/topProjects';
 import { BOLLYWOOD_CASE_STUDY } from './data/cinemaCaseStudies';
 import { AkoderNavbar, AkoderNavItem } from './components/AkoderNavbar';
-import { MarioDiggingLine } from './components/MarioDiggingLine';
 import { WaveHeader } from './components/WaveHeader';
 import { FrameGutters } from './components/FrameGutters';
 import { CommandItem, CommandPalette } from './components/CommandPalette';
 import { GitHubContributions } from './components/GitHubContributions';
 import { StackIcon } from './components/StackIcon';
 import { EditorialFooter } from './components/EditorialFooter';
-import { ProjectModal } from './components/ProjectModal';
+import { AboutSection } from './components/AboutSection';
+import { ContactSection } from './components/ContactSection';
+import { WorkSection } from './components/WorkSection';
+import { ProjectBlogPage } from './components/ProjectBlogPage';
 import { CinemaCaseStudyPage } from './components/CinemaCaseStudyPage';
 import { ScrollJourneyBeat } from './components/ScrollJourneyBeat';
 import { DotPillNotch } from './components/DotPillNotch';
@@ -34,6 +35,7 @@ import { initAnalytics, trackPageView } from './utils/analytics';
 
 const THEME_STORAGE_KEY = 'vvd_theme';
 const CASE_STUDY_HASH_PREFIX = '#/cinema/';
+const PROJECT_HASH_PREFIX = '#/project/';
 const FOLDER_HASH_PREFIX = '#/folder/';
 
 const VALID_ROOMS: ReadonlySet<ArchiveRoomId> = new Set([
@@ -52,6 +54,7 @@ interface AppRoute {
   photoId: string | null;
   albumId: string | null;
   caseStudySlug: string | null;
+  projectSlug: TopProjectSlug | null;
 }
 
 const EMPTY_ROUTE: AppRoute = {
@@ -59,6 +62,7 @@ const EMPTY_ROUTE: AppRoute = {
   photoId: null,
   albumId: null,
   caseStudySlug: null,
+  projectSlug: null,
 };
 
 function parseAppRoute(hashValue: string): AppRoute {
@@ -68,7 +72,21 @@ function parseAppRoute(hashValue: string): AppRoute {
   if (clean.startsWith(CASE_STUDY_HASH_PREFIX)) {
     const slug = clean.slice(CASE_STUDY_HASH_PREFIX.length).split(/[?#]/)[0].trim();
     if (slug === BOLLYWOOD_CASE_STUDY.slug) {
-      return { room: null, photoId: null, albumId: null, caseStudySlug: slug };
+      return { room: null, photoId: null, albumId: null, caseStudySlug: slug, projectSlug: null };
+    }
+    return EMPTY_ROUTE;
+  }
+
+  if (clean.startsWith(PROJECT_HASH_PREFIX)) {
+    const slug = clean.slice(PROJECT_HASH_PREFIX.length).split(/[?#]/)[0].trim();
+    if (TOP_PROJECT_SLUGS.has(slug)) {
+      return {
+        room: null,
+        photoId: null,
+        albumId: null,
+        caseStudySlug: null,
+        projectSlug: slug as TopProjectSlug,
+      };
     }
     return EMPTY_ROUTE;
   }
@@ -87,12 +105,12 @@ function parseAppRoute(hashValue: string): AppRoute {
 
     const itemRaw = segments[1] ?? null;
     if (roomRaw === 'rack' && itemRaw && VALID_PHOTO_IDS.has(itemRaw)) {
-      return { room: 'rack', photoId: itemRaw, albumId: null, caseStudySlug: null };
+      return { room: 'rack', photoId: itemRaw, albumId: null, caseStudySlug: null, projectSlug: null };
     }
     if (roomRaw === 'listening' && itemRaw && VALID_ALBUM_IDS.has(itemRaw)) {
-      return { room: 'listening', photoId: null, albumId: itemRaw, caseStudySlug: null };
+      return { room: 'listening', photoId: null, albumId: itemRaw, caseStudySlug: null, projectSlug: null };
     }
-    return { room: roomRaw, photoId: null, albumId: null, caseStudySlug: null };
+    return { room: roomRaw, photoId: null, albumId: null, caseStudySlug: null, projectSlug: null };
   }
 
   return EMPTY_ROUTE;
@@ -101,6 +119,7 @@ function parseAppRoute(hashValue: string): AppRoute {
 function getRouteUrl(route: AppRoute): string {
   const base = window.location.pathname + window.location.search;
   if (route.caseStudySlug) return `${base}${CASE_STUDY_HASH_PREFIX}${route.caseStudySlug}`;
+  if (route.projectSlug) return `${base}${PROJECT_HASH_PREFIX}${route.projectSlug}`;
   if (!route.room) return base;
   if (route.room === 'rack' && route.photoId) {
     return `${base}${FOLDER_HASH_PREFIX}rack/${encodeURIComponent(route.photoId)}`;
@@ -111,7 +130,6 @@ function getRouteUrl(route: AppRoute): string {
   return `${base}${FOLDER_HASH_PREFIX}${route.room}`;
 }
 
-type WorkFilter = 'all' | 'data' | 'web';
 type StackFilter = 'all' | 'hands-on' | 'exploring';
 
 const NAV_ITEMS: AkoderNavItem[] = [
@@ -168,9 +186,7 @@ export function App() {
   const {
     personal,
     socials,
-    projects,
     stack,
-    currentlyBuilding,
     about,
     interests,
     readingRoom,
@@ -207,19 +223,16 @@ export function App() {
   const activePhotoId = route.photoId;
   const activeAlbumId = route.albumId;
   const activeCaseStudySlug = route.caseStudySlug;
+  const activeProjectSlug = route.projectSlug;
 
-  // Work filters, per-project fold states & collapsible year folders
-  const [workFilter, setWorkFilter] = useState<WorkFilter>('all');
-  const [openBuilds, setOpenBuilds] = useState<Record<string, boolean>>({});
-  const [airlyticsExpanded, setAirlyticsExpanded] = useState(false);
-  const [openYears, setOpenYears] = useState<Record<string, boolean>>({
-    '2026': true,
-  });
-  const [showEarlier, setShowEarlier] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  // Live GitHub metadata & README map for the 4 featured Work projects
+  const [liveRepos, setLiveRepos] = useState<Record<string, GithubRepoSnapshot>>({});
 
   // Socials copy email feedback
   const [copiedEmail, setCopiedEmail] = useState(false);
+
+  // Stack fold/unfold state
+  const [stackOpen, setStackOpen] = useState(false);
 
   // Stack level filter
   const [stackFilter, setStackFilter] = useState<StackFilter>('all');
@@ -236,12 +249,18 @@ export function App() {
     }
   }, []);
 
-  const restorePortfolioScroll = useCallback(() => {
+  const restorePortfolioScroll = useCallback((fallbackId?: string) => {
     const y = savedPortfolioScrollRef.current;
-    if (y === null) return;
+    savedPortfolioScrollRef.current = null;
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
-        window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
+        if (y !== null) {
+          window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
+        } else if (fallbackId) {
+          document.getElementById(fallbackId)?.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        }
       });
     });
   }, []);
@@ -251,9 +270,15 @@ export function App() {
       const prev = routeRef.current;
       const replace = options?.replace ?? false;
       const enteringFromRoot =
-        !prev.room && !prev.caseStudySlug && Boolean(next.room || next.caseStudySlug);
+        !prev.room &&
+        !prev.caseStudySlug &&
+        !prev.projectSlug &&
+        Boolean(next.room || next.caseStudySlug || next.projectSlug);
       const returningToRoot =
-        Boolean(prev.room || prev.caseStudySlug) && !next.room && !next.caseStudySlug;
+        Boolean(prev.room || prev.caseStudySlug || prev.projectSlug) &&
+        !next.room &&
+        !next.caseStudySlug &&
+        !next.projectSlug;
 
       if (enteringFromRoot) {
         savedPortfolioScrollRef.current = window.scrollY;
@@ -295,7 +320,8 @@ export function App() {
       }
 
       if (returningToRoot) {
-        restorePortfolioScroll();
+        const fallbackId = prev.projectSlug ? 'work' : undefined;
+        restorePortfolioScroll(fallbackId);
       }
     },
     [restorePortfolioScroll, runViewTransition]
@@ -309,7 +335,7 @@ export function App() {
       const prev = routeRef.current;
       const shouldReplace = replace ?? (prev.room !== null && !prev.caseStudySlug);
       applyRoute(
-        { room, photoId: null, albumId: null, caseStudySlug: null },
+        { room, photoId: null, albumId: null, caseStudySlug: null, projectSlug: null },
         { replace: shouldReplace }
       );
     },
@@ -320,7 +346,7 @@ export function App() {
     (photoId: string, replace = false) => {
       if (!VALID_PHOTO_IDS.has(photoId)) return;
       applyRoute(
-        { room: 'rack', photoId, albumId: null, caseStudySlug: null },
+        { room: 'rack', photoId, albumId: null, caseStudySlug: null, projectSlug: null },
         { replace }
       );
     },
@@ -331,7 +357,7 @@ export function App() {
     (albumId: string, replace = false) => {
       if (!VALID_ALBUM_IDS.has(albumId)) return;
       applyRoute(
-        { room: 'listening', photoId: null, albumId, caseStudySlug: null },
+        { room: 'listening', photoId: null, albumId, caseStudySlug: null, projectSlug: null },
         { replace }
       );
     },
@@ -343,14 +369,14 @@ export function App() {
 
     if (current.photoId) {
       applyRoute(
-        { room: 'rack', photoId: null, albumId: null, caseStudySlug: null },
+        { room: 'rack', photoId: null, albumId: null, caseStudySlug: null, projectSlug: null },
         { replace: true }
       );
       return;
     }
     if (current.albumId) {
       applyRoute(
-        { room: 'listening', photoId: null, albumId: null, caseStudySlug: null },
+        { room: 'listening', photoId: null, albumId: null, caseStudySlug: null, projectSlug: null },
         { replace: true }
       );
       return;
@@ -371,7 +397,7 @@ export function App() {
       setCommandOpen(false);
       setGameOpen(false);
       applyRoute(
-        { room: null, photoId: null, albumId: null, caseStudySlug: slug },
+        { room: null, photoId: null, albumId: null, caseStudySlug: slug, projectSlug: null },
         { withTransition: true }
       );
     },
@@ -383,7 +409,7 @@ export function App() {
     caseStudyFromRoomRef.current = null;
     if (fromRoom) {
       applyRoute(
-        { room: fromRoom, photoId: null, albumId: null, caseStudySlug: null },
+        { room: fromRoom, photoId: null, albumId: null, caseStudySlug: null, projectSlug: null },
         { replace: true, withTransition: true }
       );
     } else {
@@ -391,22 +417,65 @@ export function App() {
     }
   }, [applyRoute]);
 
+  const openProjectPage = useCallback(
+    (slug: TopProjectSlug) => {
+      setMobileMenuOpen(false);
+      setCommandOpen(false);
+      setGameOpen(false);
+      applyRoute(
+        { room: null, photoId: null, albumId: null, caseStudySlug: null, projectSlug: slug },
+        { withTransition: true }
+      );
+    },
+    [applyRoute]
+  );
+
+  const closeProjectPage = useCallback(() => {
+    applyRoute(EMPTY_ROUTE, { replace: true, withTransition: true });
+  }, [applyRoute]);
+
+  // Fetch live metadata & README markdown for the 4 featured GitHub repos
+  useEffect(() => {
+    let active = true;
+    fetch('/api/github-projects', { headers: { Accept: 'application/json' } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { projects?: GithubRepoSnapshot[] } | null) => {
+        if (!active || !data || !Array.isArray(data.projects)) return;
+        const map: Record<string, GithubRepoSnapshot> = {};
+        for (const repo of data.projects) {
+          map[repo.slug] = repo;
+        }
+        setLiveRepos(map);
+      })
+      .catch(() => {
+        // Keep verified snapshot data if GitHub is offline/rate-limited
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     const onHashOrPop = () => {
       const prev = routeRef.current;
       const next = parseAppRoute(window.location.hash);
-      const caseChanged = prev.caseStudySlug !== next.caseStudySlug;
+      const pageChanged =
+        prev.caseStudySlug !== next.caseStudySlug || prev.projectSlug !== next.projectSlug;
       const returningToRoot =
-        Boolean(prev.room || prev.caseStudySlug) && !next.room && !next.caseStudySlug;
+        Boolean(prev.room || prev.caseStudySlug || prev.projectSlug) &&
+        !next.room &&
+        !next.caseStudySlug &&
+        !next.projectSlug;
 
-      if (caseChanged) {
+      if (pageChanged) {
         runViewTransition(() => setRoute(next));
       } else {
         setRoute(next);
       }
 
       if (returningToRoot) {
-        restorePortfolioScroll();
+        const fallbackId = prev.projectSlug ? 'work' : undefined;
+        restorePortfolioScroll(fallbackId);
       }
     };
     window.addEventListener('hashchange', onHashOrPop);
@@ -423,16 +492,23 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const activeProject = activeProjectSlug
+      ? TOP_PROJECTS.find((p) => p.slug === activeProjectSlug)
+      : undefined;
     const path = activeCaseStudySlug
       ? `/cinema/${activeCaseStudySlug}`
-      : activeRoom
-        ? `/folder/${activeRoom}`
-        : '/';
+      : activeProject
+        ? `/project/${activeProject.slug}`
+        : activeRoom
+          ? `/folder/${activeRoom}`
+          : '/';
     const title = activeCaseStudySlug
       ? `${BOLLYWOOD_CASE_STUDY.title} — Vishvajeet`
-      : 'Vishvajeet';
+      : activeProject
+        ? `${activeProject.title} — Vishvajeet`
+        : 'Vishvajeet';
     trackPageView(path, title);
-  }, [activeCaseStudySlug, activeRoom]);
+  }, [activeCaseStudySlug, activeProjectSlug, activeRoom]);
 
   // Sync theme class; persist only when manually overridden by visitor
   useEffect(() => {
@@ -502,6 +578,7 @@ export function App() {
 
   // Zero-jank rAF scroll spy for active navbar tab
   useEffect(() => {
+    if (activeCaseStudySlug || activeProjectSlug) return;
     let rafId = 0;
 
     const updateOnFrame = () => {
@@ -532,7 +609,7 @@ export function App() {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
     };
-  }, []);
+  }, [activeCaseStudySlug, activeProjectSlug]);
 
   // Global Cmd/Ctrl + K shortcut for Command Palette
   useEffect(() => {
@@ -548,12 +625,12 @@ export function App() {
 
   // Scroll-reveal observer for sections (eager rootMargin so scrolling never waits)
   useEffect(() => {
-    if (activeCaseStudySlug) return;
+    if (activeCaseStudySlug || activeProjectSlug) return;
     const sections = Array.from(document.querySelectorAll<HTMLElement>('.reveal-section'));
     if (sections.length === 0) return;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || typeof IntersectionObserver === 'undefined' || savedPortfolioScrollRef.current !== null) {
+    if (reduced || typeof IntersectionObserver === 'undefined') {
       sections.forEach((s) => s.classList.add('is-visible'));
       return;
     }
@@ -584,7 +661,7 @@ export function App() {
 
     pending.forEach((s) => observer.observe(s));
     return () => observer.disconnect();
-  }, [activeCaseStudySlug]);
+  }, [activeCaseStudySlug, activeProjectSlug]);
 
   const handleCopyEmail = useCallback(() => {
     navigator.clipboard.writeText(personal.email);
@@ -599,34 +676,6 @@ export function App() {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, []);
-
-  // Filter & group primary projects by year (Airlytics #1 in 2026)
-  const { primaryYears, earlierProjects } = useMemo(() => {
-    const matchesFilter = (p: ProjectItem) => {
-      if (workFilter === 'all') return true;
-      if (workFilter === 'data') {
-        return (
-          p.category === 'Data Engineering' ||
-          p.category === 'Data Reliability' ||
-          p.category === 'Analytics & AI'
-        );
-      }
-      return p.category === 'Product & Web';
-    };
-
-    const primary = projects.filter((p) => p.primary && matchesFilter(p));
-    const earlier = projects.filter((p) => !p.primary && matchesFilter(p));
-
-    const yearMap = new Map<string, ProjectItem[]>();
-    primary.forEach((p) => {
-      const list = yearMap.get(p.year) ?? [];
-      list.push(p);
-      yearMap.set(p.year, list);
-    });
-
-    const sortedYears = Array.from(yearMap.entries()).sort((a, b) => Number(b[0]) - Number(a[0]));
-    return { primaryYears: sortedYears, earlierProjects: earlier };
-  }, [projects, workFilter]);
 
   const filteredStack = useMemo(() => {
     return stack
@@ -649,6 +698,13 @@ export function App() {
       { id: 'folders', label: 'Archive Folders', group: 'Sections', hint: '#folders', onSelect: () => jumpToSection('folders') },
       { id: 'bookmarks', label: 'Bookmarks', group: 'Sections', hint: '#bookmarks', onSelect: () => jumpToSection('bookmarks') },
       { id: 'socials', label: 'Socials', group: 'Sections', hint: '#socials', onSelect: () => jumpToSection('socials') },
+      ...TOP_PROJECTS.map((project) => ({
+        id: `project-${project.slug}`,
+        label: project.title,
+        group: 'Projects' as const,
+        hint: liveRepos[project.slug]?.language || project.primaryLanguage,
+        onSelect: () => openProjectPage(project.slug),
+      })),
       {
         id: 'room-rack',
         label: 'Open Off the Rack',
@@ -724,8 +780,10 @@ export function App() {
       gameOpen,
       handleCopyEmail,
       jumpToSection,
-      openRoom,
+      liveRepos,
       openCaseStudy,
+      openProjectPage,
+      openRoom,
       personal.email,
       personal.github,
       personal.letterboxd,
@@ -734,12 +792,10 @@ export function App() {
     ]
   );
 
-  const renderSocialIcon = (id: string) => {
-    const cls = 'w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[var(--accent)] transition-colors';
-    if (id === 'github') return <Github className={cls} aria-hidden="true" />;
-    if (id === 'linkedin') return <Linkedin className={cls} aria-hidden="true" />;
-    return <Mail className={cls} aria-hidden="true" />;
-  };
+  const totalStackTools = useMemo(
+    () => stack.reduce((sum, g) => sum + g.items.length, 0),
+    [stack]
+  );
 
   const renderBookmarkIcon = (kind: BookmarkKind) => {
     if (kind === 'youtube') {
@@ -779,6 +835,25 @@ export function App() {
         personal={personal}
       />
     );
+  }
+
+  if (activeProjectSlug) {
+    const currentIdx = TOP_PROJECTS.findIndex((p) => p.slug === activeProjectSlug);
+    if (currentIdx !== -1) {
+      const project = TOP_PROJECTS[currentIdx];
+      const nextProject = TOP_PROJECTS[(currentIdx + 1) % TOP_PROJECTS.length];
+      return (
+        <ProjectBlogPage
+          project={project}
+          liveRepo={liveRepos[project.slug]}
+          nextProject={nextProject}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onBack={closeProjectPage}
+          onOpenProject={openProjectPage}
+        />
+      );
+    }
   }
 
   return (
@@ -907,477 +982,30 @@ export function App() {
               <p className="hero-reveal-2 font-sans text-[17px] sm:text-[21px] font-normal leading-[1.35] tracking-[-0.025em] text-[var(--text-primary)] text-balance">
                 I build things, explore ideas, and occasionally make sense of data.
               </p>
-
-              {/* Row 3: Concise 2-line Personal Intro */}
-              <p className="hero-reveal-3 max-w-[60ch] text-[15px] leading-[1.6] text-[var(--text-muted)]">
-                Working across{' '}
-                <span className="text-[var(--text-primary)] underline decoration-dashed decoration-[var(--accent)] underline-offset-4">
-                  data engineering
-                </span>
-                , analytics, and software development—building practical pipelines, small web products, and keeping a quiet log of things worth remembering.
-              </p>
             </div>
           </section>
 
           {/* ===============================================================
-              2. HELLO THERE ! — Tightened First-Screen Pacing + Read More
+              2. ABOUT — A little about me + Perching Birds & falling 'V'
              =============================================================== */}
-          <section id="about" className="reveal-section scroll-mt-14" aria-labelledby="about-heading">
-            <div className="ak-section-heading ak-section-heading-serif">
-              <h2 id="about-heading" className="font-sans text-[20px] sm:text-[22px] leading-[1.2] font-normal tracking-[-0.022em]">
-                {about.heading}
-              </h2>
-            </div>
-
-            <div className="px-5 sm:px-6 py-5 space-y-2.5 text-[15px] leading-[1.65] text-[var(--text-secondary)]">
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <p className="font-mono-code text-xs font-medium text-[var(--accent)]">
-                  {dynamicGreeting}
-                </p>
-                <p className="font-display text-base font-medium text-[var(--text-primary)]">
-                  {about.introLine}
-                </p>
-              </div>
-
-              <p className="text-[14px] text-[var(--text-muted)]">
-                Notes, personal essays, and longer reflections live inside{' '}
-                <button
-                  type="button"
-                  onClick={() => openRoom('listening')}
-                  className="inline-flex items-center gap-1 text-[var(--text-primary)] underline decoration-dashed decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--accent)] hover:decoration-[var(--accent)] transition-colors cursor-pointer"
-                >
-                  <span>The Listening Room</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              </p>
-            </div>
-          </section>
+          <AboutSection
+            greeting={dynamicGreeting}
+            location={personal.location}
+            leadParagraphs={about.leadParagraphs}
+            paragraphs={about.paragraphs}
+            closingLine={about.closingLine}
+            onOpenListening={() => openRoom('listening')}
+          />
 
           {/* ===============================================================
-              3. WORK — Starts Right After "Hello there !" (Verified 2026 Years)
+              3. WORK — Starts Right After About (Verified 2026 Years)
              =============================================================== */}
           <ScrollJourneyBeat stage="rock" />
-          <section id="work" className="reveal-section scroll-mt-14" aria-labelledby="work-heading">
-            <div className="ak-section-heading flex flex-wrap items-center justify-between gap-2">
-              <h2 id="work-heading" className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]">
-                Work
-              </h2>
-              <div className="flex items-center gap-1" role="group" aria-label="Filter projects">
-                {(['all', 'data', 'web'] as WorkFilter[]).map((key) => {
-                  const active = workFilter === key;
-                  const label = key === 'all' ? 'All' : key === 'data' ? 'Data' : 'Web';
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setWorkFilter(key)}
-                      aria-pressed={active}
-                      className={`px-2 py-1 rounded-[4px] font-mono-code text-[11px] transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[var(--bg-secondary)] text-[var(--accent)] font-medium'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="px-5 sm:px-6 py-5 space-y-5">
-              {/* Currently Building — Architectural Container with Traveling Pixel Mario Digging Line */}
-              <div className="relative overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-                {/* Header bar + animated Mario digging along the horizontal line */}
-                <div className="px-4 pt-3 pb-0.5">
-                  <div className="flex items-center justify-between gap-2 font-mono-code text-[11px]">
-                    <span className="inline-flex items-center gap-2 font-medium text-[var(--text-primary)]">
-                      <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#16a34a] dark:bg-[#3fc168] opacity-80" />
-                        <span className="relative inline-flex h-2 w-2 rounded-full bg-[#16a34a] dark:bg-[#3fc168] shadow-[0_0_8px_rgba(63,193,104,0.65)]" />
-                      </span>
-                      <span>{currentlyBuilding.label}</span>
-                    </span>
-                    <span className="text-[10.5px] text-[var(--text-faint)]">
-                      {currentlyBuilding.items.length} active
-                    </span>
-                  </div>
-                  <MarioDiggingLine />
-                </div>
-
-                {/* Active Builds List (BharatMarg + Akath Publications) — Foldable per project */}
-                <div className="divide-y divide-dashed divide-[var(--border-subtle)]">
-                  {currentlyBuilding.items.map((build) => {
-                    const isBuildOpen = !!openBuilds[build.id];
-                    return (
-                      <div
-                        key={build.id}
-                        className="group relative overflow-hidden transition-colors duration-150 hover:bg-[var(--bg-section-bar)]"
-                      >
-                        <div
-                          className="ak-blueprint-bg pointer-events-none absolute inset-0 opacity-30 transition-opacity duration-150 group-hover:opacity-80"
-                          aria-hidden="true"
-                        />
-                        <div className="ak-bm-shine group-hover:opacity-100" aria-hidden="true" />
-
-                        <div className="relative z-10 flex items-center justify-between gap-3 px-4 py-3">
-                          <button
-                            type="button"
-                            aria-expanded={isBuildOpen}
-                            onClick={() =>
-                              setOpenBuilds((prev) => ({
-                                ...prev,
-                                [build.id]: !isBuildOpen,
-                              }))
-                            }
-                            className="flex flex-1 min-w-0 items-center justify-between gap-3 text-left cursor-pointer"
-                          >
-                            <div className="min-w-0 space-y-0.5">
-                              <h3 className="font-sans text-[15px] font-medium leading-snug tracking-[-0.015em] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
-                                {build.title}
-                              </h3>
-                              <div className="font-mono-code text-[11px] text-[var(--text-muted)] truncate">
-                                {build.role}
-                              </div>
-                            </div>
-
-                            <ChevronDown
-                              className={`w-3.5 h-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-200 group-hover:text-[var(--accent)] ${
-                                isBuildOpen ? 'rotate-0' : '-rotate-90'
-                              }`}
-                              aria-hidden="true"
-                            />
-                          </button>
-
-                          <a
-                            href={build.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`Open ${build.title} on GitHub`}
-                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-[var(--text-faint)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--accent)]"
-                          >
-                            <Github className="w-3.5 h-3.5" aria-hidden="true" />
-                          </a>
-                        </div>
-
-                        <div
-                          className={`ak-accordion relative z-10 ${isBuildOpen ? '' : 'pointer-events-none'}`}
-                          data-open={isBuildOpen ? 'true' : 'false'}
-                          aria-hidden={!isBuildOpen}
-                        >
-                          <div className="ak-accordion-inner">
-                            <div className="px-4 pb-3.5 pt-0.5">
-                              <p className="border-t border-[var(--border-subtle)] pt-2.5 text-xs leading-relaxed text-[var(--text-secondary)] max-w-[58ch]">
-                                {build.description}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {primaryYears.map(([year, yearProjects]) => {
-                const isOpen = openYears[year] ?? true;
-                return (
-                  <div key={year} className="space-y-2">
-                    <button
-                      type="button"
-                      aria-expanded={isOpen}
-                      onClick={() =>
-                        setOpenYears((prev) => ({ ...prev, [year]: !isOpen }))
-                      }
-                      className="group flex w-full items-center gap-2.5 py-1.5 text-left cursor-pointer"
-                    >
-                      {/* Clean Architectural Layered Folder Icon with Open/Closed State */}
-                      <span
-                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-section-bar)] group-hover:border-[var(--border-strong)] transition-colors"
-                        aria-hidden="true"
-                      >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                          {/* Folder back tab */}
-                          <path
-                            d="M3 7.25C3 6.01 4.01 5 5.25 5H9.1C9.68 5 10.23 5.25 10.6 5.69L11.75 7.05H18.75C19.99 7.05 21 8.06 21 9.3V17.25C21 18.49 19.99 19.5 18.75 19.5H5.25C4.01 19.5 3 18.49 3 17.25V7.25Z"
-                            fill="var(--accent)"
-                            fillOpacity="0.22"
-                            stroke="var(--accent)"
-                            strokeWidth="1.45"
-                            strokeLinejoin="round"
-                          />
-                          {/* Subtle document edge peeking out when open */}
-                          {isOpen && (
-                            <path
-                              d="M6.5 9.2H17.5"
-                              stroke="var(--text-primary)"
-                              strokeOpacity="0.65"
-                              strokeWidth="1.2"
-                              strokeLinecap="round"
-                            />
-                          )}
-                          {/* Front flap — lifts cleanly when expanded */}
-                          <path
-                            d={
-                              isOpen
-                                ? 'M3 11.4L4.2 10.6H19.8L21 11.4L19.8 18.3C19.68 19 19.08 19.5 18.38 19.5H5.62C4.92 19.5 4.32 19 4.2 18.3L3 11.4Z'
-                                : 'M3 10.2H21V17.25C21 18.49 19.99 19.5 18.75 19.5H5.25C4.01 19.5 3 18.49 3 17.25V10.2Z'
-                            }
-                            fill="var(--accent)"
-                            fillOpacity={isOpen ? '0.42' : '0.32'}
-                            stroke="var(--accent)"
-                            strokeWidth="1.4"
-                            strokeLinejoin="round"
-                            className="transition-all duration-200"
-                          />
-                        </svg>
-                      </span>
-
-                      <span className="font-sans text-[16px] font-medium leading-none tracking-[-0.02em] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors tabular-nums">
-                        {year}
-                      </span>
-
-                      <span
-                        className="flex-1 border-t border-[var(--border-subtle)]"
-                        aria-hidden="true"
-                      />
-
-                      <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
-                        {yearProjects.length} {yearProjects.length === 1 ? 'project' : 'projects'}
-                      </span>
-
-                      <ChevronDown
-                        className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform duration-200 group-hover:text-[var(--accent)] ${
-                          isOpen ? 'rotate-0' : '-rotate-90'
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </button>
-
-                    <div
-                      className={`ak-accordion ${isOpen ? '' : 'pointer-events-none'}`}
-                      data-open={isOpen ? 'true' : 'false'}
-                      aria-hidden={!isOpen}
-                    >
-                      <div className="ak-accordion-inner">
-                        <ul className="space-y-1 pl-1 pt-0.5">
-                        {yearProjects.map((project, idx) => (
-                          <li
-                            key={project.id}
-                            className="reveal-stagger"
-                            style={{ '--stagger-delay': `${idx * 40}ms` } as React.CSSProperties}
-                          >
-                            {project.flagship ? (
-                              <div className="group rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] transition-colors mb-2 overflow-hidden">
-                                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
-                                  <button
-                                    type="button"
-                                    aria-expanded={airlyticsExpanded}
-                                    onClick={() => setAirlyticsExpanded((prev) => !prev)}
-                                    className="flex flex-1 min-w-0 items-center justify-between gap-3 text-left cursor-pointer"
-                                  >
-                                    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                      <span className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
-                                        {project.title}
-                                      </span>
-                                      <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
-                                      <span className="font-mono-code text-xs text-[var(--text-muted)]">
-                                        {project.subtitle}
-                                      </span>
-                                    </div>
-                                    <ChevronDown
-                                      className={`w-3.5 h-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-200 group-hover:text-[var(--accent)] ${
-                                        airlyticsExpanded ? 'rotate-0' : '-rotate-90'
-                                      }`}
-                                      aria-hidden="true"
-                                    />
-                                  </button>
-
-                                  {project.githubUrl && (
-                                    <a
-                                      href={project.githubUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      aria-label={`Open ${project.title} on GitHub`}
-                                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-[var(--text-faint)] hover:border-[var(--border-strong)] hover:text-[var(--accent)] transition-colors"
-                                    >
-                                      <Github className="w-3.5 h-3.5" aria-hidden="true" />
-                                    </a>
-                                  )}
-                                </div>
-
-                                <div
-                                  className={`ak-accordion ${airlyticsExpanded ? '' : 'pointer-events-none'}`}
-                                  data-open={airlyticsExpanded ? 'true' : 'false'}
-                                  aria-hidden={!airlyticsExpanded}
-                                >
-                                  <div className="ak-accordion-inner">
-                                    <div className="px-3.5 pb-3.5 pt-0.5 space-y-2.5">
-                                      <p className="border-t border-[var(--border-subtle)] pt-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                                        {project.description}
-                                      </p>
-
-                                      {/* Compact Monochrome Data-Flow Pipeline Schematic */}
-                                      {project.pipelineSteps && project.pipelineSteps.length > 0 && (
-                                        <div
-                                          className="flex flex-wrap items-center gap-1.5 font-mono-code text-[10px]"
-                                          aria-label="Airlytics data pipeline flow"
-                                        >
-                                          {project.pipelineSteps.map((step, sIdx) => (
-                                            <React.Fragment key={step.label}>
-                                              <span className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2 py-0.5 text-[var(--text-primary)]">
-                                                {step.label}
-                                              </span>
-                                              {sIdx < project.pipelineSteps!.length - 1 && (
-                                                <span className="text-[var(--accent)]" aria-hidden="true">→</span>
-                                              )}
-                                            </React.Fragment>
-                                          ))}
-                                        </div>
-                                      )}
-
-                                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono-code text-[10px] text-[var(--text-muted)]">
-                                          {project.technologies.map((tech, tIdx) => (
-                                            <React.Fragment key={tech}>
-                                              <span>{tech}</span>
-                                              {tIdx < project.technologies.length - 1 && (
-                                                <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
-                                              )}
-                                            </React.Fragment>
-                                          ))}
-                                        </div>
-
-                                        <button
-                                          type="button"
-                                          tabIndex={airlyticsExpanded ? 0 : -1}
-                                          onClick={() => setSelectedProject(project)}
-                                          className="inline-flex items-center gap-1 font-mono-code text-[11px] text-[var(--accent)] hover:underline underline-offset-4 cursor-pointer"
-                                        >
-                                          <span>Details</span>
-                                          <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-                                        </button>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="group flex items-center justify-between gap-2 rounded-[4px] hover:bg-[var(--bg-muted)] transition-colors">
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedProject(project)}
-                                  className="flex min-h-11 flex-1 min-w-0 items-center justify-between gap-3 px-2.5 py-2 text-left cursor-pointer"
-                                >
-                                  <div className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
-                                    <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
-                                      {project.title}
-                                    </span>
-                                    <span className="font-mono-code text-xs text-[var(--text-muted)] truncate">
-                                      {project.subtitle}
-                                    </span>
-                                  </div>
-                                  <ArrowUpRight
-                                    className="w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
-                                    aria-hidden="true"
-                                  />
-                                </button>
-
-                                {project.githubUrl && (
-                                  <a
-                                    href={project.githubUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label={`Open ${project.title} on GitHub`}
-                                    className="mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] text-[var(--text-faint)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
-                                  >
-                                    <Github className="w-3.5 h-3.5" aria-hidden="true" />
-                                  </a>
-                                )}
-                              </div>
-                            )}
-                          </li>
-                        ))}
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {/* Expandable Additional Experiments */}
-              {earlierProjects.length > 0 && (
-                <div className="pt-3 border-t border-[var(--border-subtle)]">
-                  <button
-                    type="button"
-                    aria-expanded={showEarlier}
-                    onClick={() => setShowEarlier((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 py-1 font-mono-code text-xs text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-                  >
-                    <span>
-                      {showEarlier
-                        ? 'Hide more experiments'
-                        : `+ ${earlierProjects.length} more experiments`}
-                    </span>
-                    <ChevronDown
-                      className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                        showEarlier ? 'rotate-180' : 'rotate-0'
-                      }`}
-                      aria-hidden="true"
-                    />
-                  </button>
-
-                  <div
-                    className={`ak-accordion ${showEarlier ? '' : 'pointer-events-none'}`}
-                    data-open={showEarlier ? 'true' : 'false'}
-                    aria-hidden={!showEarlier}
-                  >
-                    <div className="ak-accordion-inner">
-                      <ul className="mt-2 space-y-0.5 pl-1">
-                        {earlierProjects.map((project) => (
-                          <li key={project.id}>
-                            <div className="group flex items-center justify-between gap-2 rounded-[4px] hover:bg-[var(--bg-muted)] transition-colors">
-                              <button
-                                type="button"
-                                tabIndex={showEarlier ? 0 : -1}
-                                onClick={() => setSelectedProject(project)}
-                                className="flex min-h-11 flex-1 min-w-0 items-center justify-between gap-3 px-2.5 py-2 text-left cursor-pointer"
-                              >
-                                <div className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
-                                  <span className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors shrink-0">
-                                    {project.title}
-                                  </span>
-                                  <span className="font-mono-code text-xs text-[var(--text-muted)] truncate">
-                                    {project.subtitle}
-                                  </span>
-                                </div>
-                                <ArrowUpRight
-                                  className="w-3.5 h-3.5 shrink-0 text-[var(--text-faint)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
-                                  aria-hidden="true"
-                                />
-                              </button>
-                              {project.githubUrl && (
-                                <a
-                                  href={project.githubUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  tabIndex={showEarlier ? 0 : -1}
-                                  aria-label={`Open ${project.title} on GitHub`}
-                                  className="mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] text-[var(--text-faint)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
-                                >
-                                  <Github className="w-3.5 h-3.5" aria-hidden="true" />
-                                </a>
-                              )}
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>
+          <WorkSection
+            projects={TOP_PROJECTS}
+            liveRepos={liveRepos}
+            onOpenProject={openProjectPage}
+          />
 
           {/* ===============================================================
               4. GITHUB CONTRIBUTIONS — Live Daily Contribution Heatmap
@@ -1406,80 +1034,109 @@ export function App() {
           </section>
 
           {/* ===============================================================
-              5. STACK — Numbered Rows with Logos + 04 Workflow & AI
+              5. STACK — Foldable Minimal Editorial Index
              =============================================================== */}
           <ScrollJourneyBeat stage="roll" />
-          <section id="stack" className="reveal-section scroll-mt-14" aria-labelledby="stack-heading">
-            <div className="ak-section-heading flex flex-wrap items-center justify-between gap-2">
-              <h2 id="stack-heading" className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]">
-                Stack
-              </h2>
-              <div className="flex items-center gap-1" role="group" aria-label="Filter stack by familiarity">
-                {(['all', 'hands-on', 'exploring'] as StackFilter[]).map((level) => {
-                  const active = stackFilter === level;
-                  const label =
-                    level === 'all' ? 'All' : level === 'hands-on' ? 'Hands-on' : 'Exploring';
-                  return (
-                    <button
-                      key={level}
-                      type="button"
-                      onClick={() => setStackFilter(level)}
-                      aria-pressed={active}
-                      className={`px-2 py-1 rounded-[4px] font-mono-code text-[11px] transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[var(--bg-secondary)] text-[var(--accent)] font-medium'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+          <section id="stack" className="reveal-section scroll-mt-14 border-t border-[var(--border-subtle)]" aria-labelledby="stack-heading">
+            <h2 id="stack-heading" className="m-0">
+              <button
+                type="button"
+                aria-expanded={stackOpen}
+                onClick={() => setStackOpen((prev) => !prev)}
+                className="group flex w-full cursor-pointer items-center justify-between gap-3 px-5 sm:px-6 py-6 sm:py-7 text-left transition-colors hover:bg-[var(--bg-section-bar)]/60 focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
+              >
+                <span className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em] text-[var(--text-primary)]">
+                  Stack
+                </span>
+                <span className="inline-flex items-center gap-2.5 font-mono-code text-[11px] font-normal text-[var(--text-faint)]">
+                  <span className="tabular-nums">
+                    {stack.length} groups · {totalStackTools} tools
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:text-[var(--text-primary)] ${
+                      stackOpen ? 'rotate-180' : 'rotate-0'
+                    }`}
+                    aria-hidden="true"
+                  />
+                </span>
+              </button>
+            </h2>
 
-            <div className="divide-y divide-[var(--border-subtle)]">
-              {filteredStack.map((group) => (
-                <div
-                  key={group.index}
-                  className="px-5 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-6"
-                >
-                  <div className="sm:w-52 shrink-0 flex items-baseline gap-2.5 pt-1">
-                    <span className="font-mono-code text-[11px] font-medium text-[var(--accent)]">
-                      {group.index}
-                    </span>
-                    <h3 className="font-mono-code text-xs text-[var(--text-muted)]">
-                      {group.title}
-                    </h3>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {group.items.map((tech) => (
-                      <span
-                        key={tech.name}
-                        title={
-                          tech.level === 'exploring'
-                            ? `${tech.name} — currently exploring`
-                            : `${tech.name} — hands-on`
-                        }
-                        className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 font-mono-code text-xs transition-colors ${
-                          tech.level === 'hands-on'
-                            ? 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
-                            : 'border-dashed border-[var(--border-subtle)] bg-[var(--bg-section-bar)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        <StackIcon name={tech.name} />
-                        <span>{tech.name}</span>
-                        {tech.level === 'exploring' && (
-                          <span className="text-[10px] text-[var(--accent)]" aria-hidden="true">
-                            ~
-                          </span>
-                        )}
-                      </span>
-                    ))}
+            <div
+              className={`grid transition-[grid-template-rows,opacity] duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                stackOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+              }`}
+              aria-hidden={!stackOpen}
+            >
+              <div className="overflow-hidden">
+                <div className="px-5 sm:px-6 pb-2.5 flex items-center justify-between gap-3 border-b border-[var(--border-subtle)]">
+                  <span className="font-mono-code text-[10.5px] text-[var(--text-faint)]">
+                    Filter by familiarity
+                  </span>
+                  <div className="flex items-center gap-4 font-mono-code text-[11px]" role="group" aria-label="Filter stack by familiarity">
+                    {(['all', 'hands-on', 'exploring'] as StackFilter[]).map((level) => {
+                      const active = stackFilter === level;
+                      const label =
+                        level === 'all' ? 'All' : level === 'hands-on' ? 'Hands-on' : 'Exploring';
+                      return (
+                        <button
+                          key={level}
+                          type="button"
+                          tabIndex={stackOpen ? 0 : -1}
+                          onClick={() => setStackFilter(level)}
+                          aria-pressed={active}
+                          className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
+                            active
+                              ? 'text-[var(--text-primary)] underline underline-offset-4'
+                              : 'text-[var(--text-faint)] hover:text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              ))}
+
+                <div className="divide-y divide-[var(--border-subtle)]">
+                  {filteredStack.map((group) => (
+                    <div
+                      key={group.index}
+                      className="px-5 sm:px-6 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-baseline gap-2.5 sm:gap-8"
+                    >
+                      <div className="sm:w-48 shrink-0 flex items-baseline gap-3">
+                        <span className="font-mono-code text-[11px] tabular-nums text-[var(--text-faint)]">
+                          {group.index}
+                        </span>
+                        <h3 className="text-[12.5px] font-medium text-[var(--text-secondary)]">
+                          {group.title}
+                        </h3>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
+                        {group.items.map((tech) => (
+                          <span
+                            key={tech.name}
+                            title={
+                              tech.level === 'exploring'
+                                ? `${tech.name} — currently exploring`
+                                : `${tech.name} — hands-on`
+                            }
+                            className={`inline-flex items-center gap-1.5 text-[13px] transition-colors ${
+                              tech.level === 'hands-on'
+                                ? 'text-[var(--text-primary)]'
+                                : 'text-[var(--text-faint)]'
+                            }`}
+                          >
+                            <StackIcon name={tech.name} />
+                            <span className="whitespace-nowrap">{tech.name}</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </section>
 
@@ -1576,56 +1233,16 @@ export function App() {
           </section>
 
           {/* ===============================================================
-              8. SOCIALS — Ultra-Minimal Compact Inline Strip
+              8. CONTACT — Adenekan-Inspired Interactive Contact & Socials
              =============================================================== */}
-          <section id="socials" className="reveal-section scroll-mt-14" aria-labelledby="socials-heading">
-            <div className="ak-section-heading flex items-center justify-between gap-3">
-              <h2 id="socials-heading" className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]">
-                Socials
-              </h2>
-              <button
-                type="button"
-                onClick={handleCopyEmail}
-                className="inline-flex items-center gap-1.5 rounded-[4px] px-2 py-1 font-mono-code text-[11px] text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-              >
-                {copiedEmail ? (
-                  <>
-                    <Check className="w-3 h-3 text-[var(--accent)]" aria-hidden="true" />
-                    <span className="text-[var(--accent)]">Email copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3 h-3" aria-hidden="true" />
-                    <span>Copy email</span>
-                  </>
-                )}
-              </button>
-            </div>
-
-            <div className="px-5 sm:px-6 py-4 flex flex-wrap items-center gap-x-5 gap-y-2.5">
-              {socials.map((social) => (
-                <a
-                  key={social.id}
-                  href={social.href}
-                  target={social.external ? '_blank' : undefined}
-                  rel={social.external ? 'noopener noreferrer' : undefined}
-                  className="group inline-flex items-center gap-1.5 py-1 text-sm text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors"
-                >
-                  {renderSocialIcon(social.id)}
-                  <span className="font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
-                    {social.label}
-                  </span>
-                  <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
-                    {social.handle}
-                  </span>
-                  <ArrowUpRight
-                    className="w-3 h-3 text-[var(--text-faint)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
-                    aria-hidden="true"
-                  />
-                </a>
-              ))}
-            </div>
-          </section>
+          <ContactSection
+            email={personal.email}
+            location={personal.location}
+            letterboxdUrl={personal.letterboxd}
+            socials={socials}
+            copiedEmail={copiedEmail}
+            onCopyEmail={handleCopyEmail}
+          />
         </main>
 
         <ScrollJourneyBeat stage="grow" />
@@ -1634,19 +1251,12 @@ export function App() {
         <EditorialFooter personal={personal} theme={theme} />
       </div>
 
-      {/* Modals & Command Palette */}
+      {/* Command Palette */}
       <CommandPalette
         isOpen={commandOpen}
         onClose={() => setCommandOpen(false)}
         items={commandItems}
         theme={theme}
-      />
-
-      <ProjectModal
-        project={selectedProject}
-        projects={projects}
-        onSelectProject={setSelectedProject}
-        onClose={() => setSelectedProject(null)}
       />
     </div>
   );

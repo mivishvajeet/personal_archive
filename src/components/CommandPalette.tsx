@@ -16,7 +16,7 @@ import {
 export interface CommandItem {
   id: string;
   label: string;
-  group: 'Sections' | 'Folders' | 'Cinema' | 'Actions' | 'Links';
+  group: 'Sections' | 'Projects' | 'Folders' | 'Cinema' | 'Actions' | 'Links';
   hint?: string;
   onSelect: () => void;
 }
@@ -72,7 +72,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   if (!isOpen) return null;
 
-  const groups: CommandItem['group'][] = ['Sections', 'Folders', 'Cinema', 'Actions', 'Links'];
+  const groups: CommandItem['group'][] = ['Sections', 'Projects', 'Folders', 'Cinema', 'Actions', 'Links'];
 
   const renderIcon = (item: CommandItem) => {
     if (item.id === 'theme') {
@@ -88,7 +88,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (item.id === 'copy-email') {
       return <Copy className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />;
     }
-    if (item.id === 'jot-note') {
+    if (item.id === 'jot-note' || item.group === 'Projects') {
       return <FileText className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />;
     }
     if (item.id === 'room-grandstand') {
