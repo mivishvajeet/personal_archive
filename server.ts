@@ -9,7 +9,8 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-// Hardcoded allowlisted upstream origins — prevents SSRF via query params.
+// Polite read-only proxy with strict origin allowlists.
+// Zero databases, zero user cookies, maximum film nerdery.
 const LETTERBOXD_USERNAME = 'mivishvajeet';
 const LETTERBOXD_ORIGIN = 'https://letterboxd.com';
 const LETTERBOXD_ASSET_ORIGIN = 'https://a.ltrbxd.com';
@@ -18,6 +19,10 @@ const IMDB_SUGGEST_ORIGIN = 'https://v3.sg.media-imdb.com';
 const AMAZON_MEDIA_ORIGIN = 'https://m.media-amazon.com';
 const FETCH_TIMEOUT_MS = 8000;
 const CACHE_TTL_MS = 20 * 60 * 1000;
+const MAX_POSTER_CACHE_SIZE = 500;
+const API_RATE_WINDOW_MS = 60_000;
+const API_RATE_MAX_REQUESTS = 90;
+const API_RATE_MAX_BUCKETS = 2000;
 
 const BROWSER_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
@@ -47,12 +52,21 @@ interface LetterboxdListPayload {
   pubDate: string;
 }
 
+interface LetterboxdProfileStats {
+  films: number;
+  thisYear: number;
+  lists: number;
+  following: number;
+  followers: number;
+}
+
 interface LetterboxdPayload {
   source: 'live';
   updatedAt: string;
   username: string;
   profileUrl: string;
   avatar: string;
+  stats: LetterboxdProfileStats;
   watchlistCount: number;
   watched: WatchedFilmPayload[];
   watchlist: WatchlistItemPayload[];
@@ -69,6 +83,16 @@ interface ImdbSuggestionItem {
 let cachedPayload: { data: LetterboxdPayload; expiresAt: number } | null = null;
 const posterCache = new Map<string, string | null>();
 const posterInflight = new Map<string, Promise<string | null>>();
+
+function setPosterCache(key: string, value: string | null): void {
+  if (posterCache.has(key)) {
+    posterCache.delete(key);
+  } else if (posterCache.size >= MAX_POSTER_CACHE_SIZE) {
+    const oldestKey = posterCache.keys().next().value;
+    if (oldestKey !== undefined) posterCache.delete(oldestKey);
+  }
+  posterCache.set(key, value);
+}
 
 function decodeEntities(raw: string): string {
   return raw
@@ -173,7 +197,9 @@ async function lookupMoviePoster(rawTitle: string, rawYear = ''): Promise<string
 
   const cacheKey = `${normalizeTitle(cleanTitle)}::${cleanYear}`;
   if (posterCache.has(cacheKey)) {
-    return posterCache.get(cacheKey) ?? null;
+    const hit = posterCache.get(cacheKey) ?? null;
+    setPosterCache(cacheKey, hit);
+    return hit;
   }
   const existing = posterInflight.get(cacheKey);
   if (existing) return existing;
@@ -192,7 +218,6 @@ async function lookupMoviePoster(rawTitle: string, rawYear = ''): Promise<string
         signal: AbortSignal.timeout(6000),
       });
       if (!res.ok) {
-        posterCache.set(cacheKey, null);
         return null;
       }
       const data = (await res.json()) as { d?: ImdbSuggestionItem[] };
@@ -232,10 +257,9 @@ async function lookupMoviePoster(rawTitle: string, rawYear = ''): Promise<string
 
       const safeUrl = best?.i?.imageUrl ? safeAmazonPosterUrl(best.i.imageUrl) : '';
       const result = safeUrl || null;
-      posterCache.set(cacheKey, result);
+      setPosterCache(cacheKey, result);
       return result;
     } catch {
-      posterCache.set(cacheKey, null);
       return null;
     } finally {
       posterInflight.delete(cacheKey);
@@ -333,19 +357,85 @@ function parseWatchlistPage(html: string): {
   return { items, totalCount, avatar };
 }
 
+function parseStatNumber(raw: string): number | null {
+  const cleaned = decodeEntities(raw).replace(/,/g, '').trim();
+  const kMatch = cleaned.match(/^(\d+(?:\.\d+)?)\s*K$/i);
+  if (kMatch) {
+    const val = Math.round(Number(kMatch[1]) * 1000);
+    return Number.isFinite(val) ? val : null;
+  }
+  const numMatch = cleaned.match(/^(\d+)$/);
+  if (!numMatch) return null;
+  const val = Number(numMatch[1]);
+  return Number.isFinite(val) && val >= 0 ? val : null;
+}
+
+function parseProfileStats(
+  html: string,
+  watched: WatchedFilmPayload[],
+  lists: LetterboxdListPayload[]
+): { stats: LetterboxdProfileStats; avatar: string } {
+  const extracted: Partial<LetterboxdProfileStats> = {};
+  const statBlockRe =
+    /<a[^>]*href="([^"]+)"[^>]*>[\s\S]*?<span[^>]*class="[^"]*\bvalue\b[^"]*"[^>]*>([\s\S]*?)<\/span>[\s\S]*?<span[^>]*class="[^"]*\bdefinition\b[^"]*"[^>]*>([\s\S]*?)<\/span>[\s\S]*?<\/a>/gi;
+
+  for (const m of html.matchAll(statBlockRe)) {
+    const href = (m[1] || '').toLowerCase();
+    const val = parseStatNumber(m[2] || '');
+    const def = decodeEntities(m[3] || '').toLowerCase();
+    if (val === null) continue;
+
+    if (def === 'films' || href.endsWith(`/${LETTERBOXD_USERNAME}/films/`)) {
+      extracted.films = val;
+    } else if (def === 'this year' || href.includes('/films/diary/for/')) {
+      extracted.thisYear = val;
+    } else if (def === 'lists' || href.endsWith(`/${LETTERBOXD_USERNAME}/lists/`)) {
+      extracted.lists = val;
+    } else if (def === 'following' || href.endsWith(`/${LETTERBOXD_USERNAME}/following/`)) {
+      extracted.following = val;
+    } else if (def === 'followers' || href.endsWith(`/${LETTERBOXD_USERNAME}/followers/`)) {
+      extracted.followers = val;
+    }
+  }
+
+  const currentYear = String(new Date().getFullYear());
+  const thisYearFromRss = watched.filter((f) => f.watchedDate.startsWith(currentYear)).length;
+  const avatarMatch = html.match(/https:\/\/a\.ltrbxd\.com\/resized\/avatar\/[^"'\s>]+/);
+
+  return {
+    stats: {
+      films: extracted.films ?? 565,
+      thisYear: extracted.thisYear ?? (thisYearFromRss > 0 ? thisYearFromRss : 26),
+      lists: extracted.lists ?? Math.max(11, lists.length),
+      following: extracted.following ?? 6,
+      followers: extracted.followers ?? 5,
+    },
+    avatar: avatarMatch ? safeAssetUrl(avatarMatch[0]) : '',
+  };
+}
+
 async function loadLiveLetterboxd(): Promise<LetterboxdPayload> {
   const now = Date.now();
   if (cachedPayload && cachedPayload.expiresAt > now) {
     return cachedPayload.data;
   }
 
-  const [rssXml, page1Html] = await Promise.all([
+  const [rssRes, watchlistRes, profileRes] = await Promise.allSettled([
     fetchTextWithTimeout(`${LETTERBOXD_PROFILE_URL}rss/`),
     fetchTextWithTimeout(`${LETTERBOXD_PROFILE_URL}watchlist/`),
+    fetchTextWithTimeout(LETTERBOXD_PROFILE_URL),
   ]);
 
-  const { watched, lists } = parseRss(rssXml);
-  const page1 = parseWatchlistPage(page1Html);
+  if (rssRes.status !== 'fulfilled' || watchlistRes.status !== 'fulfilled') {
+    throw new Error('Upstream Letterboxd feed unavailable');
+  }
+
+  const { watched, lists } = parseRss(rssRes.value);
+  const page1 = parseWatchlistPage(watchlistRes.value);
+  const profileParsed =
+    profileRes.status === 'fulfilled'
+      ? parseProfileStats(profileRes.value, watched, lists)
+      : parseProfileStats('', watched, lists);
 
   const totalCount = page1.totalCount || page1.items.length;
   const maxPages = Math.min(5, Math.max(1, Math.ceil(totalCount / 28)));
@@ -385,7 +475,8 @@ async function loadLiveLetterboxd(): Promise<LetterboxdPayload> {
     updatedAt: new Date(now).toISOString(),
     username: LETTERBOXD_USERNAME,
     profileUrl: LETTERBOXD_PROFILE_URL,
-    avatar: page1.avatar,
+    avatar: page1.avatar || profileParsed.avatar,
+    stats: profileParsed.stats,
     watchlistCount: totalCount || watchlist.length,
     watched,
     watchlist,
@@ -421,17 +512,102 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
-async function createServer() {
+function createApiRateLimiter() {
+  const buckets = new Map<string, { count: number; resetAt: number }>();
+
+  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const now = Date.now();
+    const clientIp = (req.ip || req.socket.remoteAddress || 'unknown').slice(0, 64);
+    let entry = buckets.get(clientIp);
+
+    if (!entry || entry.resetAt <= now) {
+      if (buckets.has(clientIp)) {
+        buckets.delete(clientIp);
+      } else if (buckets.size >= API_RATE_MAX_BUCKETS) {
+        for (const [k, v] of buckets) {
+          if (v.resetAt <= now || buckets.size >= API_RATE_MAX_BUCKETS) {
+            buckets.delete(k);
+          }
+          if (buckets.size < API_RATE_MAX_BUCKETS) break;
+        }
+      }
+      entry = { count: 0, resetAt: now + API_RATE_WINDOW_MS };
+      buckets.set(clientIp, entry);
+    }
+
+    entry.count += 1;
+    const remaining = Math.max(0, API_RATE_MAX_REQUESTS - entry.count);
+    res.setHeader('X-RateLimit-Limit', String(API_RATE_MAX_REQUESTS));
+    res.setHeader('X-RateLimit-Remaining', String(remaining));
+
+    if (entry.count > API_RATE_MAX_REQUESTS) {
+      const retryAfterSec = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      res.status(429).json({ error: 'Too many requests. Please try again shortly.' });
+      return;
+    }
+
+    next();
+  };
+}
+
+export async function createApp(options?: { attachVite?: boolean }) {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+
+  const hasUpstreamFrameCsp = Boolean(process.env.CSP_HEADER_VALUE);
+  const frameAncestorsDirective = hasUpstreamFrameCsp
+    ? null
+    : "frame-ancestors 'self' https://aistudio.google.com https://ai.studio https://*.google.com https://*.googleusercontent.com https://*.usercontent.goog";
+
+  const prodCsp = [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com https://itunes.apple.com https://gc.zgo.at https://www.googletagmanager.com https://static.cloudflareinsights.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: blob: https://a.ltrbxd.com https://m.media-amazon.com https://*.mzstatic.com https://i.ytimg.com https://avatars.githubusercontent.com",
+    "media-src 'self' https://audio-ssl.itunes.apple.com",
+    "connect-src 'self' https://api.github.com https://github-contributions-api.jogruber.de https://*.goatcounter.com https://www.google-analytics.com https://analytics.google.com https://cloudflareinsights.com",
+    "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    frameAncestorsDirective,
+  ]
+    .filter(Boolean)
+    .join('; ');
+
+  const devCsp = [
+    "base-uri 'self'",
+    "object-src 'none'",
+    "form-action 'self'",
+    frameAncestorsDirective,
+  ]
+    .filter(Boolean)
+    .join('; ');
+
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    res.setHeader('Content-Security-Policy', IS_PROD ? prodCsp : devCsp);
+    if (IS_PROD) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    next();
+  });
+
+  app.use('/api', createApiRateLimiter());
 
   app.get('/api/letterboxd', async (_req, res) => {
     try {
       const data = await loadLiveLetterboxd();
       res.setHeader('Cache-Control', 'public, max-age=300');
       res.json(data);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to fetch Letterboxd feed';
+    } catch {
       if (cachedPayload) {
         res.setHeader('Cache-Control', 'public, max-age=60');
         res.json(cachedPayload.data);
@@ -439,7 +615,7 @@ async function createServer() {
       }
       res.status(502).json({
         source: 'unavailable',
-        error: message,
+        error: 'Unable to fetch Letterboxd feed',
       });
     }
   });
@@ -513,7 +689,8 @@ async function createServer() {
       const data = await loadLiveLetterboxd();
       const offsetRaw = Number(req.query.offset);
       const limitRaw = Number(req.query.limit);
-      const offset = Number.isFinite(offsetRaw) && offsetRaw >= 0 ? Math.floor(offsetRaw) : 0;
+      const offset =
+        Number.isFinite(offsetRaw) && offsetRaw >= 0 ? Math.min(500, Math.floor(offsetRaw)) : 0;
       const limit =
         Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(64, Math.floor(limitRaw)) : 18;
       const slice = data.watchlist.slice(offset, offset + limit);
@@ -604,7 +781,7 @@ async function createServer() {
     try {
       const candidate = raw.trim().startsWith('http') ? raw.trim() : `https://${raw.trim()}`;
       const u = new URL(candidate);
-      return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : '';
+      return u.protocol === 'https:' ? u.toString() : '';
     } catch {
       return '';
     }
@@ -759,7 +936,12 @@ async function createServer() {
     }
   });
 
-  if (!IS_PROD) {
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Not found' });
+  });
+
+  const attachVite = options?.attachVite ?? !IS_PROD;
+  if (attachVite) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -779,12 +961,24 @@ async function createServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server listening on http://localhost:${PORT}`);
-  });
+  return app;
 }
 
-createServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+const isMainEntry =
+  typeof process !== 'undefined' &&
+  Array.isArray(process.argv) &&
+  Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]) === __filename;
+
+if (isMainEntry && process.env.SKIP_LISTEN !== '1') {
+  createApp()
+    .then((app) => {
+      app.listen(PORT, '0.0.0.0', () => {
+        console.log(`Server listening on http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start server:', err instanceof Error ? err.message : err);
+      process.exit(1);
+    });
+}

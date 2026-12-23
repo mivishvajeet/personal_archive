@@ -35,29 +35,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   theme,
 }) => {
   const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setQuery('');
-    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 20);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-
-    return () => {
-      window.clearTimeout(focusTimer);
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown, true);
-    };
-  }, [isOpen, onClose]);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -70,9 +50,66 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     );
   }, [items, query]);
 
+  const orderedItems = useMemo(() => {
+    const groupsOrder: CommandItem['group'][] = ['Sections', 'Projects', 'Folders', 'Cinema', 'Actions', 'Links'];
+    return groupsOrder.flatMap((g) => filtered.filter((i) => i.group === g));
+  }, [filtered]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setQuery('');
+    setActiveIndex(0);
+    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 20);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (orderedItems.length === 0) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActiveIndex((prev) => {
+          const next = (prev + 1) % orderedItems.length;
+          itemRefs.current[next]?.scrollIntoView({ block: 'nearest' });
+          return next;
+        });
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveIndex((prev) => {
+          const next = (prev - 1 + orderedItems.length) % orderedItems.length;
+          itemRefs.current[next]?.scrollIntoView({ block: 'nearest' });
+          return next;
+        });
+      } else if (e.key === 'Enter') {
+        const chosen = orderedItems[activeIndex];
+        if (chosen) {
+          e.preventDefault();
+          chosen.onSelect();
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [isOpen, onClose, orderedItems, activeIndex]);
+
   if (!isOpen) return null;
 
   const groups: CommandItem['group'][] = ['Sections', 'Projects', 'Folders', 'Cinema', 'Actions', 'Links'];
+  const activeOptionId = orderedItems[activeIndex] ? `cmd-opt-${orderedItems[activeIndex].id}` : undefined;
 
   const renderIcon = (item: CommandItem) => {
     if (item.id === 'theme') {
@@ -124,6 +161,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             ref={inputRef}
             id="cmd-search"
             type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="cmd-listbox"
+            aria-activedescendant={activeOptionId}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Jump to section or run action..."
@@ -139,7 +180,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           </button>
         </div>
 
-        <div className="max-h-[320px] overflow-y-auto p-2 space-y-3">
+        <div id="cmd-listbox" role="listbox" aria-label="Commands" className="max-h-[320px] overflow-y-auto p-2 space-y-3">
           {filtered.length === 0 ? (
             <p className="px-3 py-6 text-center font-mono-code text-xs text-[var(--text-muted)]">
               No matching commands.
@@ -153,27 +194,42 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   <span className="block px-2.5 py-1 font-mono-code text-[10px] tracking-wider text-[var(--text-muted)]">
                     {groupName}
                   </span>
-                  {groupItems.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        item.onSelect();
-                        onClose();
-                      }}
-                      className="w-full min-h-[40px] px-2.5 py-1.5 rounded-[4px] flex items-center justify-between gap-3 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2.5 min-w-0 truncate">
-                        {renderIcon(item)}
-                        <span className="truncate">{item.label}</span>
-                      </span>
-                      {item.hint && (
-                        <span className="font-mono-code text-[11px] text-[var(--text-muted)] shrink-0">
-                          {item.hint}
+                  {groupItems.map((item) => {
+                    const flatIdx = orderedItems.indexOf(item);
+                    const isSelected = flatIdx === activeIndex;
+                    return (
+                      <button
+                        key={item.id}
+                        id={`cmd-opt-${item.id}`}
+                        ref={(el) => {
+                          if (flatIdx >= 0) itemRefs.current[flatIdx] = el;
+                        }}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onMouseEnter={() => {
+                          if (flatIdx >= 0) setActiveIndex(flatIdx);
+                        }}
+                        onClick={() => {
+                          item.onSelect();
+                          onClose();
+                        }}
+                        className={`w-full min-h-[40px] px-2.5 py-1.5 rounded-[4px] flex items-center justify-between gap-3 text-left text-sm text-[var(--text-primary)] transition-colors cursor-pointer ${
+                          isSelected ? 'bg-[var(--bg-secondary)]' : 'hover:bg-[var(--bg-secondary)]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0 truncate">
+                          {renderIcon(item)}
+                          <span className="truncate">{item.label}</span>
                         </span>
-                      )}
-                    </button>
-                  ))}
+                        {item.hint && (
+                          <span className="font-mono-code text-[11px] text-[var(--text-muted)] shrink-0">
+                            {item.hint}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               );
             })

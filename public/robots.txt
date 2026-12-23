@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mivishvajeet.github.io/sitemap.xml

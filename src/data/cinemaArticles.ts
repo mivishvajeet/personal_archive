@@ -83,7 +83,7 @@ export function loadCinemaArticles(): CinemaArticle[] {
     if (!Array.isArray(parsed)) return SEED_CINEMA_ARTICLES;
 
     const custom: CinemaArticle[] = [];
-    for (const item of parsed) {
+    for (const item of parsed.slice(0, 50)) {
       if (!item || typeof item !== 'object') continue;
       if (item.id === 'article-bollywood-star-economics') continue;
       const title = typeof item.title === 'string' ? item.title.trim().slice(0, 140) : '';
@@ -93,9 +93,10 @@ export function loadCinemaArticles(): CinemaArticle[] {
             .filter((p: unknown): p is string => typeof p === 'string' && p.trim().length > 0)
             .slice(0, 80)
         : [];
+      const rawSlug = typeof item.slug === 'string' && item.slug.trim() ? item.slug : title;
       custom.push({
         id: typeof item.id === 'string' ? item.id.slice(0, 64) : `art-${Date.now()}`,
-        slug: typeof item.slug === 'string' ? item.slug.slice(0, 72) : slugifyArticleTitle(title),
+        slug: slugifyArticleTitle(rawSlug),
         title,
         subtitle: typeof item.subtitle === 'string' ? item.subtitle.trim().slice(0, 200) : '',
         category: isValidCategory(item.category) ? item.category : 'Analysis',

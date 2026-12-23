@@ -251,17 +251,24 @@ function getTimeBandAndClock(): {
   }
 }
 
+let sharedNotchAudioCtx: AudioContext | null = null;
+
 function playCue(
   enabled: boolean,
   kind: 'tap' | 'whoosh' | 'land' | 'score' | 'burst' | 'hit'
 ): void {
-  if (!enabled) return;
+  if (!enabled || typeof window === 'undefined') return;
   try {
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    if (!sharedNotchAudioCtx) sharedNotchAudioCtx = new AudioCtx();
+    const ctx = sharedNotchAudioCtx;
+    if (ctx.state === 'suspended') {
+      void ctx.resume();
+    }
+
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -318,7 +325,6 @@ function playCue(
 
     osc.connect(gain);
     gain.connect(ctx.destination);
-    window.setTimeout(() => ctx.close().catch(() => {}), 300);
   } catch {
     // Ignore audio restrictions
   }
@@ -610,6 +616,7 @@ function renderSailboatScene(
 
   // Trailing sea-foam wake behind stern
   const bx = compact ? cols * 0.48 : cols * 0.3;
+  const waveAtBoat = Math.sin((bx + scrollDist * 0.45) * (compact ? 0.35 : 0.22)) * (compact ? 0.35 : 0.65);
   if (!compact && boatY < 1.5) {
     for (let w = 0; w < 10; w++) {
       const wx = bx - 11 - w * 2.1;
@@ -627,8 +634,8 @@ function renderSailboatScene(
     }
   });
 
-  // Sailboat silhouette
-  const rock = Math.sin(t * 2.1) * (compact ? 0.35 : 0.9);
+  // Sailboat silhouette buoyantly riding the ocean surface
+  const rock = Math.sin(t * 2.3) * (compact ? 0.3 : 0.72) + waveAtBoat * 0.65;
   const by = waterY - 0.5 + rock - boatY;
   const ink = lost ? 8 : 0;
 
@@ -673,6 +680,7 @@ function renderRocketScene(
   t: number,
   compact: boolean,
   ryNorm: number,
+  rocketVy: number,
   speedMult: number,
   asteroids: { x: number; y: number; r: number }[],
   crashed: boolean
@@ -689,7 +697,7 @@ function renderRocketScene(
   }
 
   // Multi-layer star streaks
-  const starCount = compact ? 14 : 42;
+  const starCount = compact ? 14 : 44;
   for (let i = 0; i < starCount; i++) {
     const layer = i % 3;
     const spd = (8 + layer * 10) * speedMult;
@@ -710,39 +718,41 @@ function renderRocketScene(
     }
   });
 
-  // Rocket silhouette
+  // Rocket silhouette with subtle pitch response to climb / dive
   const rx = compact ? cols * 0.42 : cols * 0.28;
-  const ry = rows * ryNorm + Math.sin(t * 3.1) * (compact ? 0.35 : 0.8);
+  const ry = rows * ryNorm + Math.sin(t * 3.1) * (compact ? 0.35 : 0.72);
   const s = compact ? 0.48 : 0.96;
   const ink = crashed ? 8 : 0;
+  const pitchY = compact ? 0 : clamp(rocketVy * 1.45, -1.65, 1.65);
 
   // Layered flickering plasma flame plume + trailing ember sparks
-  const flicker = 0.68 + 0.32 * Math.sin(t * 30);
-  const flameLen = (compact ? 4 : 9.6) * flicker * (speedMult > 1.2 ? 1.28 : 1);
-  segment(buf, rx - 5.5 * s, ry, rx - (5.5 + flameLen) * s, ry, 0.96, 1);
-  segment(buf, rx - 5.5 * s, ry, rx - (4.8 + flameLen * 0.72) * s, ry, 0.98, 2);
+  const flicker = 0.72 + 0.28 * Math.sin(t * 34);
+  const thrustBoost = rocketVy < -0.15 ? 1.35 : 1;
+  const flameLen = (compact ? 4 : 9.6) * flicker * (speedMult > 1.2 ? 1.22 : 1) * thrustBoost;
+  segment(buf, rx - 5.5 * s, ry - pitchY * 0.6, rx - (5.5 + flameLen) * s, ry - pitchY * 1.1, 0.96, 1);
+  segment(buf, rx - 5.5 * s, ry - pitchY * 0.6, rx - (4.8 + flameLen * 0.72) * s, ry - pitchY * 0.9, 0.98, 2);
   if (!compact) {
-    segment(buf, rx - 5.5 * s, ry - 1, rx - (4 + flameLen * 0.65) * s, ry - 1, 0.74, 7);
-    segment(buf, rx - 5.5 * s, ry + 1, rx - (4 + flameLen * 0.65) * s, ry + 1, 0.74, 7);
+    segment(buf, rx - 5.5 * s, ry - 1 - pitchY * 0.5, rx - (4 + flameLen * 0.65) * s, ry - 1 - pitchY, 0.74, 7);
+    segment(buf, rx - 5.5 * s, ry + 1 - pitchY * 0.5, rx - (4 + flameLen * 0.65) * s, ry + 1 - pitchY, 0.74, 7);
     for (let e = 0; e < 3; e++) {
-      const ex = rx - (7 + flameLen + ((t * 34 + e * 6) % 12)) * s;
-      const ey = ry + Math.sin(t * 15 + e * 2.4) * 1.4;
+      const ex = rx - (7 + flameLen + ((t * 36 + e * 6) % 12)) * s;
+      const ey = ry - pitchY * 0.8 + Math.sin(t * 15 + e * 2.4) * 1.4;
       plot(buf, ex, ey, 0.45, e === 0 ? 1 : 2);
     }
   }
 
-  // Fuselage + nose cone
-  drawCapsule(buf, rx - 5 * s, ry, rx + 4 * s, ry, 2.25 * s, 1.9 * s, 0.98, ink);
-  drawCapsule(buf, rx + 4 * s, ry, rx + 8.8 * s, ry, 1.75 * s, 0.38 * s, 0.98, crashed ? 8 : 2);
+  // Fuselage + pitch-aligned nose cone
+  drawCapsule(buf, rx - 5 * s, ry - pitchY * 0.5, rx + 4 * s, ry + pitchY * 0.5, 2.25 * s, 1.9 * s, 0.98, ink);
+  drawCapsule(buf, rx + 4 * s, ry + pitchY * 0.5, rx + 8.8 * s, ry + pitchY * 0.95, 1.75 * s, 0.38 * s, 0.98, crashed ? 8 : 2);
   // Swept fins
-  plot(buf, rx - 5.4 * s, ry - 3.2 * s, 0.92, crashed ? 8 : 2);
-  plot(buf, rx - 4.1 * s, ry - 2.3 * s, 0.84, crashed ? 8 : 2);
-  plot(buf, rx - 5.4 * s, ry + 3.2 * s, 0.92, crashed ? 8 : 2);
-  plot(buf, rx - 4.1 * s, ry + 2.3 * s, 0.84, crashed ? 8 : 2);
+  plot(buf, rx - 5.4 * s, ry - 3.2 * s - pitchY * 0.55, 0.92, crashed ? 8 : 2);
+  plot(buf, rx - 4.1 * s, ry - 2.3 * s - pitchY * 0.45, 0.84, crashed ? 8 : 2);
+  plot(buf, rx - 5.4 * s, ry + 3.2 * s - pitchY * 0.55, 0.92, crashed ? 8 : 2);
+  plot(buf, rx - 4.1 * s, ry + 2.3 * s - pitchY * 0.45, 0.84, crashed ? 8 : 2);
   // Porthole window with glint
   if (!compact) {
-    plot(buf, rx + 1.5 * s, ry, 0.96, 4);
-    plot(buf, rx + 1.5 * s, ry - 0.5 * s, 0.7, 0);
+    plot(buf, rx + 1.5 * s, ry + pitchY * 0.2, 0.96, 4);
+    plot(buf, rx + 1.5 * s, ry - 0.5 * s + pitchY * 0.2, 0.7, 0);
   }
 }
 
@@ -1012,7 +1022,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
         return;
       }
 
-      if (phaseRef.current !== 'VIEW' && (e.key === ' ' || e.key === 'ArrowUp' || e.key.toLowerCase() === 'w')) {
+      if (phaseRef.current !== 'VIEW' && (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key.toLowerCase() === 'w')) {
         e.preventDefault();
         handleActionDown();
       } else if (phaseRef.current === 'PLAYING' && (e.key === 'ArrowDown' || e.key.toLowerCase() === 's')) {
@@ -1030,8 +1040,11 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
-      if (e.key === ' ' || e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') {
+      if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key.toLowerCase() === 'w') {
         simRef.current.holding = false;
+        if (simRef.current.jumpVy > 18) {
+          simRef.current.jumpVy = 18;
+        }
       } else if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') {
         simRef.current.fastDrop = false;
       }
@@ -1058,7 +1071,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     const cols = 44;
     const rows = 10;
     const buf = makeBuffer(cols, rows);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const cssW = 120;
     const cssH = 26;
     const devW = Math.round(cssW * dpr);
@@ -1087,7 +1100,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
         last = now;
         return;
       }
-      if (now - last < 50) return; // Calm 20fps for collapsed ambient pill
+      if (now - last < 30) return; // Smooth ~33fps ambient pill
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       elapsed += dt;
@@ -1101,7 +1114,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
       } else if (sc === 'sailboat') {
         renderSailboatScene(buf, elapsed, bandRef.current, true, 0, elapsed * 12, [], false);
       } else if (sc === 'rocket') {
-        renderRocketScene(buf, elapsed, true, 0.5, 1.15, [], false);
+        renderRocketScene(buf, elapsed, true, 0.5, 0, 1.15, [], false);
       } else {
         localBurstTimer -= dt;
         if (localBurstTimer <= 0) {
@@ -1154,7 +1167,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     const buf = makeBuffer(cols, rows);
     const cssW = 368;
     const cssH = 178;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const devW = Math.round(cssW * dpr);
     const devH = Math.round(cssH * dpr);
     canvas.width = devW;
@@ -1363,7 +1376,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
       } else if (sc === 'sailboat') {
         renderSailboatScene(buf, elapsed, bandRef.current, false, s.jumpY, s.scrollDist, s.obstacles, isLost);
       } else if (sc === 'rocket') {
-        renderRocketScene(buf, elapsed, false, s.rocketY, isPlaying ? 1.85 : 1.15, s.asteroids, isLost);
+        renderRocketScene(buf, elapsed, false, s.rocketY, s.rocketVy, isPlaying ? 1.85 : 1.15, s.asteroids, isLost);
       } else {
         renderFireworksScene(buf, elapsed, false, s.bursts);
       }
@@ -1377,12 +1390,13 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     return () => window.cancelAnimationFrame(rafId);
   }, [isOpen, launchFirework]);
 
+  /* Tiny 112x54 monochrome OLED theater hiding four playable distractions in plain sight. */
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[13px] sm:top-[16px] lg:top-[22px] z-50 flex justify-center px-3 no-print">
       <div
         ref={shellRef}
         data-open={isOpen ? 'true' : 'false'}
-        className={`dot-pill-shell pointer-events-auto relative overflow-hidden bg-black text-white transition-[width,border-radius,box-shadow] duration-300 ${
+        className={`dot-pill-shell pointer-events-auto relative overflow-hidden bg-black text-white transition-[width,border-radius,box-shadow,transform] duration-[380ms] ${
           isOpen
             ? 'w-[min(368px,calc(100vw-20px))] rounded-[26px]'
             : 'w-[106px] sm:w-[138px] lg:w-[144px] rounded-full'
@@ -1407,22 +1421,38 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
             />
           </button>
         ) : (
-          <div className="relative select-none">
+          <div className="dot-stage-enter relative select-none">
             <canvas
               ref={liveCanvasRef}
               onPointerDown={(e) => {
                 if (phase !== 'VIEW') {
+                  try {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  } catch {
+                    // Ignore capture errors
+                  }
                   handleActionDown(e.clientX, e.clientY);
                 } else {
                   setSceneIdx((prev) => (prev + 1) % SCENES.length);
                   playCue(soundEnabled, 'tap');
                 }
               }}
-              onPointerUp={() => {
+              onPointerUp={(e) => {
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture(e.pointerId);
+                }
+                simRef.current.holding = false;
+                if (phaseRef.current === 'PLAYING' && simRef.current.jumpVy > 18) {
+                  simRef.current.jumpVy = 18;
+                }
+              }}
+              onPointerCancel={() => {
                 simRef.current.holding = false;
               }}
               onPointerLeave={() => {
-                simRef.current.holding = false;
+                if (sceneRef.current !== 'rocket') {
+                  simRef.current.holding = false;
+                }
               }}
               aria-label={phase === 'VIEW' ? `${SCENE_LABELS[scene]} scene — tap to cycle` : `${SCENE_LABELS[scene]} game`}
               className="block w-full aspect-[112/54] touch-none cursor-pointer"

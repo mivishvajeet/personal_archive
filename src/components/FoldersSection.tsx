@@ -18,6 +18,7 @@ import { ReadingRoomShelf } from './ReadingRoomShelf';
 import { VinylCrate } from './VinylCrate';
 import { CinemaRoom } from './CinemaRoom';
 import { CinemaFooter } from './CinemaFooter';
+import { MessiReel } from './MessiReel';
 
 export type ArchiveRoomId = 'rack' | 'listening' | 'frame' | 'grandstand';
 export type PhotoChapter = 'all' | 'roads' | 'gatherings' | 'quiet';
@@ -199,7 +200,7 @@ const ROOM_ORDER: Array<{ id: ArchiveRoomId; label: string; shortLabel: string }
   { id: 'rack', label: 'Off the Rack', shortLabel: 'Photos' },
   { id: 'listening', label: 'The Listening Room', shortLabel: 'Listening' },
   { id: 'frame', label: 'Cinema', shortLabel: 'Cinema' },
-  { id: 'grandstand', label: 'The Grandstand', shortLabel: 'Ideas' },
+  { id: 'grandstand', label: 'Mess', shortLabel: 'Mess' },
 ];
 
 const CHAPTER_TABS: Array<{ id: PhotoChapter; label: string }> = [
@@ -228,13 +229,14 @@ interface FoldersSectionProps {
   onOpenAlbum: (albumId: string, replace?: boolean) => void;
   onStepBack: () => void;
   onCloseAll: () => void;
-  about: AboutEssays;
+  about?: AboutEssays;
   interests: InterestItem[];
   books: ReadingShelfItem[];
   albums: FavoriteAlbum[];
   letterboxdUrl: string;
   cinemaStudy: CinemaCaseStudy;
   theme: 'dark' | 'light';
+  soundEnabled?: boolean;
   onOpenCaseStudy: (slug: string, fromRoom?: ArchiveRoomId) => void;
 }
 
@@ -446,13 +448,13 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
   onOpenAlbum,
   onStepBack,
   onCloseAll,
-  about,
   interests,
   books,
   albums,
   letterboxdUrl,
   cinemaStudy: _cinemaStudy,
   theme,
+  soundEnabled = true,
   onOpenCaseStudy,
 }) => {
   // Smooth mount/exit animation strictly decoupled from browser history
@@ -536,7 +538,6 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
   const cinemaInterest = interestById.get('cinema');
   const booksInterest = interestById.get('books');
   const philosophyInterest = interestById.get('philosophy');
-  const footballInterest = interestById.get('football');
 
   const visiblePhotos = useMemo(() => {
     if (chapter === 'all') return ME_PHOTOS;
@@ -714,14 +715,6 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
     return items;
   }, [orderedDeck, safeDeckIndex]);
 
-  const essayMinutes = useMemo(() => {
-    const words = [...about.leadParagraphs, ...about.paragraphs, about.closingLine]
-      .join(' ')
-      .split(/\s+/)
-      .filter(Boolean).length;
-    return Math.max(1, Math.round(words / 180));
-  }, [about]);
-
   const selectedAlbum = useMemo(
     () => (activeAlbumId ? albums.find((a) => a.id === activeAlbumId) ?? null : null),
     [activeAlbumId, albums]
@@ -792,7 +785,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
             <FolderTile
               room="listening"
               label="The Listening Room"
-              meta={`${albums.length} albums · writing`}
+              meta={`${albums.length} albums · audio`}
               cursorLabel="Enter Listening Room"
               cursorIcon="music"
               expanded={activeRoom === 'listening'}
@@ -857,9 +850,9 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
 
             <FolderTile
               room="grandstand"
-              label="The Grandstand"
-              meta="Football & ideas"
-              cursorLabel="Enter The Grandstand"
+              label="Mess"
+              meta="Messi & Stoicism"
+              cursorLabel="Enter Mess"
               cursorIcon="books"
               expanded={activeRoom === 'grandstand'}
               onOpen={() => onOpenRoom('grandstand')}
@@ -1292,29 +1285,38 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
             ))}
 
           {/* ---------------------------------------------------------------
-              ROOM 2: THE LISTENING ROOM — 3D Vinyl Crate + Editorial Essay
+              ROOM 2: THE LISTENING ROOM — Studio Vinyl Console & Tracklists
              --------------------------------------------------------------- */}
           {mountedRoom === 'listening' && (
             <div
               key="listening"
               ref={roomScrollRef}
-              className="folder-room-stage flex-1 overflow-y-auto px-5 sm:px-8 pt-6 pb-8 sm:py-10"
+              className="folder-room-stage flex-1 overflow-y-auto px-5 sm:px-8 pt-6 pb-10 sm:py-10"
             >
               <div className="mx-auto max-w-4xl">
                 {!activeAlbumId && (
-                  <header className="mb-10 space-y-2 border-b border-[var(--border-subtle)] pb-6">
-                    <h3 className="font-serif-editorial text-[40px] sm:text-[52px] leading-[1.02] tracking-[-0.02em] text-[var(--text-primary)]">
-                      The Listening Room
-                    </h3>
-                    {musicInterest && (
-                      <p className="font-serif-editorial italic text-[19px] sm:text-[21px] text-[var(--text-muted)]">
-                        “{musicInterest.description}”
-                      </p>
-                    )}
+                  <header className="mb-9 flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-7 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="space-y-2.5">
+                      <span className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                        {musicInterest?.kicker ?? 'On Repeat'} · {albums.length} pressed favorites
+                      </span>
+                      <h3 className="font-serif-editorial text-[42px] sm:text-[54px] leading-[1] tracking-[-0.024em] text-[var(--text-primary)]">
+                        The Listening Room
+                      </h3>
+                      {musicInterest && (
+                        <p className="max-w-[46ch] font-serif-editorial italic text-[19px] sm:text-[21px] leading-[1.38] text-[var(--text-muted)]">
+                          “{musicInterest.description}”
+                        </p>
+                      )}
+                    </div>
+
+                    <p className="max-w-[30ch] text-[13px] leading-[1.6] text-[var(--text-secondary)]">
+                      Records kept in rotation across Hip-Hop, classic songwriting, and Hindi &amp; Marathi soundtracks.
+                    </p>
                   </header>
                 )}
 
-                <section className={activeAlbumId ? '' : 'pb-16 border-b border-[var(--border-subtle)]'}>
+                <section className={activeAlbumId ? '' : 'pb-6'}>
                   <VinylCrate
                     albums={albums}
                     activeAlbumId={activeAlbumId}
@@ -1322,70 +1324,6 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                     onCloseAlbum={onStepBack}
                   />
                 </section>
-
-                {/* Personal essay shown below the crate when not viewing one album's tracklist */}
-                {!activeAlbumId && (
-                  <article className="mx-auto max-w-[60ch] pt-16 pb-4">
-                    <header className="space-y-4 pb-8 text-center">
-                      <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
-                        Personal essay · {essayMinutes} min read
-                      </p>
-                      <h4 className="font-serif-editorial text-[36px] sm:text-[46px] leading-[1.06] tracking-[-0.02em] text-[var(--text-primary)] text-balance">
-                        {about.heading}
-                      </h4>
-                      {about.leadParagraphs[0] && (
-                        <p className="mx-auto max-w-[44ch] font-serif-editorial italic text-[19px] sm:text-[21px] leading-[1.45] text-[var(--text-secondary)]">
-                          {about.leadParagraphs[0]}
-                        </p>
-                      )}
-                    </header>
-
-                    <div className="border-t border-[var(--border-subtle)] pt-9 space-y-6 text-[16px] sm:text-[17px] leading-[1.82] tracking-[-0.005em] text-[var(--text-secondary)]">
-                      {about.leadParagraphs.slice(1).map((para, idx) => (
-                        <p
-                          key={`essay-lead-${idx}`}
-                          className={idx === 0 ? 'editorial-dropcap text-[var(--text-primary)]' : ''}
-                        >
-                          {para}
-                        </p>
-                      ))}
-
-                      <div
-                        aria-hidden="true"
-                        className="flex items-center justify-center gap-3 py-3 text-[var(--text-faint)] select-none"
-                      >
-                        <span className="h-[1px] w-10 bg-[var(--border-subtle)]" />
-                        <span className="font-serif-editorial text-[14px] leading-none">§</span>
-                        <span className="h-[1px] w-10 bg-[var(--border-subtle)]" />
-                      </div>
-
-                      {about.paragraphs.map((para, idx) => {
-                        if (idx === 2) {
-                          return (
-                            <blockquote
-                              key={`essay-quote-${idx}`}
-                              className="my-8 border-t border-b border-[var(--border-subtle)] py-6 text-center"
-                            >
-                              <p className="mx-auto max-w-[38ch] font-serif-editorial italic text-[22px] sm:text-[24px] leading-[1.4] text-[var(--text-primary)]">
-                                “{para}”
-                              </p>
-                            </blockquote>
-                          );
-                        }
-                        return <p key={`essay-body-${idx}`}>{para}</p>;
-                      })}
-                    </div>
-
-                    <footer className="mt-12 flex flex-col items-center gap-3 border-t border-[var(--border-subtle)] pt-8 text-center">
-                      <p className="font-hand text-[26px] leading-snug text-[var(--text-primary)]">
-                        {about.closingLine}
-                      </p>
-                      <span className="font-mono-code text-[10.5px] text-[var(--text-faint)]">
-                        — {about.introLine.replace(/^I'm\s+/i, '').replace(/\.$/, '')}
-                      </span>
-                    </footer>
-                  </article>
-                )}
 
                 {!activeAlbumId && (
                   <RoomPager current="listening" onSelect={(r) => onOpenRoom(r, true)} />
@@ -1420,7 +1358,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
           )}
 
           {/* ---------------------------------------------------------------
-              ROOM 4: THE GRANDSTAND — Football, Philosophy & 3D Bookshelf
+              ROOM 4: MESS — Football, Lionel Messi, Stoicism & 3D Bookshelf
              --------------------------------------------------------------- */}
           {mountedRoom === 'grandstand' && (
             <div
@@ -1429,42 +1367,114 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
               className="folder-room-stage flex-1 overflow-y-auto px-5 sm:px-8 pt-6 pb-8 sm:py-10"
             >
               <div className="mx-auto max-w-5xl">
-                <header className="mb-10 border-b border-[var(--border-subtle)] pb-6">
-                  <h3 className="font-serif-editorial text-[42px] sm:text-[54px] leading-[1.02] tracking-[-0.02em] text-[var(--text-primary)]">
-                    The Grandstand
-                  </h3>
+                <header className="mb-10 flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-6 sm:flex-row sm:items-end sm:justify-between">
+                  <div className="space-y-1.5">
+                    <span className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                      Notes &amp; convictions
+                    </span>
+                    <h3 className="font-serif-editorial text-[44px] sm:text-[58px] leading-[1] tracking-[-0.025em] text-[var(--text-primary)]">
+                      Mess
+                    </h3>
+                  </div>
+                  <p className="font-mono-code text-[11.5px] text-[var(--text-muted)]">
+                    Football · Lionel Messi · Stoic philosophy · Reading shelf
+                  </p>
                 </header>
 
-                <section className="pb-12 border-b border-[var(--border-subtle)] grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-0">
-                  {footballInterest && (
-                    <article className="md:pr-10 md:border-r md:border-[var(--border-subtle)] space-y-3.5">
-                      <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
-                        {footballInterest.title}
+                {/* 01 & 02: Watching Football + Football Philosophy */}
+                <section className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-0 border-b border-[var(--border-subtle)] pb-12">
+                  <article className="md:pr-10 md:border-r md:border-[var(--border-subtle)] space-y-4">
+                    <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                      01 · Watching football
+                    </p>
+                    <h4 className="font-serif-editorial text-[27px] leading-[1.18] text-[var(--text-primary)]">
+                      Late kickoffs and ninety minutes of undivided attention.
+                    </h4>
+                    <div className="space-y-3 text-[15px] leading-[1.78] text-[var(--text-secondary)] max-w-[46ch]">
+                      <p>
+                        There is nothing quite like settling into a quiet room just before a Champions League kickoff at night.
                       </p>
-                      <h4 className="font-serif-editorial text-[27px] leading-[1.2] text-[var(--text-primary)]">
-                        {footballInterest.description}
-                      </h4>
-                      <p className="text-[15.5px] leading-[1.78] text-[var(--text-secondary)] max-w-[46ch]">
-                        {footballInterest.detail}
+                      <p>
+                        For ninety minutes, the noise of the day shrinks down to two penalty boxes, tired legs in stoppage time, and one pass finding space nobody saw a second earlier.
                       </p>
-                    </article>
-                  )}
+                      <p>
+                        You tell yourself you are watching calmly for structure and shape—right up until the 88th minute turns objectivity into pure superstition.
+                      </p>
+                      <p>
+                        Some matches stay with you for years, not always for the trophy, just for how completely a single night held the room.
+                      </p>
+                    </div>
+                  </article>
 
-                  {philosophyInterest && (
-                    <article className="md:pl-10 space-y-3.5">
-                      <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
-                        {philosophyInterest.title}
+                  <article className="md:pl-10 space-y-4">
+                    <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                      02 · Football philosophy
+                    </p>
+                    <h4 className="font-serif-editorial text-[27px] leading-[1.18] text-[var(--text-primary)]">
+                      Geometry, la pausa, and owning the tempo.
+                    </h4>
+                    <div className="space-y-3 text-[15px] leading-[1.78] text-[var(--text-secondary)] max-w-[46ch]">
+                      <p>
+                        Great football feels closer to rhythm than speed. It lives in passing triangles, third-man runs arriving as defenders turn their hips, and inviting a press only to bypass four shirts in two touches.
                       </p>
-                      <h4 className="font-serif-editorial text-[27px] leading-[1.2] text-[var(--text-primary)]">
-                        {philosophyInterest.description}
-                      </h4>
-                      <p className="text-[15.5px] leading-[1.78] text-[var(--text-secondary)] max-w-[46ch]">
-                        {philosophyInterest.detail}
+                      <p>
+                        Models and expected threat explain a surprising amount of why matches tilt—where chances are created, how rest-defence holds—yet the game still turns on human patience: knowing when to freeze the ball for half a beat so the lane opens by itself.
                       </p>
-                    </article>
-                  )}
+                    </div>
+                  </article>
                 </section>
 
+                {/* 03: About Lionel Messi — Editorial Prose + Stylistic Archival Reel */}
+                <section className="border-b border-[var(--border-subtle)] py-12">
+                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_390px] gap-8 lg:gap-12 items-center">
+                    <article className="space-y-4 max-w-[58ch]">
+                      <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                        03 · Lionel Messi
+                      </p>
+                      <h4 className="font-serif-editorial text-[30px] sm:text-[36px] leading-[1.12] tracking-[-0.018em] text-[var(--text-primary)]">
+                        Walking while everyone sprints, then bending the pitch in three touches.
+                      </h4>
+                      <div className="space-y-3.5 text-[15.5px] leading-[1.78] text-[var(--text-secondary)]">
+                        <p>
+                          Watching Lionel Messi closely is a lesson in economy. While twenty-one players chase the clock, he walks across the half-spaces, quietly mapping shoulders and passing angles seconds before the ball ever reaches his zone.
+                        </p>
+                        <p>
+                          There are no wasted stepovers and no theatrical falls—just a left foot glued to the leather, subtle body feints that freeze three defenders at once, and finishes slid into the bottom corner as calmly as setting a cup on a table.
+                        </p>
+                      </div>
+                    </article>
+
+                    <div className="w-full max-w-[420px] lg:max-w-none">
+                      <MessiReel soundEnabled={soundEnabled} />
+                    </div>
+                  </div>
+                </section>
+
+                {/* 04: Stoic Philosophy */}
+                <section className="border-b border-[var(--border-subtle)] py-12">
+                  <article className="space-y-4 max-w-[60ch]">
+                    <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                      04 · Stoic philosophy
+                    </p>
+                    <h4 className="font-serif-editorial text-[28px] sm:text-[32px] leading-[1.16] text-[var(--text-primary)]">
+                      {philosophyInterest?.description ??
+                        'Separating what happens from the judgment you add to it.'}
+                    </h4>
+                    <div className="space-y-3.5 text-[15.5px] leading-[1.78] text-[var(--text-secondary)]">
+                      <p>
+                        Stoicism is often misunderstood as cold indifference. At its core it is the opposite: caring deeply about your character, effort, and attention while refusing to hand your peace of mind to outcomes outside your control.
+                      </p>
+                      <p>
+                        Epictetus draws a clean line between what belongs to us—our choices, patience, and honesty—and what does not: headlines, timing, luck, or how other people react. Most noise starts when we argue with that boundary.
+                      </p>
+                      <p>
+                        On ordinary days it comes down to a small gap before reacting: notice the impulse, strip away exaggeration, ask what is actually in front of you to do next, and keep the same steadiness after a win as after a loss.
+                      </p>
+                    </div>
+                  </article>
+                </section>
+
+                {/* 05: The Reading Shelf */}
                 <section className="pt-12 space-y-5">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div className="space-y-1">

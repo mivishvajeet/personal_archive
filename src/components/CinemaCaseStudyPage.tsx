@@ -130,6 +130,12 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
 
   return (
     <div className="ak-page-enter relative min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[120] focus:rounded-[6px] focus:bg-[var(--bg-surface)] focus:px-3 focus:py-2 focus:font-mono-code focus:text-xs focus:text-[var(--text-primary)] focus:ring-2 focus:ring-[var(--accent)]"
+      >
+        Skip to content
+      </a>
       {/* Matching XL Outer Dotted Gutters */}
       <FrameGutters />
 
@@ -202,7 +208,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
       </header>
 
       {/* Main Framed Editorial Article Column (curtain scrolling over sticky CinemaFooter) */}
-      <div className="relative z-10 w-full bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] shadow-[0_24px_64px_rgba(0,0,0,0.42)]">
+      <main id="main-content" className="relative z-10 w-full bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] shadow-[0_24px_64px_rgba(0,0,0,0.42)]">
         <div className="mx-auto w-full max-w-[48rem] bg-[var(--bg-canvas)]">
           <article className="pb-16">
           {/* Masthead */}
@@ -563,7 +569,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
           </div>
         </article>
         </div>
-      </div>
+      </main>
 
       {/* Sticky Curtain-Reveal ASCII IMAX Cinema Footer (The Prestige, Ford v Ferrari, The Batman, Dune) */}
       <CinemaFooter theme={theme} name={personal.name} initialReel="prestige" />

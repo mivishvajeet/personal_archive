@@ -23,12 +23,21 @@ export interface LetterboxdList {
   pubDate: string;
 }
 
+export interface LetterboxdProfileStats {
+  films: number;
+  thisYear: number;
+  lists: number;
+  following: number;
+  followers: number;
+}
+
 export interface LetterboxdProfileData {
   source: 'live' | 'snapshot';
   updatedAt: string;
   username: string;
   profileUrl: string;
   avatar: string;
+  stats: LetterboxdProfileStats;
   watchlistCount: number;
   watched: LetterboxdFilm[];
   watchlist: LetterboxdWatchlistItem[];
@@ -191,6 +200,13 @@ export const LETTERBOXD_SNAPSHOT: LetterboxdProfileData = {
   profileUrl: 'https://letterboxd.com/mivishvajeet/',
   avatar:
     'https://a.ltrbxd.com/resized/avatar/upload/2/0/4/3/5/7/7/shard/avtr-0-48-0-48-crop.jpg?v=b0dc4bbd1c',
+  stats: {
+    films: 565,
+    thisYear: 26,
+    lists: 11,
+    following: 6,
+    followers: 5,
+  },
   watchlistCount: 64,
   watched: [
     {

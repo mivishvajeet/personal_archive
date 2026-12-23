@@ -7,6 +7,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Volume2,
 } from 'lucide-react';
 import type { FavoriteAlbum } from '../data/portfolioData';
 import {
@@ -30,12 +31,11 @@ const ALBUM_TABS: Array<{ id: AlbumFilter; label: string }> = [
 interface SleeveArtworkProps {
   album: FavoriteAlbum;
   artworkUrl?: string | null;
-  sizes?: string;
   className?: string;
   showTextFallback?: boolean;
 }
 
-/** Resilient square sleeve jacket that displays real 600px artwork or styled fallback */
+/** Resilient square sleeve jacket displaying 600px artwork or editorial monochrome/tint jacket */
 const SleeveArtwork: React.FC<SleeveArtworkProps> = ({
   album,
   artworkUrl,
@@ -104,14 +104,12 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
   albums,
   activeAlbumId,
   onOpenAlbum,
-  onCloseAlbum,
 }) => {
   const [filter, setFilter] = useState<AlbumFilter>('all');
   const [crateIndex, setCrateIndex] = useState(0);
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
 
-  // Live catalog metadata cache hydrated into React state
   const [catalogMap, setCatalogMap] = useState<Record<string, ResolvedAlbumData>>(() => {
     const seed: Record<string, ResolvedAlbumData> = {};
     for (const album of albums) {
@@ -120,9 +118,12 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
     }
     return seed;
   });
+
   const [tracklistLoading, setTracklistLoading] = useState(false);
   const [tracklistError, setTracklistError] = useState<string | null>(null);
   const [playingTrackKey, setPlayingTrackKey] = useState<string | null>(null);
+  const [playingTrackName, setPlayingTrackName] = useState<string | null>(null);
+  const [audioProgress, setAudioProgress] = useState(0);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const dragStartRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -142,16 +143,16 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
     [activeAlbumId, albums]
   );
 
-  // Stop any playing track preview cleanly
   const stopPreview = useCallback(() => {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.src = '';
     }
     setPlayingTrackKey(null);
+    setPlayingTrackName(null);
+    setAudioProgress(0);
   }, []);
 
-  // Preload real 600px album covers gently in the background (front records first)
   useEffect(() => {
     let cancelled = false;
     const ordered = [
@@ -170,11 +171,9 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
     return () => {
       cancelled = true;
     };
-    // Only kick off cover preloading once when albums list mounts
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [albums]);
 
-  // Listen to global audio bus so hero clip pauses preview and vice versa
   useEffect(() => {
     const onOtherAudio = (e: Event) => {
       const detail = (e as CustomEvent<{ id?: string }>).detail;
@@ -189,12 +188,10 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
     };
   }, [stopPreview]);
 
-  // Stop preview when switching or closing selected album
   useEffect(() => {
     stopPreview();
   }, [activeAlbumId, stopPreview]);
 
-  // Load full live tracklist whenever an album is opened
   const loadTracksForAlbum = useCallback(async (album: FavoriteAlbum) => {
     setTracklistError(null);
     const cached = getCachedAlbum(album.id);
@@ -227,14 +224,12 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
     void loadTracksForAlbum(selectedAlbum);
   }, [selectedAlbum, loadTracksForAlbum]);
 
-  // Keep crate index synced to opened album when stepping Back
   useEffect(() => {
     if (!selectedAlbum) return;
     const idx = filteredAlbums.findIndex((a) => a.id === selectedAlbum.id);
     if (idx >= 0) setCrateIndex(idx);
   }, [selectedAlbum, filteredAlbums]);
 
-  // Center active mini cover in the bottom strip
   useEffect(() => {
     if (activeAlbumId || !stripRef.current) return;
     const el = stripRef.current.querySelector<HTMLButtonElement>('[data-current="true"]');
@@ -248,30 +243,6 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
     },
     [filteredAlbums.length]
   );
-
-  // ArrowLeft / ArrowRight flip crate when not inspecting a specific album
-  useEffect(() => {
-    if (activeAlbumId) return;
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.isContentEditable ||
-          target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT')
-      ) {
-        return;
-      }
-      if (e.key === 'ArrowRight') {
-        stepCrate(1);
-      } else if (e.key === 'ArrowLeft') {
-        stepCrate(-1);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [activeAlbumId, stepCrate]);
 
   const handleTogglePreview = useCallback(
     (albumId: string, track: AlbumTrack) => {
@@ -289,22 +260,76 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
       );
 
       if (!audioRef.current) {
-        audioRef.current = new Audio();
-        audioRef.current.addEventListener('ended', () => setPlayingTrackKey(null));
-        audioRef.current.addEventListener('error', () => setPlayingTrackKey(null));
+        const audio = new Audio();
+        audio.addEventListener('ended', () => {
+          setPlayingTrackKey(null);
+          setPlayingTrackName(null);
+          setAudioProgress(0);
+        });
+        audio.addEventListener('error', () => {
+          setPlayingTrackKey(null);
+          setPlayingTrackName(null);
+          setAudioProgress(0);
+        });
+        audio.addEventListener('timeupdate', () => {
+          if (audio.duration && Number.isFinite(audio.duration)) {
+            setAudioProgress(Math.min(1, Math.max(0, audio.currentTime / audio.duration)));
+          }
+        });
+        audioRef.current = audio;
       }
 
       audioRef.current.src = track.previewUrl;
       audioRef.current.currentTime = 0;
       setPlayingTrackKey(key);
+      setPlayingTrackName(track.name);
+      setAudioProgress(0);
       audioRef.current.play().catch(() => {
         setPlayingTrackKey(null);
+        setPlayingTrackName(null);
+        setAudioProgress(0);
       });
     },
     [playingTrackKey, stopPreview]
   );
 
-  // Drag / flick handlers on the front crate sleeve
+  // Keyboard shortcuts: Left/Right flip records; Spacebar toggles preview inside tracklist
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable ||
+          target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT')
+      ) {
+        return;
+      }
+      if (!activeAlbumId) {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stepCrate(1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepCrate(-1);
+        }
+      } else if (e.key === ' ' && selectedAlbum && target?.tagName !== 'BUTTON') {
+        const tracks = catalogMap[selectedAlbum.id]?.tracks ?? [];
+        const firstPlayable = tracks.find((t) => Boolean(t.previewUrl));
+        if (playingTrackKey) {
+          e.preventDefault();
+          stopPreview();
+        } else if (firstPlayable) {
+          e.preventDefault();
+          handleTogglePreview(selectedAlbum.id, firstPlayable);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeAlbumId, catalogMap, handleTogglePreview, playingTrackKey, selectedAlbum, stepCrate, stopPreview]);
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
     dragStartRef.current = { x: e.clientX, y: e.clientY, moved: false };
@@ -345,7 +370,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
   };
 
   // =========================================================================
-  // SUB-VIEW: ALBUM DETAIL & LIVE TRACKLIST
+  // SUB-VIEW: TURNTABLE DECK & HAIRLINE TRACKLIST
   // =========================================================================
   if (selectedAlbum) {
     const meta = catalogMap[selectedAlbum.id];
@@ -358,42 +383,51 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
 
     return (
       <div className="folder-room-stage space-y-8">
-        {/* Inline album counter & prev/next album switcher (Back lives in top/bottom sticky bars) */}
+        {/* Clean Turntable Header & Record Switcher */}
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
-          <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
-            Record {String(currentAlbumIdx + 1).padStart(2, '0')} /{' '}
-            {String(albums.length).padStart(2, '0')}
-          </span>
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums shrink-0">
+              Record {String(currentAlbumIdx + 1).padStart(2, '0')} / {String(albums.length).padStart(2, '0')}
+            </span>
+            {isAnyPreviewPlaying && playingTrackName && (
+              <span className="hidden sm:inline-flex items-center gap-1.5 truncate font-mono-code text-[11px] text-[var(--text-primary)]">
+                <Volume2 className="size-3 text-[var(--accent)] shrink-0 animate-pulse" aria-hidden="true" />
+                <span className="truncate">{playingTrackName}</span>
+              </span>
+            )}
+          </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => onOpenAlbum(prevAlbum.id)}
               aria-label={`Previous album: ${prevAlbum.title}`}
-              className="inline-flex size-9 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
+              className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-secondary)] cursor-pointer"
             >
-              <ArrowLeft className="size-3.5" />
+              <ArrowLeft className="size-4" />
             </button>
             <button
               type="button"
               onClick={() => onOpenAlbum(nextAlbum.id)}
               aria-label={`Next album: ${nextAlbum.title}`}
-              className="inline-flex size-9 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
+              className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-secondary)] cursor-pointer"
             >
-              <ArrowRight className="size-3.5" />
+              <ArrowRight className="size-4" />
             </button>
           </div>
         </div>
 
-        {/* Asymmetric Split: Protruding Spinning Vinyl Jacket | Tracklist */}
-        <div className="grid grid-cols-1 md:grid-cols-[minmax(250px,330px)_1fr] gap-8 md:gap-12 items-start">
-          {/* Left: Sleeve + Spinning Vinyl Record */}
-          <div className="mx-auto w-full max-w-[330px] space-y-5">
-            <div className="relative pr-[22%]">
-              {/* Protruding grooved vinyl disc */}
+        {/* Asymmetric Split: Sleeve + Spinning Turntable Record | Full Tracklist */}
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(260px,340px)_1fr] gap-8 md:gap-12 items-start">
+          {/* Left Stage: Jacket + Sliding Grooved Disc + Subtle Tonearm */}
+          <div className="mx-auto w-full max-w-[340px] space-y-5">
+            <div className="relative pr-[23%] pt-2">
+              {/* Protruding Grooved Record */}
               <div
                 aria-hidden="true"
-                className="absolute top-[5%] right-0 aspect-square w-[76%] rounded-full vinyl-disc flex items-center justify-center overflow-hidden"
+                className={`absolute top-[6%] right-0 aspect-square w-[76%] rounded-full vinyl-disc flex items-center justify-center overflow-hidden transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  isAnyPreviewPlaying ? 'translate-x-1 scale-[1.015]' : 'translate-x-0'
+                }`}
               >
                 <div
                   className={`relative size-full rounded-full flex items-center justify-center ${
@@ -410,7 +444,20 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                 </div>
               </div>
 
-              {/* Real album jacket */}
+              {/* Minimal Pivoted Tonearm Cue (Desktop/Tablet visual needle engagement) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none hidden sm:block absolute top-1 right-1.5 z-20 origin-top-right transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={{
+                  transform: isAnyPreviewPlaying ? 'rotate(16deg)' : 'rotate(-8deg)',
+                }}
+              >
+                <div className="size-3 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-sm ml-auto" />
+                <div className="w-[1.5px] h-16 bg-[var(--text-muted)]/60 mx-auto -mt-0.5 rounded-full" />
+                <div className="w-2 h-2.5 rounded-[1px] bg-[var(--text-primary)]/85 mx-auto -mt-0.5" />
+              </div>
+
+              {/* Real Album Sleeve Button */}
               <button
                 type="button"
                 onClick={() => {
@@ -427,7 +474,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                       ? `Play preview of ${firstPlayable.name}`
                       : selectedAlbum.title
                 }
-                className="group relative z-10 block aspect-square w-full overflow-hidden rounded-[8px] shadow-[0_22px_42px_-16px_rgba(0,0,0,0.45),inset_0_0_0_0.5px_rgba(255,255,255,0.14)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-x-1 cursor-pointer"
+                className="group relative z-10 block aspect-square w-full overflow-hidden rounded-[8px] shadow-[0_24px_46px_-18px_rgba(0,0,0,0.48),inset_0_0_0_0.5px_rgba(255,255,255,0.16)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-x-1 cursor-pointer"
               >
                 <SleeveArtwork
                   album={selectedAlbum}
@@ -437,7 +484,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                 {firstPlayable && (
                   <span
                     aria-hidden="true"
-                    className="absolute right-3 bottom-3 inline-flex size-10 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur-sm transition-transform duration-200 group-hover:scale-105"
+                    className="absolute right-3 bottom-3 inline-flex size-10 items-center justify-center rounded-full bg-black/75 text-white backdrop-blur-sm transition-transform duration-200 group-hover:scale-105"
                   >
                     {isAnyPreviewPlaying ? (
                       <Pause className="size-4" />
@@ -449,7 +496,24 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
               </button>
             </div>
 
-            <div className="space-y-1.5">
+            {/* Minimal Sample Scrub Progress when Playing */}
+            {isAnyPreviewPlaying && (
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-center justify-between gap-2 font-mono-code text-[10.5px] text-[var(--text-secondary)]">
+                  <span className="truncate">{playingTrackName}</span>
+                  <span className="shrink-0 text-[var(--text-faint)] tabular-nums">30s preview</span>
+                </div>
+                <div className="h-[2px] w-full overflow-hidden rounded-full bg-[var(--border-subtle)]">
+                  <div
+                    className="h-full bg-[var(--accent)] transition-[width] duration-150 ease-linear"
+                    style={{ width: `${Math.round(audioProgress * 100)}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Editorial Album Details */}
+            <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-4">
               <h4 className="font-serif-editorial text-[30px] leading-[1.08] tracking-[-0.018em] text-[var(--text-primary)] text-balance">
                 {meta?.collectionName ?? selectedAlbum.title}
               </h4>
@@ -458,7 +522,8 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
               </p>
               <p className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
                 {meta?.releaseYear ?? selectedAlbum.year}
-                {meta?.genre ? ` · ${meta.genre}` : ` · ${selectedAlbum.shelf}`}
+                {' · '}
+                {meta?.genre ?? selectedAlbum.shelf}
                 {tracks.length > 0 ? ` · ${tracks.length} tracks` : ''}
               </p>
               {meta?.collectionViewUrl && (
@@ -466,7 +531,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                   href={meta.collectionViewUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] text-[var(--text-muted)] hover:text-[var(--text-primary)] underline decoration-dashed underline-offset-4 transition-colors"
+                  className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 text-[12.5px] text-[var(--text-muted)] hover:text-[var(--text-primary)] underline decoration-dashed underline-offset-4 transition-colors"
                 >
                   <span>Open on Apple Music</span>
                   <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -475,15 +540,15 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
             </div>
           </div>
 
-          {/* Right: Hairline-Ruled Full Tracklist */}
+          {/* Right Stage: Hairline Tracklist */}
           <div className="min-w-0 space-y-3">
-            <div className="flex items-baseline justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
+            <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
               <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
                 Tracklist
               </span>
               {tracks.some((t) => Boolean(t.previewUrl)) && (
                 <span className="font-mono-code text-[10.5px] text-[var(--text-faint)]">
-                  Tap a song for a 30s preview
+                  Tap any row to audition
                 </span>
               )}
             </div>
@@ -511,18 +576,20 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                         type="button"
                         disabled={!canPlay}
                         onClick={() => handleTogglePreview(selectedAlbum.id, track)}
-                        className={`group flex w-full min-h-[44px] items-center gap-3 px-2 -mx-2 py-2.5 text-left rounded-[6px] transition-colors ${
+                        className={`group flex w-full min-h-[46px] items-center gap-3 px-2.5 -mx-2.5 py-2.5 text-left rounded-[6px] transition-colors ${
                           canPlay
-                            ? 'cursor-pointer hover:bg-[var(--bg-secondary)]/70'
-                            : 'cursor-default'
+                            ? 'cursor-pointer hover:bg-[var(--bg-secondary)]/75'
+                            : 'cursor-default opacity-80'
                         } ${isPlaying ? 'bg-[var(--bg-secondary)]' : ''}`}
                       >
                         <span className="relative flex w-6 shrink-0 items-center justify-center font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
                           {isPlaying ? (
-                            <Pause className="size-3.5 text-[var(--text-primary)]" />
+                            <Pause className="size-3.5 text-[var(--accent)]" />
                           ) : canPlay ? (
                             <>
-                              <span className="group-hover:hidden">{String(track.number).padStart(2, '0')}</span>
+                              <span className="group-hover:hidden">
+                                {String(track.number).padStart(2, '0')}
+                              </span>
                               <Play className="hidden size-3 fill-current text-[var(--text-primary)] group-hover:block" />
                             </>
                           ) : (
@@ -556,7 +623,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                 <button
                   type="button"
                   onClick={() => void loadTracksForAlbum(selectedAlbum)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-4 text-[12.5px] text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-4 text-[12.5px] text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
                 >
                   <RotateCcw className="size-3.5" aria-hidden="true" />
                   <span>Try again</span>
@@ -570,7 +637,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
   }
 
   // =========================================================================
-  // MAIN VIEW: TACTILE 3D VINYL CRATE STACK
+  // MAIN VIEW: STUDIO CRATE CONSOLE
   // =========================================================================
   const crateSlots: Array<{ album: FavoriteAlbum; depth: number; index: number }> = [];
   const stackCount = Math.min(5, filteredAlbums.length);
@@ -579,20 +646,31 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
     crateSlots.push({ album: filteredAlbums[idx], depth, index: idx });
   }
 
+  const frontMeta = frontAlbum ? catalogMap[frontAlbum.id] : undefined;
+
   return (
     <div className="space-y-8">
-      {/* Header + Filter Tabs */}
+      {/* Shelf Controls & Underline Genre Switcher */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-0.5">
-          <h4 className="font-serif-editorial text-[26px] leading-tight text-[var(--text-primary)]">
-            Record crate
-          </h4>
+        <div className="space-y-1">
+          <div className="flex items-baseline gap-2.5">
+            <h4 className="font-serif-editorial text-[28px] leading-tight text-[var(--text-primary)]">
+              Record crate
+            </h4>
+            <span className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+              {filteredAlbums.length} records
+            </span>
+          </div>
           <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
-            Flip the stack · click a sleeve for songs
+            Swipe or arrow-flip the stack · tap a sleeve for the full tracklist
           </p>
         </div>
 
-        <div className="flex items-center gap-4 overflow-x-auto no-scrollbar" role="tablist" aria-label="Filter albums">
+        <div
+          className="flex items-center gap-5 overflow-x-auto no-scrollbar border-b border-[var(--border-subtle)] sm:border-b-0 pb-1 sm:pb-0"
+          role="tablist"
+          aria-label="Filter albums"
+        >
           {ALBUM_TABS.map((tab) => {
             const active = filter === tab.id;
             const count =
@@ -609,14 +687,14 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                   setFilter(tab.id);
                   setCrateIndex(0);
                 }}
-                className={`relative shrink-0 pb-1 text-[12.5px] transition-colors cursor-pointer whitespace-nowrap ${
+                className={`relative shrink-0 py-1.5 text-[12.5px] transition-colors cursor-pointer whitespace-nowrap ${
                   active
                     ? 'text-[var(--text-primary)] font-medium'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <span>{tab.label}</span>
-                <span className="ml-1 font-mono-code text-[10px] text-[var(--text-faint)] tabular-nums">
+                <span className="ml-1.5 font-mono-code text-[10px] text-[var(--text-faint)] tabular-nums">
                   {count}
                 </span>
                 {active && (
@@ -631,13 +709,22 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
         </div>
       </div>
 
-      {/* Physical 3D Record Crate Stack */}
-      <div className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 sm:px-8 pt-10 pb-6 overflow-hidden">
-        <div className="crate-perspective relative mx-auto flex h-[340px] sm:h-[420px] w-full max-w-[460px] items-end justify-center">
-          {/* Subtle back bin edge */}
+      {/* Physical 3D Record Crate Console with Subtle Sleeve Mood Wash */}
+      <div
+        className="relative overflow-hidden rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 sm:px-10 pt-10 pb-8"
+        style={
+          frontAlbum
+            ? {
+                backgroundImage: `radial-gradient(ellipse 68% 58% at 50% 44%, color-mix(in oklab, ${frontAlbum.bg} 12%, transparent), transparent 76%)`,
+              }
+            : undefined
+        }
+      >
+        <div className="crate-perspective relative mx-auto flex h-[320px] sm:h-[410px] w-full max-w-[460px] items-end justify-center">
+          {/* Crate Back Support */}
           <div
             aria-hidden="true"
-            className="absolute inset-x-3 sm:inset-x-6 bottom-0 h-[30px] rounded-t-[6px] border-t border-x border-[var(--border-subtle)] bg-[var(--bg-secondary)]"
+            className="absolute inset-x-4 sm:inset-x-8 bottom-0 h-[28px] rounded-t-[6px] border-t border-x border-[var(--border-subtle)] bg-[var(--bg-secondary)]"
           />
 
           {crateSlots.map(({ album, depth, index }) => {
@@ -652,7 +739,9 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
               : (index % 2 === 0 ? -1 : 1) * depth * 5;
             const scale = 1 - depth * 0.068;
             const rotateX = isFront ? 4 : 11 + depth * 2.5;
-            const rotateZ = isFront ? dragOffset * 0.035 : (index % 2 === 0 ? -0.9 : 0.9) * depth;
+            const rotateZ = isFront
+              ? dragOffset * 0.035
+              : (index % 2 === 0 ? -0.9 : 0.9) * depth;
             const opacity = isFront ? 1 : Math.max(0.45, 1 - depth * 0.14);
 
             return (
@@ -673,11 +762,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                 onPointerMove={isFront ? handlePointerMove : undefined}
                 onPointerUp={isFront ? handlePointerUp : undefined}
                 onPointerCancel={isFront ? handlePointerUp : undefined}
-                onClick={
-                  !isFront
-                    ? () => setCrateIndex(index)
-                    : undefined
-                }
+                onClick={!isFront ? () => setCrateIndex(index) : undefined}
                 role="button"
                 tabIndex={isFront ? 0 : -1}
                 aria-label={
@@ -691,7 +776,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                     onOpenAlbum(album.id);
                   }
                 }}
-                className={`group absolute bottom-3 w-[min(242px,68vw)] sm:w-[278px] aspect-square select-none will-change-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] ${
+                className={`group absolute bottom-3 w-[min(238px,66vw)] sm:w-[276px] aspect-square select-none will-change-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] ${
                   isFront
                     ? isDragging
                       ? 'cursor-grabbing'
@@ -699,11 +784,11 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                     : 'cursor-pointer hover:opacity-90'
                 }`}
               >
-                {/* Sliding grooved vinyl disc peeking out on hover/focus of the front sleeve */}
+                {/* Peeking Grooved Record on Front Hover / Focus */}
                 {isFront && (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-[4%] right-0 aspect-square w-[90%] rounded-full vinyl-disc flex items-center justify-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] translate-x-[10%] group-hover:translate-x-[26%] sm:group-hover:translate-x-[38%] group-focus-visible:translate-x-[26%] sm:group-focus-visible:translate-x-[36%]"
+                    className="pointer-events-none absolute top-[4%] right-0 aspect-square w-[90%] rounded-full vinyl-disc flex items-center justify-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] translate-x-[10%] group-hover:translate-x-[28%] sm:group-hover:translate-x-[40%] group-focus-visible:translate-x-[28%] sm:group-focus-visible:translate-x-[38%]"
                   >
                     <div className="absolute inset-0 rounded-full vinyl-disc-sheen" />
                     <div
@@ -715,14 +800,13 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                   </div>
                 )}
 
-                {/* Physical sleeve jacket */}
-                <div className="relative z-10 size-full overflow-hidden rounded-[6px] shadow-[0_18px_38px_-14px_rgba(0,0,0,0.48),inset_0_0_0_0.5px_rgba(255,255,255,0.16)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5">
+                {/* Sleeve Jacket */}
+                <div className="relative z-10 size-full overflow-hidden rounded-[6px] shadow-[0_20px_42px_-14px_rgba(0,0,0,0.48),inset_0_0_0_0.5px_rgba(255,255,255,0.16)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5">
                   <SleeveArtwork
                     album={album}
                     artworkUrl={meta?.artworkUrl}
                     className="size-full"
                   />
-                  {/* Subtle top edge highlight on buried records so they read like real cardboard jackets */}
                   {!isFront && (
                     <span
                       aria-hidden="true"
@@ -734,26 +818,27 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
             );
           })}
 
-          {/* Front lip rail of the record crate */}
+          {/* Crate Front Rail */}
           <div
             aria-hidden="true"
             className="pointer-events-none relative z-30 h-5 w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/95 shadow-[0_-6px_18px_-8px_rgba(0,0,0,0.22)]"
           />
         </div>
 
-        {/* Active Front Record Info & Controls */}
+        {/* Active Record Typography & Deck Controls */}
         {frontAlbum && (
-          <div className="mt-6 flex flex-col items-center gap-4 text-center">
-            <div className="space-y-0.5 max-w-md">
-              <p className="font-serif-editorial text-[26px] sm:text-[30px] leading-[1.1] text-[var(--text-primary)]">
+          <div className="mt-7 flex flex-col items-center gap-4 text-center">
+            <div className="space-y-1 max-w-lg">
+              <p className="font-serif-editorial text-[28px] sm:text-[34px] leading-[1.08] tracking-[-0.015em] text-[var(--text-primary)]">
                 {frontAlbum.title}
               </p>
-              <p className="text-[13px] text-[var(--text-muted)]">
+              <p className="text-[13.5px] text-[var(--text-secondary)]">
                 {frontAlbum.artist}
-                <span className="mx-1.5 text-[var(--text-faint)]" aria-hidden="true">·</span>
-                <span className="font-mono-code text-[11.5px] tabular-nums">
-                  {catalogMap[frontAlbum.id]?.releaseYear ?? frontAlbum.year}
-                </span>
+              </p>
+              <p className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                {frontMeta?.releaseYear ?? frontAlbum.year} · {frontMeta?.genre ?? frontAlbum.shelf}
+                <span className="mx-2" aria-hidden="true">·</span>
+                {String(safeIndex + 1).padStart(2, '0')} / {String(filteredAlbums.length).padStart(2, '0')}
               </p>
             </div>
 
@@ -762,7 +847,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                 type="button"
                 onClick={() => stepCrate(-1)}
                 aria-label="Previous record"
-                className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-secondary)] cursor-pointer"
+                className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-secondary)] cursor-pointer"
               >
                 <ArrowLeft className="size-4" />
               </button>
@@ -780,20 +865,16 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                 type="button"
                 onClick={() => stepCrate(1)}
                 aria-label="Next record"
-                className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-secondary)] cursor-pointer"
+                className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-secondary)] cursor-pointer"
               >
                 <ArrowRight className="size-4" />
               </button>
             </div>
-
-            <span className="font-mono-code text-[10.5px] text-[var(--text-faint)] tabular-nums">
-              {String(safeIndex + 1).padStart(2, '0')} / {String(filteredAlbums.length).padStart(2, '0')}
-            </span>
           </div>
         )}
       </div>
 
-      {/* Horizontal Mini-Sleeve Index Shelf (all 18 covers at a glance) */}
+      {/* Album Index Sleeve Rail */}
       <div
         ref={stripRef}
         className="w-full overflow-x-auto pb-2 pt-1 no-scrollbar"
@@ -817,7 +898,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                 }}
                 aria-label={isCurrent ? `Open ${album.title} tracklist` : `Select ${album.title}`}
                 title={`${album.title} — ${album.artist}`}
-                className={`relative size-12 sm:size-14 shrink-0 overflow-hidden rounded-[5px] transition-all duration-200 cursor-pointer ${
+                className={`relative size-12 sm:size-14 shrink-0 overflow-hidden rounded-[6px] transition-all duration-200 cursor-pointer ${
                   isCurrent
                     ? 'ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--bg-canvas)] opacity-100 scale-[1.04]'
                     : 'opacity-55 hover:opacity-95'

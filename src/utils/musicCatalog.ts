@@ -29,6 +29,59 @@ let memoryCache: Record<string, ResolvedAlbumData> | null = null;
 const inflightSearches = new Map<string, Promise<ResolvedAlbumData | null>>();
 const inflightTracklists = new Map<string, Promise<ResolvedAlbumData | null>>();
 
+function safeHttpsUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  try {
+    const parsed = new URL(raw.trim());
+    return parsed.protocol === 'https:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function upgradeArtworkUrl(raw: unknown): string | null {
+  const safe = safeHttpsUrl(raw);
+  if (!safe) return null;
+  return safe.replace(/\/\d+x\d+bb\.(jpg|png|webp)$/i, '/600x600bb.$1');
+}
+
+function sanitizeCachedAlbum(raw: unknown): ResolvedAlbumData | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Partial<ResolvedAlbumData>;
+  if (
+    typeof r.collectionId !== 'number' ||
+    typeof r.collectionName !== 'string' ||
+    typeof r.artistName !== 'string' ||
+    typeof r.fetchedAt !== 'number'
+  ) {
+    return null;
+  }
+  const tracks: AlbumTrack[] = Array.isArray(r.tracks)
+    ? r.tracks
+        .filter((t): t is AlbumTrack => Boolean(t) && typeof t.name === 'string')
+        .slice(0, 120)
+        .map((t, idx) => ({
+          number: typeof t.number === 'number' ? t.number : idx + 1,
+          discNumber: typeof t.discNumber === 'number' ? t.discNumber : 1,
+          name: t.name.slice(0, 160),
+          durationMs: typeof t.durationMs === 'number' ? t.durationMs : 0,
+          previewUrl: safeHttpsUrl(t.previewUrl),
+        }))
+    : [];
+  return {
+    collectionId: r.collectionId,
+    collectionName: r.collectionName.slice(0, 160),
+    artistName: r.artistName.slice(0, 160),
+    artworkUrl: safeHttpsUrl(r.artworkUrl),
+    releaseYear: typeof r.releaseYear === 'string' ? r.releaseYear.slice(0, 12) : null,
+    genre: typeof r.genre === 'string' ? r.genre.slice(0, 64) : null,
+    trackCount: typeof r.trackCount === 'number' ? r.trackCount : tracks.length,
+    collectionViewUrl: safeHttpsUrl(r.collectionViewUrl),
+    tracks,
+    fetchedAt: r.fetchedAt,
+  };
+}
+
 function loadCache(): Record<string, ResolvedAlbumData> {
   if (memoryCache) return memoryCache;
   if (typeof window === 'undefined') {
@@ -41,8 +94,15 @@ function loadCache(): Record<string, ResolvedAlbumData> {
       memoryCache = {};
       return memoryCache;
     }
-    const parsed = JSON.parse(raw) as Record<string, ResolvedAlbumData>;
-    memoryCache = parsed && typeof parsed === 'object' ? parsed : {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const clean: Record<string, ResolvedAlbumData> = {};
+    if (parsed && typeof parsed === 'object') {
+      for (const [key, val] of Object.entries(parsed).slice(0, 40)) {
+        const sanitized = sanitizeCachedAlbum(val);
+        if (sanitized) clean[key] = sanitized;
+      }
+    }
+    memoryCache = clean;
   } catch {
     memoryCache = {};
   }
@@ -60,20 +120,11 @@ function saveCache(): void {
 
 export function getCachedAlbum(albumId: string): ResolvedAlbumData | null {
   const cache = loadCache();
+  if (!Object.hasOwn(cache, albumId)) return null;
   const entry = cache[albumId];
   if (!entry) return null;
   if (Date.now() - entry.fetchedAt > CACHE_TTL_MS) return null;
   return entry;
-}
-
-function upgradeArtworkUrl(raw: unknown): string | null {
-  if (typeof raw !== 'string' || !raw.startsWith('https://')) return null;
-  return raw.replace(/\/\d+x\d+bb\.(jpg|png|webp)$/i, '/600x600bb.$1');
-}
-
-function safeHttpsUrl(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null;
-  return raw.startsWith('https://') ? raw : null;
 }
 
 function jsonpRequest<T>(baseUrl: string, params: Record<string, string>): Promise<T> {

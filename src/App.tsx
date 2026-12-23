@@ -32,6 +32,7 @@ import { DotPillNotch } from './components/DotPillNotch';
 import { CursorLabel } from './components/CursorLabel';
 import { ArchiveRoomId, FoldersSection, ME_PHOTOS } from './components/FoldersSection';
 import { initAnalytics, trackPageView } from './utils/analytics';
+import { loadLiveGithubProjects } from './utils/githubProjectsClient';
 
 const THEME_STORAGE_KEY = 'vvd_theme';
 const CASE_STUDY_HASH_PREFIX = '#/cinema/';
@@ -100,7 +101,8 @@ function parseAppRoute(hashValue: string): AppRoute {
         return s;
       }
     });
-    const roomRaw = segments[0] as ArchiveRoomId | undefined;
+    const rawToken = segments[0]?.toLowerCase();
+    const roomRaw = (rawToken === 'mess' ? 'grandstand' : segments[0]) as ArchiveRoomId | undefined;
     if (!roomRaw || !VALID_ROOMS.has(roomRaw)) return EMPTY_ROUTE;
 
     const itemRaw = segments[1] ?? null;
@@ -174,6 +176,7 @@ function getIndiaTimeLabel(): string {
   }
 }
 
+/* Yes, this gently judges late-night debugging sessions with polite typography. */
 function getDynamicTimeGreeting(): string {
   const hour = new Date().getHours();
   if (hour >= 5 && hour < 12) return 'Good morning.';
@@ -437,14 +440,9 @@ export function App() {
   // Fetch live metadata & README markdown for the 4 featured GitHub repos
   useEffect(() => {
     let active = true;
-    fetch('/api/github-projects', { headers: { Accept: 'application/json' } })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { projects?: GithubRepoSnapshot[] } | null) => {
-        if (!active || !data || !Array.isArray(data.projects)) return;
-        const map: Record<string, GithubRepoSnapshot> = {};
-        for (const repo of data.projects) {
-          map[repo.slug] = repo;
-        }
+    loadLiveGithubProjects()
+      .then((map) => {
+        if (!active || !map) return;
         setLiveRepos(map);
       })
       .catch(() => {
@@ -716,7 +714,7 @@ export function App() {
         id: 'room-listening',
         label: 'Open The Listening Room',
         group: 'Folders',
-        hint: 'Albums & Writing',
+        hint: 'Vinyl Crate',
         onSelect: () => openRoom('listening'),
       },
       {
@@ -728,9 +726,9 @@ export function App() {
       },
       {
         id: 'room-grandstand',
-        label: 'Open The Grandstand',
+        label: 'Open Mess',
         group: 'Folders',
-        hint: 'Football & Ideas',
+        hint: 'Football, Messi & Stoicism',
         onSelect: () => openRoom('grandstand'),
       },
       {
@@ -912,24 +910,9 @@ export function App() {
             <div className="px-5 sm:px-6 pt-2 pb-7 space-y-3">
               {/* Row 1: Name & Nanded, India strictly on the SAME line */}
               <div className="hero-reveal-1 flex items-center justify-between gap-2 sm:justify-start sm:gap-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <h1 className="font-sans text-[26px] sm:text-[34px] font-normal leading-[1.15] text-[var(--text-primary)] tracking-[-0.03em] whitespace-nowrap">
-                    {personal.name}
-                  </h1>
-                  <span
-                    className="hero-wave-pop hidden sm:inline-flex items-center justify-center text-[var(--accent)] shrink-0"
-                    aria-hidden="true"
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                      <path
-                        d="M12 3V21M3 12H21M5.6 5.6L18.4 18.4M18.4 5.6L5.6 18.4"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  </span>
-                </div>
+                <h1 className="font-sans text-[26px] sm:text-[34px] font-normal leading-[1.15] text-[var(--text-primary)] tracking-[-0.03em] whitespace-nowrap">
+                  {personal.name}
+                </h1>
 
                 <span className="hidden sm:inline text-[var(--text-faint)] select-none" aria-hidden="true">
                   ·
@@ -994,6 +977,7 @@ export function App() {
             leadParagraphs={about.leadParagraphs}
             paragraphs={about.paragraphs}
             closingLine={about.closingLine}
+            soundEnabled={soundEnabled}
             onOpenListening={() => openRoom('listening')}
           />
 
@@ -1160,6 +1144,7 @@ export function App() {
             letterboxdUrl={personal.letterboxd}
             cinemaStudy={BOLLYWOOD_CASE_STUDY}
             theme={theme}
+            soundEnabled={soundEnabled}
             onOpenCaseStudy={openCaseStudy}
           />
 

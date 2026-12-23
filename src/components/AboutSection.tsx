@@ -8,6 +8,7 @@ interface AboutSectionProps {
   leadParagraphs: string[];
   paragraphs: string[];
   closingLine: string;
+  soundEnabled?: boolean;
   onOpenListening: () => void;
 }
 
@@ -17,6 +18,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
   leadParagraphs,
   paragraphs,
   closingLine,
+  soundEnabled = true,
   onOpenListening,
 }) => {
   const stageRef = useRef<HTMLElement | null>(null);
@@ -64,6 +66,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
         containerRef={stageRef}
         letterRef={firstLetterRef}
         rescueTrigger={rescueTrigger}
+        soundEnabled={soundEnabled}
       />
 
       <div className="px-5 sm:px-6 pt-11 sm:pt-12 pb-12 sm:pb-14 space-y-5">
@@ -108,7 +111,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                 onClick={onOpenListening}
                 className="group/listen inline-flex items-center gap-1.5 pt-1 text-[13px] text-[var(--text-primary)] underline decoration-dashed decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)] cursor-pointer"
               >
-                <span>Read notes inside The Listening Room</span>
+                <span>Listen inside The Listening Room</span>
                 <ArrowRight
                   className="w-3.5 h-3.5 transition-transform duration-200 group-hover/listen:translate-x-0.5"
                   aria-hidden="true"

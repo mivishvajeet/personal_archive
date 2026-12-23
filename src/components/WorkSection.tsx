@@ -20,6 +20,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
 }) => {
   const [expandedSlug, setExpandedSlug] = useState<TopProjectSlug | null>(null);
 
+  /* Deliberately two clicks: one to eavesdrop on the README, another to commit to the full essay. */
   const handleRowClick = (slug: TopProjectSlug) => {
     // 1st click: unfold short info; 2nd click on the already-open project: open full blog page
     if (expandedSlug === slug) {

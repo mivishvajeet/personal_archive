@@ -5,6 +5,7 @@ interface WaveHeaderProps {
 }
 
 // Refined architectural ASCII density ramp tuned for Geist Mono even optical weight
+// (Eleven characters doing the job a 4MB looping video usually gets hired for.)
 const ASCII_RAMP = '  ·.,:;-~=+*#%@';
 
 export const WaveHeader: React.FC<WaveHeaderProps> = ({ theme }) => {

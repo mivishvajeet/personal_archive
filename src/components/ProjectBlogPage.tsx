@@ -419,6 +419,12 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
 
   return (
     <div className="ak-page-enter relative min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[120] focus:rounded-[6px] focus:bg-[var(--bg-surface)] focus:px-3 focus:py-2 focus:font-mono-code focus:text-xs focus:text-[var(--text-primary)] focus:ring-2 focus:ring-[var(--accent)]"
+      >
+        Skip to content
+      </a>
       <FrameGutters />
 
       {/* Sticky Editorial Top Bar with Live Scroll Progress */}
@@ -497,7 +503,7 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto w-full max-w-[48rem] bg-[var(--bg-canvas)]">
+      <main id="main-content" className="relative z-10 mx-auto w-full max-w-[48rem] bg-[var(--bg-canvas)]">
         <article className="pb-16">
           {/* Masthead */}
           <header className="px-5 sm:px-8 pt-10 sm:pt-14 pb-8 border-b border-[var(--border-subtle)] space-y-5">

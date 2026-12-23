@@ -7,6 +7,68 @@ interface PerchingBirdsProps {
   letterRef?: React.RefObject<HTMLSpanElement | null>;
   /** Increment to trigger / replay the letter-fall & bird-rescue sequence. */
   rescueTrigger?: number;
+  /** Respects global navbar sound switch for synthesized birdsong chirps. */
+  soundEnabled?: boolean;
+}
+
+// Singleton shared AudioContext for zero-latency acoustic birdsong synthesis
+let sharedBirdAudioCtx: AudioContext | null = null;
+
+function playBirdChirp(
+  enabled: boolean,
+  variant: 'big' | 'small',
+  kind: 'poke' | 'grab' | 'land' | 'rescue'
+): void {
+  if (!enabled || typeof window === 'undefined') return;
+  try {
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    if (!sharedBirdAudioCtx) sharedBirdAudioCtx = new Ctx();
+    const ctx = sharedBirdAudioCtx;
+    if (ctx.state === 'suspended') {
+      void ctx.resume();
+    }
+
+    const now = ctx.currentTime;
+    const base = variant === 'small' ? 2850 : 2150;
+    const notes: Array<{ offset: number; f0: number; f1: number; dur: number; peak: number }> =
+      kind === 'rescue'
+        ? [
+            { offset: 0, f0: base * 0.95, f1: base * 1.38, dur: 0.065, peak: 0.036 },
+            { offset: 0.08, f0: base * 1.12, f1: base * 1.56, dur: 0.075, peak: 0.042 },
+            { offset: 0.175, f0: base * 1.05, f1: base * 1.65, dur: 0.085, peak: 0.038 },
+          ]
+        : kind === 'poke'
+          ? [
+              { offset: 0, f0: base, f1: base * 1.44, dur: 0.06, peak: 0.038 },
+              { offset: 0.075, f0: base * 1.1, f1: base * 1.32, dur: 0.055, peak: 0.03 },
+            ]
+          : kind === 'grab'
+            ? [{ offset: 0, f0: base * 0.9, f1: base * 1.52, dur: 0.08, peak: 0.034 }]
+            : [{ offset: 0, f0: base * 1.08, f1: base * 0.86, dur: 0.045, peak: 0.02 }];
+
+    for (const n of notes) {
+      const t0 = now + n.offset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.f0, t0);
+      osc.frequency.exponentialRampToValueAtTime(n.f1, t0 + n.dur);
+
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(n.peak, t0 + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + n.dur);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + n.dur + 0.01);
+    }
+  } catch {
+    // Ignore browser autoplay restrictions
+  }
 }
 
 type BirdMode = 'perched' | 'grabbed' | 'falling' | 'flying' | 'hopping';
@@ -38,6 +100,9 @@ interface BirdState {
   hopTimer: number;
   returnTimer: number;
   chirpLeft: number;
+  squash: number;
+  tailFlick: number;
+  tailTimer: number;
   dragOffX: number;
   dragOffY: number;
   lastDragX: number;
@@ -70,6 +135,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
   containerRef,
   letterRef,
   rescueTrigger = 0,
+  soundEnabled = true,
 }) => {
   const bigBtnRef = useRef<HTMLButtonElement | null>(null);
   const smallBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -77,6 +143,8 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
   const smallSvgRef = useRef<SVGSVGElement | null>(null);
   const bigShadowRef = useRef<HTMLSpanElement | null>(null);
   const smallShadowRef = useRef<HTMLSpanElement | null>(null);
+  const soundRef = useRef(soundEnabled);
+  soundRef.current = soundEnabled;
 
   const statesRef = useRef<[BirdState, BirdState]>([
     {
@@ -97,6 +165,9 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       hopTimer: 3.6,
       returnTimer: 0,
       chirpLeft: 0,
+      squash: 0,
+      tailFlick: 0,
+      tailTimer: 1.8,
       dragOffX: 0,
       dragOffY: 0,
       lastDragX: 0,
@@ -123,6 +194,9 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       hopTimer: 5.1,
       returnTimer: 0,
       chirpLeft: 0,
+      squash: 0,
+      tailFlick: 0,
+      tailTimer: 2.9,
       dragOffX: 0,
       dragOffY: 0,
       lastDragX: 0,
@@ -240,6 +314,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       }
 
       const inner = svg.querySelector('[data-bird-body]') as SVGGElement | null;
+      const tail = svg.querySelector('[data-bird-tail]') as SVGPathElement | null;
       const wing = svg.querySelector('[data-bird-wing]') as SVGPathElement | null;
       const wingOpen = svg.querySelector('[data-bird-wing-open]') as SVGPathElement | null;
       const eye = svg.querySelector('[data-bird-eye]') as SVGCircleElement | null;
@@ -248,8 +323,9 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       const beakLow = svg.querySelector('[data-bird-beak-low]') as SVGPathElement | null;
 
       if (inner) {
-        const scaleY = 1 + breathe;
-        const scaleX = (1 - breathe * 0.5) * b.facing;
+        const stretch = b.mode === 'hopping' || b.mode === 'flying' ? Math.max(-0.08, Math.min(0.08, -b.vy * 0.00028)) : 0;
+        const scaleY = 1 + breathe - b.squash * 0.16 + stretch;
+        const scaleX = (1 - breathe * 0.5 + b.squash * 0.12 - stretch * 0.5) * b.facing;
         inner.setAttribute(
           'transform',
           `translate(24, 42) scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)}) translate(0, -18) rotate(${(
@@ -258,11 +334,17 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
         );
       }
 
+      if (tail) {
+        const flickDeg = b.tailFlick > 0 ? Math.sin(b.tailFlick * Math.PI * 2) * 8.5 : Math.sin(b.breathPhase * 2.1) * 1.4;
+        tail.setAttribute('transform', `rotate(${flickDeg.toFixed(1)} 15 27.5)`);
+      }
+
       const airborne =
         b.mode === 'flying' || b.mode === 'grabbed' || b.mode === 'falling' || b.mode === 'hopping';
-      const flap = Math.sin(
-        b.wingPhase * (b.mode === 'grabbed' ? 2.5 : b.mode === 'flying' ? 1.9 : 1.5)
-      );
+      const strokePhase =
+        b.wingPhase * (b.mode === 'grabbed' ? 2.6 : b.mode === 'flying' ? 1.95 : 1.55);
+      // Asymmetric stroke: brisk power downstroke + graceful lofted upstroke
+      const flap = Math.sin(strokePhase) + 0.24 * Math.sin(strokePhase * 2);
 
       if (wing && wingOpen) {
         if (airborne) {
@@ -270,7 +352,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
           wingOpen.style.opacity = '1';
           wingOpen.setAttribute(
             'transform',
-            `translate(22, 23) rotate(${(flap * 38 - 12).toFixed(1)}) translate(-22, -23)`
+            `translate(22, 23) rotate(${(flap * 36 - 10).toFixed(1)}) translate(-22, -23)`
           );
         } else {
           wing.style.opacity = '1';
@@ -469,6 +551,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
           b.vy = -175;
           b.vx = b.facing * 24;
           b.chirpLeft = 0.75;
+          playBirdChirp(soundRef.current, b.id, 'poke');
           const mate = states[i === 0 ? 1 : 0];
           if (mate.mode === 'perched') {
             mate.facing = b.x >= mate.x ? 1 : -1;
@@ -578,6 +661,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
           small.vx = 0;
           small.vy = 0;
           small.chirpLeft = 0.8;
+          playBirdChirp(soundRef.current, 'small', 'rescue');
           rescue.lx = 0;
           rescue.ly = 0;
           rescue.phase = 'settle';
@@ -664,6 +748,16 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
                 : 3.0);
 
         if (b.chirpLeft > 0) b.chirpLeft = Math.max(0, b.chirpLeft - dt);
+        if (b.squash > 0) b.squash = Math.max(0, b.squash - dt * 5.2);
+        if (b.tailFlick > 0) {
+          b.tailFlick = Math.max(0, b.tailFlick - dt * 2.8);
+        } else if (b.mode === 'perched') {
+          b.tailTimer -= dt;
+          if (b.tailTimer <= 0) {
+            b.tailFlick = 1;
+            b.tailTimer = 2.6 + Math.random() * 4.2;
+          }
+        }
 
         if (b.blinkLeft > 0) {
           b.blinkLeft -= dt;
@@ -716,6 +810,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
             b.y = targetFloor;
             b.vx = 0;
             b.vy = 0;
+            b.squash = 0.72;
             b.mode = 'perched';
             if (Math.abs(b.y - b.homeY) > 10) {
               b.returnTimer = 2.0 + i * 0.6;
@@ -749,9 +844,11 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
             if (Math.abs(b.vy) > 155) {
               b.vy = -b.vy * 0.34;
               b.vx *= 0.66;
+              b.squash = 0.65;
             } else {
               b.vy = 0;
               b.vx = 0;
+              b.squash = 0.85;
               b.mode = 'perched';
               b.returnTimer = 2.1 + i * 0.65;
             }
@@ -768,6 +865,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
             b.y = b.homeY;
             b.vx = 0;
             b.vy = 0;
+            b.squash = 0.78;
             b.mode = 'perched';
           } else {
             const speed = Math.min(255, 110 + dist * 1.35);
@@ -832,6 +930,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
     b.vx = 0;
     b.vy = 0;
     b.chirpLeft = 0.55;
+    playBirdChirp(soundRef.current, b.id, 'grab');
     wakeLoopRef.current?.();
   };
 
@@ -845,6 +944,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       b.vy = -170;
       b.vx = b.facing * 22;
       b.chirpLeft = 0.75;
+      playBirdChirp(soundRef.current, b.id, 'poke');
       wakeLoopRef.current?.();
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
@@ -885,6 +985,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
         </g>
 
         <path
+          data-bird-tail="true"
           d={
             variant === 'small'
               ? 'M14.5 27.5 L5.5 23 L7.4 27.2 L5.8 30.2 L15 30.2 Z'

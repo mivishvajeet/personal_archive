@@ -189,6 +189,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
   }, []);
 
   // Core GPU physics step — exact C² sine parting curve + exponential damping + cover parallax tilt
+  // (No books were harmed or dropped out of React state during these 60fps shelf recalculations.)
   const stepPhysics = useCallback(
     (now: number): boolean => {
       const p = physRef.current;

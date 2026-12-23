@@ -15,22 +15,146 @@ type CursorIconKind =
   | 'film'
   | 'external';
 
-/** Crisp minimalist 12px inline glyphs displayed inside the liquid-glass hover pill */
-const ICON_PATHS: Record<CursorIconKind, string> = {
-  home: '<path d="M2.2 6.2 6 2.7l3.8 3.5v3.6a.6.6 0 0 1-.6.6H7.4V7.6H4.6v2.8H2.8a.6.6 0 0 1-.6-.6Z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/>',
-  work: '<rect x="1.8" y="2.2" width="3.4" height="3.4" rx=".6" stroke="currentColor" stroke-width="1.15"/><rect x="6.8" y="2.2" width="3.4" height="3.4" rx=".6" stroke="currentColor" stroke-width="1.15"/><rect x="1.8" y="6.8" width="3.4" height="3.4" rx=".6" stroke="currentColor" stroke-width="1.15"/><rect x="6.8" y="6.8" width="3.4" height="3.4" rx=".6" stroke="currentColor" stroke-width="1.15"/>',
-  stack: '<path d="M6 1.8 10.2 4 6 6.2 1.8 4 6 1.8Zm-4.2 4.4L6 8.4l4.2-2.2M1.8 8.4 6 10.6l4.2-2.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>',
-  books: '<path d="M2.2 2.4h2.5a1.3 1.3 0 0 1 1.3 1.3v6.2a1 1 0 0 0-1-1H2.2V2.4Zm7.6 0H7.3A1.3 1.3 0 0 0 6 3.7v6.2a1 1 0 0 1 1-1h2.8V2.4Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>',
-  links: '<path d="M5.1 7.2 6.9 5.4M4.1 5.6l-.8.8a2 2 0 1 0 2.8 2.8l.8-.8M7.9 6.4l.8-.8a2 2 0 1 0-2.8-2.8l-.8.8" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>',
-  mail: '<rect x="1.7" y="2.7" width="8.6" height="6.6" rx="1" stroke="currentColor" stroke-width="1.15"/><path d="M2.1 3.3 6 6.4l3.9-3.1" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>',
-  spark: '<path d="M6 1.6 7.1 4.9 10.4 6 7.1 7.1 6 10.4 4.9 7.1 1.6 6 4.9 4.9Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>',
-  game: '<rect x="1.6" y="3.3" width="8.8" height="5.4" rx="2.4" stroke="currentColor" stroke-width="1.15"/><path d="M4.1 4.9v2.2M3 6h2.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><circle cx="7.9" cy="5.4" r=".6" fill="currentColor"/><circle cx="8.9" cy="6.6" r=".6" fill="currentColor"/>',
-  folder: '<path d="M1.8 3.1a.9.9 0 0 1 .9-.9h2l1 1.2h3.6a.9.9 0 0 1 .9.9v4.6a.9.9 0 0 1-.9.9H2.7a.9.9 0 0 1-.9-.9V3.1Z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/>',
-  expand: '<path d="M7.2 2.2h2.6v2.6M4.8 9.8H2.2V7.2M9.8 2.2 6.8 5.2M2.2 9.8l3-3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>',
-  music: '<circle cx="6" cy="6" r="4.1" stroke="currentColor" stroke-width="1.15"/><circle cx="6" cy="6" r="1.2" fill="currentColor"/>',
-  film: '<rect x="1.5" y="2.6" width="9" height="6.8" rx="1" stroke="currentColor" stroke-width="1.15"/><path d="M3.6 2.6v6.8M8.4 2.6v6.8" stroke="currentColor" stroke-width="1"/>',
-  external: '<path d="M3.4 8.6 8.6 3.4M4.7 3.4h3.9v3.9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>',
+type SvgShapeSpec =
+  | { tag: 'path'; d: string; strokeWidth?: string; linecap?: string; linejoin?: string }
+  | { tag: 'rect'; x: string; y: string; width: string; height: string; rx?: string; strokeWidth?: string }
+  | { tag: 'circle'; cx: string; cy: string; r: string; strokeWidth?: string; fill?: boolean };
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** Crisp minimalist 12px inline glyphs built via createElementNS (zero innerHTML) */
+const ICON_SHAPES: Record<CursorIconKind, readonly SvgShapeSpec[]> = {
+  home: [
+    {
+      tag: 'path',
+      d: 'M2.2 6.2 6 2.7l3.8 3.5v3.6a.6.6 0 0 1-.6.6H7.4V7.6H4.6v2.8H2.8a.6.6 0 0 1-.6-.6Z',
+      strokeWidth: '1.15',
+      linejoin: 'round',
+    },
+  ],
+  work: [
+    { tag: 'rect', x: '1.8', y: '2.2', width: '3.4', height: '3.4', rx: '.6', strokeWidth: '1.15' },
+    { tag: 'rect', x: '6.8', y: '2.2', width: '3.4', height: '3.4', rx: '.6', strokeWidth: '1.15' },
+    { tag: 'rect', x: '1.8', y: '6.8', width: '3.4', height: '3.4', rx: '.6', strokeWidth: '1.15' },
+    { tag: 'rect', x: '6.8', y: '6.8', width: '3.4', height: '3.4', rx: '.6', strokeWidth: '1.15' },
+  ],
+  stack: [
+    {
+      tag: 'path',
+      d: 'M6 1.8 10.2 4 6 6.2 1.8 4 6 1.8Zm-4.2 4.4L6 8.4l4.2-2.2M1.8 8.4 6 10.6l4.2-2.2',
+      strokeWidth: '1.1',
+      linecap: 'round',
+      linejoin: 'round',
+    },
+  ],
+  books: [
+    {
+      tag: 'path',
+      d: 'M2.2 2.4h2.5a1.3 1.3 0 0 1 1.3 1.3v6.2a1 1 0 0 0-1-1H2.2V2.4Zm7.6 0H7.3A1.3 1.3 0 0 0 6 3.7v6.2a1 1 0 0 1 1-1h2.8V2.4Z',
+      strokeWidth: '1.1',
+      linejoin: 'round',
+    },
+  ],
+  links: [
+    {
+      tag: 'path',
+      d: 'M5.1 7.2 6.9 5.4M4.1 5.6l-.8.8a2 2 0 1 0 2.8 2.8l.8-.8M7.9 6.4l.8-.8a2 2 0 1 0-2.8-2.8l-.8.8',
+      strokeWidth: '1.15',
+      linecap: 'round',
+    },
+  ],
+  mail: [
+    { tag: 'rect', x: '1.7', y: '2.7', width: '8.6', height: '6.6', rx: '1', strokeWidth: '1.15' },
+    { tag: 'path', d: 'M2.1 3.3 6 6.4l3.9-3.1', strokeWidth: '1.1', linecap: 'round', linejoin: 'round' },
+  ],
+  spark: [
+    {
+      tag: 'path',
+      d: 'M6 1.6 7.1 4.9 10.4 6 7.1 7.1 6 10.4 4.9 7.1 1.6 6 4.9 4.9Z',
+      strokeWidth: '1.1',
+      linejoin: 'round',
+    },
+  ],
+  game: [
+    { tag: 'rect', x: '1.6', y: '3.3', width: '8.8', height: '5.4', rx: '2.4', strokeWidth: '1.15' },
+    { tag: 'path', d: 'M4.1 4.9v2.2M3 6h2.2', strokeWidth: '1.1', linecap: 'round' },
+    { tag: 'circle', cx: '7.9', cy: '5.4', r: '.6', fill: true },
+    { tag: 'circle', cx: '8.9', cy: '6.6', r: '.6', fill: true },
+  ],
+  folder: [
+    {
+      tag: 'path',
+      d: 'M1.8 3.1a.9.9 0 0 1 .9-.9h2l1 1.2h3.6a.9.9 0 0 1 .9.9v4.6a.9.9 0 0 1-.9.9H2.7a.9.9 0 0 1-.9-.9V3.1Z',
+      strokeWidth: '1.15',
+      linejoin: 'round',
+    },
+  ],
+  expand: [
+    {
+      tag: 'path',
+      d: 'M7.2 2.2h2.6v2.6M4.8 9.8H2.2V7.2M9.8 2.2 6.8 5.2M2.2 9.8l3-3',
+      strokeWidth: '1.15',
+      linecap: 'round',
+      linejoin: 'round',
+    },
+  ],
+  music: [
+    { tag: 'circle', cx: '6', cy: '6', r: '4.1', strokeWidth: '1.15' },
+    { tag: 'circle', cx: '6', cy: '6', r: '1.2', fill: true },
+  ],
+  film: [
+    { tag: 'rect', x: '1.5', y: '2.6', width: '9', height: '6.8', rx: '1', strokeWidth: '1.15' },
+    { tag: 'path', d: 'M3.6 2.6v6.8M8.4 2.6v6.8', strokeWidth: '1' },
+  ],
+  external: [
+    {
+      tag: 'path',
+      d: 'M3.4 8.6 8.6 3.4M4.7 3.4h3.9v3.9',
+      strokeWidth: '1.2',
+      linecap: 'round',
+      linejoin: 'round',
+    },
+  ],
 };
+
+function renderCursorGlyph(svgEl: SVGSVGElement, iconKind: string): boolean {
+  if (!iconKind || !Object.hasOwn(ICON_SHAPES, iconKind)) {
+    svgEl.replaceChildren();
+    return false;
+  }
+  const shapes = ICON_SHAPES[iconKind as CursorIconKind];
+  const nodes = shapes.map((spec) => {
+    const el = document.createElementNS(SVG_NS, spec.tag);
+    if (spec.tag === 'path') {
+      el.setAttribute('d', spec.d);
+      el.setAttribute('stroke', 'currentColor');
+      if (spec.strokeWidth) el.setAttribute('stroke-width', spec.strokeWidth);
+      if (spec.linecap) el.setAttribute('stroke-linecap', spec.linecap);
+      if (spec.linejoin) el.setAttribute('stroke-linejoin', spec.linejoin);
+    } else if (spec.tag === 'rect') {
+      el.setAttribute('x', spec.x);
+      el.setAttribute('y', spec.y);
+      el.setAttribute('width', spec.width);
+      el.setAttribute('height', spec.height);
+      if (spec.rx) el.setAttribute('rx', spec.rx);
+      el.setAttribute('stroke', 'currentColor');
+      if (spec.strokeWidth) el.setAttribute('stroke-width', spec.strokeWidth);
+    } else {
+      el.setAttribute('cx', spec.cx);
+      el.setAttribute('cy', spec.cy);
+      el.setAttribute('r', spec.r);
+      if (spec.fill) {
+        el.setAttribute('fill', 'currentColor');
+      } else {
+        el.setAttribute('stroke', 'currentColor');
+        if (spec.strokeWidth) el.setAttribute('stroke-width', spec.strokeWidth);
+      }
+    }
+    return el;
+  });
+  svgEl.replaceChildren(...nodes);
+  return true;
+}
 
 /**
  * Premium liquid-glass floating cursor pill inspired by adenekan.me.
@@ -131,14 +255,11 @@ export const CursorLabel: React.FC = () => {
 
       if (iconChanged) {
         activeIcon = iconKind;
-        const markup = ICON_PATHS[iconKind as CursorIconKind];
-        if (markup) {
+        if (renderCursorGlyph(iconEl, iconKind)) {
           iconEl.style.display = 'block';
-          iconEl.innerHTML = markup;
           restartAnim(iconEl, 'cursor-glyph-pop');
         } else {
           iconEl.style.display = 'none';
-          iconEl.innerHTML = '';
         }
       }
 

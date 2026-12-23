@@ -42,6 +42,27 @@ function renderRatingGlyphs(rating: number | null): string {
   return `${'★'.repeat(Math.max(0, Math.min(5, full)))}${half ? '½' : ''}`;
 }
 
+function isJsonResponse(res: Response): boolean {
+  const ct = res.headers.get('content-type') || '';
+  return ct.toLowerCase().includes('application/json');
+}
+
+function isAllowedExternalUrl(raw: unknown, hosts: readonly string[]): raw is string {
+  if (typeof raw !== 'string' || !raw.startsWith('https://')) return false;
+  try {
+    const parsed = new URL(raw);
+    return (
+      parsed.protocol === 'https:' &&
+      hosts.some((h) => parsed.hostname === h || parsed.hostname.endsWith(`.${h}`))
+    );
+  } catch {
+    return false;
+  }
+}
+
+const LETTERBOXD_LINK_HOSTS = ['letterboxd.com', 'boxd.it'] as const;
+const POSTER_IMAGE_HOSTS = ['ltrbxd.com', 'letterboxd.com', 'media-amazon.com'] as const;
+
 export const CinemaRoom: React.FC<CinemaRoomProps> = ({
   cinemaInterest,
   letterboxdUrl,
@@ -62,36 +83,83 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [brokenPosters, setBrokenPosters] = useState<Record<string, boolean>>({});
 
+  const sanitizeStatNum = (raw: unknown, fallback: number): number =>
+    typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 && raw <= 1000000
+      ? Math.floor(raw)
+      : fallback;
+
+  const applyFeedPayload = (data: Partial<LetterboxdProfileData> | null | undefined): boolean => {
+    if (!data || !Array.isArray(data.watched) || data.watched.length === 0) return false;
+    const sanitizedWatched = data.watched
+      .filter((item) => item && typeof item.title === 'string' && isAllowedExternalUrl(item.link, LETTERBOXD_LINK_HOSTS))
+      .slice(0, 60)
+      .map((item) => ({
+        ...item,
+        poster: isAllowedExternalUrl(item.poster, POSTER_IMAGE_HOSTS) ? item.poster : '',
+      }));
+    if (sanitizedWatched.length === 0) return false;
+
+    const sanitizedWatchlist = Array.isArray(data.watchlist)
+      ? data.watchlist
+          .filter((item) => item && typeof item.title === 'string' && isAllowedExternalUrl(item.link, LETTERBOXD_LINK_HOSTS))
+          .slice(0, 200)
+      : [];
+
+    const sanitizedLists = Array.isArray(data.lists)
+      ? data.lists
+          .filter((item) => item && typeof item.title === 'string' && isAllowedExternalUrl(item.link, LETTERBOXD_LINK_HOSTS))
+          .slice(0, 24)
+      : [];
+
+    const rawStats = data.stats && typeof data.stats === 'object' ? data.stats : undefined;
+    const stats = {
+      films: sanitizeStatNum(rawStats?.films, LETTERBOXD_SNAPSHOT.stats.films),
+      thisYear: sanitizeStatNum(rawStats?.thisYear, LETTERBOXD_SNAPSHOT.stats.thisYear),
+      lists: sanitizeStatNum(rawStats?.lists, LETTERBOXD_SNAPSHOT.stats.lists),
+      following: sanitizeStatNum(rawStats?.following, LETTERBOXD_SNAPSHOT.stats.following),
+      followers: sanitizeStatNum(rawStats?.followers, LETTERBOXD_SNAPSHOT.stats.followers),
+    };
+
+    setFeed({
+      source: data.source === 'live' ? 'live' : 'snapshot',
+      updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : new Date().toISOString(),
+      username: typeof data.username === 'string' ? data.username.slice(0, 48) : 'mivishvajeet',
+      profileUrl: isAllowedExternalUrl(data.profileUrl, LETTERBOXD_LINK_HOSTS)
+        ? data.profileUrl
+        : letterboxdUrl,
+      avatar: isAllowedExternalUrl(data.avatar, POSTER_IMAGE_HOSTS)
+        ? data.avatar
+        : LETTERBOXD_SNAPSHOT.avatar,
+      stats,
+      watchlistCount:
+        typeof data.watchlistCount === 'number' && data.watchlistCount > 0
+          ? data.watchlistCount
+          : LETTERBOXD_SNAPSHOT.watchlistCount,
+      watched: sanitizedWatched,
+      watchlist: sanitizedWatchlist.length > 0 ? sanitizedWatchlist : LETTERBOXD_SNAPSHOT.watchlist,
+      lists: sanitizedLists.length > 0 ? sanitizedLists : LETTERBOXD_SNAPSHOT.lists,
+    });
+    return true;
+  };
+
   const fetchLiveLetterboxd = async () => {
     setSyncing(true);
     try {
       const res = await fetch('/api/letterboxd', { headers: { Accept: 'application/json' } });
-      if (!res.ok) return;
-      const data = (await res.json()) as Partial<LetterboxdProfileData>;
-      if (data && data.source === 'live' && Array.isArray(data.watched) && data.watched.length > 0) {
-        setFeed({
-          source: 'live',
-          updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : new Date().toISOString(),
-          username: typeof data.username === 'string' ? data.username : 'mivishvajeet',
-          profileUrl:
-            typeof data.profileUrl === 'string' && data.profileUrl.startsWith('https://letterboxd.com/')
-              ? data.profileUrl
-              : letterboxdUrl,
-          avatar: typeof data.avatar === 'string' ? data.avatar : LETTERBOXD_SNAPSHOT.avatar,
-          watchlistCount:
-            typeof data.watchlistCount === 'number' && data.watchlistCount > 0
-              ? data.watchlistCount
-              : LETTERBOXD_SNAPSHOT.watchlistCount,
-          watched: data.watched,
-          watchlist:
-            Array.isArray(data.watchlist) && data.watchlist.length > 0
-              ? data.watchlist
-              : LETTERBOXD_SNAPSHOT.watchlist,
-          lists:
-            Array.isArray(data.lists) && data.lists.length > 0
-              ? data.lists
-              : LETTERBOXD_SNAPSHOT.lists,
-        });
+      if (res.ok && isJsonResponse(res)) {
+        const data = (await res.json()) as Partial<LetterboxdProfileData>;
+        if (data.source === 'live' && applyFeedPayload(data)) {
+          return;
+        }
+      }
+      // Static GitHub Pages fallback: read same-origin snapshot refreshed on build & daily schedule
+      const staticRes = await fetch('/letterboxd-live.json', {
+        headers: { Accept: 'application/json' },
+        cache: 'no-cache',
+      });
+      if (staticRes.ok && isJsonResponse(staticRes)) {
+        const staticData = (await staticRes.json()) as Partial<LetterboxdProfileData>;
+        applyFeedPayload(staticData);
       }
     } catch {
       // Quietly remain on verified snapshot if offline
@@ -111,13 +179,21 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
     watchlistBatchLoadedRef.current.add(batchKey);
     try {
       const res = await fetch(`/api/watchlist-posters?offset=${offset}&limit=${limit}`);
-      if (!res.ok) {
+      if (!res.ok || !isJsonResponse(res)) {
         watchlistBatchLoadedRef.current.delete(batchKey);
         return;
       }
       const data = (await res.json()) as { posters?: Record<string, string> };
-      if (data.posters && Object.keys(data.posters).length > 0) {
-        setWatchlistPosters((prev) => ({ ...prev, ...data.posters }));
+      if (data.posters && typeof data.posters === 'object') {
+        const cleanPosters: Record<string, string> = {};
+        for (const [slug, url] of Object.entries(data.posters)) {
+          if (typeof slug === 'string' && isAllowedExternalUrl(url, POSTER_IMAGE_HOSTS)) {
+            cleanPosters[slug] = url;
+          }
+        }
+        if (Object.keys(cleanPosters).length > 0) {
+          setWatchlistPosters((prev) => ({ ...prev, ...cleanPosters }));
+        }
       }
     } catch {
       watchlistBatchLoadedRef.current.delete(batchKey);
@@ -236,24 +312,42 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
           </div>
         </div>
 
-        {/* Compact Small Inline Letterboxd Counts (no horizontal lines, no large boxes) */}
-        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[11px] tabular-nums text-[var(--text-muted)]">
-          <span>
-            <span className="text-[var(--text-primary)]">{feed.watchlistCount}</span> Watchlist
-          </span>
-          <span aria-hidden="true" className="text-[var(--text-faint)]">
-            ·
-          </span>
-          <span>
-            <span className="text-[var(--text-primary)]">{feed.watched.length}</span> Recent logs
-          </span>
-          <span aria-hidden="true" className="text-[var(--text-faint)]">
-            ·
-          </span>
-          <span>
-            <span className="text-[var(--text-primary)]">{feed.lists.length}</span> Curated lists
-          </span>
-        </p>
+        {/* Live Letterboxd Profile Stats */}
+        <div
+          aria-label="Letterboxd profile statistics"
+          className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[11px] tabular-nums text-[var(--text-muted)]"
+        >
+          {(
+            [
+              { label: 'Films', value: feed.stats.films, href: `${feed.profileUrl}films/` },
+              {
+                label: 'This year',
+                value: feed.stats.thisYear,
+                href: `${feed.profileUrl}films/diary/for/${new Date().getFullYear()}/`,
+              },
+              { label: 'Lists', value: feed.stats.lists, href: `${feed.profileUrl}lists/` },
+              { label: 'Following', value: feed.stats.following, href: `${feed.profileUrl}following/` },
+              { label: 'Followers', value: feed.stats.followers, href: `${feed.profileUrl}followers/` },
+            ] as const
+          ).map((stat, idx) => (
+            <React.Fragment key={stat.label}>
+              {idx > 0 && (
+                <span aria-hidden="true" className="text-[var(--text-faint)]">
+                  ·
+                </span>
+              )}
+              <a
+                href={stat.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-baseline gap-1 hover:text-[var(--text-primary)] hover:underline underline-offset-4 transition-colors"
+              >
+                <span className="text-[var(--text-primary)]">{stat.value}</span>
+                <span>{stat.label}</span>
+              </a>
+            </React.Fragment>
+          ))}
+        </div>
       </header>
 
       {/* 1. RECENTLY WATCHED — Live Letterboxd Posters */}
