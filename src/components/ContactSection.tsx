@@ -136,6 +136,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
   return (
     <section
       id="socials"
+      data-bird-perch="true"
       className="reveal-section scroll-mt-14 border-t border-[var(--border-subtle)]"
       aria-labelledby="contact-heading"
     >

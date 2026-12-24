@@ -2,6 +2,7 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cleanReadmeMarkdown } from './src/utils/readmeSanitizer.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -566,7 +567,7 @@ export async function createApp(options?: { attachVite?: boolean }) {
     "script-src 'self' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com https://itunes.apple.com https://gc.zgo.at https://www.googletagmanager.com https://static.cloudflareinsights.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: blob: https://a.ltrbxd.com https://m.media-amazon.com https://*.mzstatic.com https://i.ytimg.com https://avatars.githubusercontent.com",
+    "img-src 'self' data: blob: https://*.ltrbxd.com https://*.media-amazon.com https://*.ssl-images-amazon.com https://*.mzstatic.com https://i.ytimg.com https://*.githubusercontent.com https://github.com https://img.shields.io",
     "media-src 'self' https://audio-ssl.itunes.apple.com",
     "connect-src 'self' https://api.github.com https://github-contributions-api.jogruber.de https://*.goatcounter.com https://www.google-analytics.com https://analytics.google.com https://cloudflareinsights.com",
     "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
@@ -744,38 +745,6 @@ export async function createApp(options?: { attachVite?: boolean }) {
     expiresAt: number;
   } | null = null;
 
-  function cleanReadmeText(raw: string): string {
-    const placeholders: string[] = [];
-    const stash = (segment: string) => {
-      const token = `\u0000CODE_${placeholders.length}\u0000`;
-      placeholders.push(segment);
-      return token;
-    };
-
-    // Protect fenced code blocks (``` or ~~~) and inline code spans before stripping HTML tags
-    // so expressions like `<25` or TypeScript generics are never destroyed.
-    const protectedText = raw
-      .replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g, stash)
-      .replace(/`[^`\n]+`/g, stash);
-
-    const cleaned = protectedText
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/<div\b[^>\n]*>/gi, '\n')
-      .replace(/<\/div>/gi, '\n')
-      .replace(/<p\b[^>\n]*>/gi, '\n')
-      .replace(/<\/p>/gi, '\n')
-      .replace(/<img\b[^>\n]*\/?>/gi, '')
-      .replace(/<br\s*\/?>/gi, '\n')
-      // Only strip genuine HTML tags on a single line (must start with letter or /letter)
-      .replace(/<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^>\n]*)?\/?>/g, '')
-      .replace(/\n{3,}/g, '\n\n');
-
-    return cleaned
-      .replace(/\u0000CODE_(\d+)\u0000/g, (_, idx) => placeholders[Number(idx)] ?? '')
-      .trim()
-      .slice(0, 40000);
-  }
-
   function safeHttpsUrl(raw: unknown): string {
     if (typeof raw !== 'string' || !raw.trim()) return '';
     try {
@@ -843,7 +812,31 @@ export async function createApp(options?: { attachVite?: boolean }) {
       }),
     ]);
 
-    if (!metaRes.ok) return null;
+    if (!metaRes.ok) {
+      const rawFallbackRes = await fetch(
+        `https://raw.githubusercontent.com/${GITHUB_OWNER}/${entry.repo}/main/README.md`,
+        { signal: AbortSignal.timeout(7000) }
+      ).catch(() => null);
+      if (!rawFallbackRes || !rawFallbackRes.ok) return null;
+      return {
+        slug: entry.slug,
+        repo: entry.repo,
+        fullName: `${GITHUB_OWNER}/${entry.repo}`,
+        htmlUrl: `https://github.com/${GITHUB_OWNER}/${entry.repo}`,
+        homepage: '',
+        description: '',
+        language: '',
+        languages: [],
+        topics: [],
+        stars: 0,
+        forks: 0,
+        defaultBranch: 'main',
+        createdAt: '',
+        pushedAt: '',
+        readme: cleanReadmeMarkdown(await rawFallbackRes.text()),
+      };
+    }
+
     const meta = (await metaRes.json()) as {
       full_name?: string;
       html_url?: string;
@@ -864,7 +857,7 @@ export async function createApp(options?: { attachVite?: boolean }) {
       languages = normalizeLanguagePercentages(Object.entries(langJson));
     }
 
-    const readme = readmeRes.ok ? cleanReadmeText(await readmeRes.text()) : '';
+    const readme = readmeRes.ok ? cleanReadmeMarkdown(await readmeRes.text()) : '';
 
     return {
       slug: entry.slug,

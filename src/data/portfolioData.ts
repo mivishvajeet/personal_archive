@@ -26,6 +26,7 @@ export interface ProjectItem {
 export interface StackItem {
   name: string;
   level: 'hands-on' | 'exploring';
+  detail: string;
 }
 
 export interface StackGroup {
@@ -302,49 +303,49 @@ export const PORTFOLIO_CONFIG = {
       index: '01',
       title: 'Programming & Querying',
       items: [
-        { name: 'Python', level: 'hands-on' },
-        { name: 'SQL', level: 'hands-on' },
-        { name: 'PostgreSQL', level: 'hands-on' },
-        { name: 'JavaScript', level: 'hands-on' },
+        { name: 'Python', level: 'hands-on', detail: 'Primary language for ETL pipelines, data modeling, FastAPI backends, automation scripts, and analytical notebooks.' },
+        { name: 'SQL', level: 'hands-on', detail: 'Window functions, CTEs, query tuning, reconciliation checks, and dimensional warehouse transforms.' },
+        { name: 'PostgreSQL', level: 'hands-on', detail: 'Relational schema design, indexing, migrations, and structured analytics storage.' },
+        { name: 'JavaScript', level: 'hands-on', detail: 'TypeScript-first React interfaces, interactive visual essays, and Express API glue.' },
       ],
     },
     {
       index: '02',
       title: 'Data Engineering & Analytics',
       items: [
-        { name: 'Apache Spark', level: 'hands-on' },
-        { name: 'PySpark', level: 'hands-on' },
-        { name: 'dbt', level: 'hands-on' },
-        { name: 'BigQuery', level: 'hands-on' },
-        { name: 'Databricks', level: 'hands-on' },
-        { name: 'Kafka', level: 'exploring' },
-        { name: 'Apache Beam', level: 'exploring' },
-        { name: 'Dataflow', level: 'exploring' },
+        { name: 'Apache Spark', level: 'hands-on', detail: 'Partition-aware batch processing, join optimization, and large-scale tabular transformations.' },
+        { name: 'PySpark', level: 'hands-on', detail: 'Writing maintainable distributed ingestion, deduplication, and validation jobs in Python.' },
+        { name: 'dbt', level: 'hands-on', detail: 'Modular staging-to-marts SQL models, schema tests, documentation, and lineage tracking.' },
+        { name: 'BigQuery', level: 'hands-on', detail: 'Partitioned and clustered cloud warehouse tables, scheduled queries, and cost-aware SQL.' },
+        { name: 'Databricks', level: 'hands-on', detail: 'Lakehouse notebooks, Delta tables, and orchestrated batch workflows.' },
+        { name: 'Kafka', level: 'exploring', detail: 'Event streaming concepts, topic partitioning, and real-time ingestion architectures.' },
+        { name: 'Apache Beam', level: 'exploring', detail: 'Unified batch and streaming pipeline graphs targeting managed runners.' },
+        { name: 'Dataflow', level: 'exploring', detail: 'Serverless execution and autoscaling for Apache Beam pipelines on GCP.' },
       ],
     },
     {
       index: '03',
       title: 'Cloud & Infrastructure',
       items: [
-        { name: 'Google Cloud', level: 'hands-on' },
-        { name: 'AWS', level: 'hands-on' },
-        { name: 'Docker', level: 'hands-on' },
-        { name: 'GitHub Actions', level: 'hands-on' },
-        { name: 'Terraform', level: 'exploring' },
+        { name: 'Google Cloud', level: 'hands-on', detail: 'BigQuery, Cloud Storage, IAM basics, and deploying lightweight data and web services.' },
+        { name: 'AWS', level: 'hands-on', detail: 'S3 object storage, EC2/compute fundamentals, and data lake layout conventions.' },
+        { name: 'Docker', level: 'hands-on', detail: 'Reproducible local dev environments, multi-stage builds, and containerized workers.' },
+        { name: 'GitHub Actions', level: 'hands-on', detail: 'Automated linting, builds, deployments, and scheduled repository data checks.' },
+        { name: 'Terraform', level: 'exploring', detail: 'Declarative cloud provisioning and repeatable infrastructure state management.' },
       ],
     },
     {
       index: '04',
       title: 'Workflow & AI',
       items: [
-        { name: 'OpenCode', level: 'hands-on' },
-        { name: 'AI Studio', level: 'hands-on' },
-        { name: 'Claude', level: 'hands-on' },
-        { name: 'Codex', level: 'hands-on' },
-        { name: 'FastAPI', level: 'hands-on' },
-        { name: 'React', level: 'hands-on' },
-        { name: 'Next.js', level: 'exploring' },
-        { name: 'RAG', level: 'hands-on' },
+        { name: 'OpenCode', level: 'hands-on', detail: 'Terminal-native agentic coding workflows for refactoring, debugging, and rapid prototyping.' },
+        { name: 'AI Studio', level: 'hands-on', detail: 'Prompt design, structured evaluation, and interactive prototype iteration.' },
+        { name: 'Claude', level: 'hands-on', detail: 'Long-context code reading, architecture critique, and technical writing assistance.' },
+        { name: 'Codex', level: 'hands-on', detail: 'Focused code generation, test scaffolding, and targeted PR review.' },
+        { name: 'FastAPI', level: 'hands-on', detail: 'Typed async Python APIs with clean Pydantic validation and auto-generated OpenAPI docs.' },
+        { name: 'React', level: 'hands-on', detail: 'Component-driven UI engineering, smooth motion, accessibility, and editorial layouts.' },
+        { name: 'Next.js', level: 'exploring', detail: 'App Router patterns, server rendering, and hybrid static-dynamic web apps.' },
+        { name: 'RAG', level: 'hands-on', detail: 'Document chunking, embeddings, hybrid retrieval, and grounded citation workflows.' },
       ],
     },
   ] as StackGroup[],

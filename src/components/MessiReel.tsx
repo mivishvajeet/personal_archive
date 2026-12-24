@@ -117,15 +117,11 @@ export const MessiReel: React.FC<MessiReelProps> = ({ soundEnabled = true }) => 
       const mv = modalVideoRef.current;
       if (!mv) return;
       mv.currentTime = t;
-      mv.muted = !soundEnabled;
-      setIsMuted(!soundEnabled);
-      void mv.play().catch(() => {
-        mv.muted = true;
-        setIsMuted(true);
-        void mv.play().catch(() => {});
-      });
+      mv.muted = true;
+      setIsMuted(true);
+      void mv.play().catch(() => {});
     });
-  }, [soundEnabled]);
+  }, []);
 
   const closeTheater = useCallback(() => {
     const mv = modalVideoRef.current;

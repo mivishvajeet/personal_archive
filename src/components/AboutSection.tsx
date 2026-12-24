@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
-import { PerchingBirds } from './PerchingBirds';
 
 interface AboutSectionProps {
   greeting: string;
@@ -8,7 +7,8 @@ interface AboutSectionProps {
   leadParagraphs: string[];
   paragraphs: string[];
   closingLine: string;
-  soundEnabled?: boolean;
+  letterRef?: React.RefObject<HTMLSpanElement | null>;
+  onTriggerRescue?: () => void;
   onOpenListening: () => void;
 }
 
@@ -18,20 +18,21 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
   leadParagraphs,
   paragraphs,
   closingLine,
-  soundEnabled = true,
+  letterRef,
+  onTriggerRescue,
   onOpenListening,
 }) => {
   const stageRef = useRef<HTMLElement | null>(null);
-  const firstLetterRef = useRef<HTMLSpanElement | null>(null);
+  const localLetterRef = useRef<HTMLSpanElement | null>(null);
+  const activeLetterRef = letterRef ?? localLetterRef;
   const hasAutoPlayedRef = useRef(false);
 
   const [expanded, setExpanded] = useState(false);
-  const [rescueTrigger, setRescueTrigger] = useState(0);
 
   // Trigger the signature 'V' fall & small-bird rescue once when scrolled into view
   useEffect(() => {
     const el = stageRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
+    if (!el || !onTriggerRescue || typeof IntersectionObserver === 'undefined') return;
     let timer = 0;
 
     const obs = new IntersectionObserver(
@@ -39,7 +40,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
         if (entry.isIntersecting && !hasAutoPlayedRef.current) {
           hasAutoPlayedRef.current = true;
           timer = window.setTimeout(() => {
-            setRescueTrigger((n) => n + 1);
+            onTriggerRescue();
           }, 950);
           obs.disconnect();
         }
@@ -52,22 +53,16 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
       obs.disconnect();
       if (timer) window.clearTimeout(timer);
     };
-  }, []);
+  }, [onTriggerRescue]);
 
   return (
     <section
       ref={stageRef}
       id="about"
+      data-bird-perch="true"
       className="reveal-section scroll-mt-14 relative overflow-visible border-t border-[var(--border-subtle)]"
       aria-labelledby="about-me"
     >
-      {/* Interactive Perching Birds — drag, throw, poke, and rescue the falling 'V' */}
-      <PerchingBirds
-        containerRef={stageRef}
-        letterRef={firstLetterRef}
-        rescueTrigger={rescueTrigger}
-        soundEnabled={soundEnabled}
-      />
 
       <div className="px-5 sm:px-6 pt-11 sm:pt-12 pb-12 sm:pb-14 space-y-5">
         {/* Heading (no inline photo rack) */}
@@ -145,13 +140,13 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
 
           <button
             type="button"
-            onClick={() => setRescueTrigger((n) => n + 1)}
+            onClick={() => onTriggerRescue?.()}
             data-cursor="Replay the bird"
             aria-label="Vishvajeet signature. Click to watch the V fall and the bird put it back."
             className="ml-auto cursor-pointer font-hand text-[30px] sm:text-[34px] leading-none text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] select-none focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] rounded-[4px]"
           >
             <span
-              ref={firstLetterRef}
+              ref={activeLetterRef}
               className="inline-block origin-bottom will-change-transform"
               style={{ transform: 'rotate(-4deg)' }}
             >

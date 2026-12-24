@@ -23,13 +23,14 @@ import { GitHubContributions } from './components/GitHubContributions';
 import { StackIcon } from './components/StackIcon';
 import { EditorialFooter } from './components/EditorialFooter';
 import { AboutSection } from './components/AboutSection';
+import { WritingSection } from './components/WritingSection';
 import { ContactSection } from './components/ContactSection';
 import { WorkSection } from './components/WorkSection';
 import { ProjectBlogPage } from './components/ProjectBlogPage';
 import { CinemaCaseStudyPage } from './components/CinemaCaseStudyPage';
-import { ScrollJourneyBeat } from './components/ScrollJourneyBeat';
 import { DotPillNotch } from './components/DotPillNotch';
 import { CursorLabel } from './components/CursorLabel';
+import { PerchingBirds } from './components/PerchingBirds';
 import { ArchiveRoomId, FoldersSection, ME_PHOTOS } from './components/FoldersSection';
 import { initAnalytics, trackPageView } from './utils/analytics';
 import { loadLiveGithubProjects } from './utils/githubProjectsClient';
@@ -139,6 +140,8 @@ const NAV_ITEMS: AkoderNavItem[] = [
   { id: 'stack', label: 'Stack' },
   { id: 'folders', label: 'Folders' },
   { id: 'bookmarks', label: 'Bookmarks' },
+  { id: 'writing', label: 'Writing' },
+  { id: 'about', label: 'About' },
   { id: 'socials', label: 'Contact' },
 ];
 
@@ -234,8 +237,16 @@ export function App() {
   // Socials copy email feedback
   const [copiedEmail, setCopiedEmail] = useState(false);
 
-  // Stack fold/unfold state
-  const [stackOpen, setStackOpen] = useState(false);
+  // Site-wide perching birds & About signature 'V' rescue trigger
+  const mainColumnRef = useRef<HTMLDivElement | null>(null);
+  const aboutLetterRef = useRef<HTMLSpanElement | null>(null);
+  const [birdRescueTrigger, setBirdRescueTrigger] = useState(0);
+  const triggerBirdRescue = useCallback(() => {
+    setBirdRescueTrigger((n) => n + 1);
+  }, []);
+
+  // Stack active expanded skill title (only one shown at a time; minimal default view)
+  const [activeStackTool, setActiveStackTool] = useState<string | null>(null);
 
   // Stack level filter
   const [stackFilter, setStackFilter] = useState<StackFilter>('all');
@@ -689,13 +700,14 @@ export function App() {
 
   const commandItems = useMemo<CommandItem[]>(
     () => [
-      { id: 'about', label: 'Hello, internet.', group: 'Sections', hint: '#about', onSelect: () => jumpToSection('about') },
       { id: 'work', label: 'Work & Projects', group: 'Sections', hint: '#work', onSelect: () => jumpToSection('work') },
       { id: 'contributions', label: 'GitHub Contributions', group: 'Sections', hint: '#contributions', onSelect: () => jumpToSection('contributions') },
       { id: 'stack', label: 'Technology Stack', group: 'Sections', hint: '#stack', onSelect: () => jumpToSection('stack') },
       { id: 'folders', label: 'Archive Folders', group: 'Sections', hint: '#folders', onSelect: () => jumpToSection('folders') },
       { id: 'bookmarks', label: 'Bookmarks', group: 'Sections', hint: '#bookmarks', onSelect: () => jumpToSection('bookmarks') },
-      { id: 'socials', label: 'Socials', group: 'Sections', hint: '#socials', onSelect: () => jumpToSection('socials') },
+      { id: 'writing', label: 'How I Think, (Writing)', group: 'Sections', hint: '#writing', onSelect: () => jumpToSection('writing') },
+      { id: 'about', label: 'About Me', group: 'Sections', hint: '#about', onSelect: () => jumpToSection('about') },
+      { id: 'socials', label: 'Contact & Socials', group: 'Sections', hint: '#socials', onSelect: () => jumpToSection('socials') },
       ...TOP_PROJECTS.map((project) => ({
         id: `project-${project.slug}`,
         label: project.title,
@@ -899,7 +911,15 @@ export function App() {
       />
 
       {/* Main 48rem (768px) Open Editorial Column */}
-      <div className="relative z-10 mx-auto w-full max-w-[48rem] bg-[var(--bg-canvas)]">
+      <div ref={mainColumnRef} className="relative z-10 mx-auto w-full max-w-[48rem] bg-[var(--bg-canvas)]">
+        {/* Site-wide Interactive Perching Birds — roam across sections & rescue the About 'V' */}
+        <PerchingBirds
+          containerRef={mainColumnRef}
+          letterRef={aboutLetterRef}
+          rescueTrigger={birdRescueTrigger}
+          soundEnabled={soundEnabled}
+        />
+
         <main id="main-content">
           {/* ===============================================================
               1. HERO — Pixelated Dithered Wave Stage + Compact Akoder Intro
@@ -969,22 +989,8 @@ export function App() {
           </section>
 
           {/* ===============================================================
-              2. ABOUT — A little about me + Perching Birds & falling 'V'
+              2. WORK — Featured Engineering Projects
              =============================================================== */}
-          <AboutSection
-            greeting={dynamicGreeting}
-            location={personal.location}
-            leadParagraphs={about.leadParagraphs}
-            paragraphs={about.paragraphs}
-            closingLine={about.closingLine}
-            soundEnabled={soundEnabled}
-            onOpenListening={() => openRoom('listening')}
-          />
-
-          {/* ===============================================================
-              3. WORK — Starts Right After About (Verified 2026 Years)
-             =============================================================== */}
-          <ScrollJourneyBeat stage="rock" />
           <WorkSection
             projects={TOP_PROJECTS}
             liveRepos={liveRepos}
@@ -996,6 +1002,7 @@ export function App() {
              =============================================================== */}
           <section
             id="contributions"
+            data-bird-perch="true"
             className="reveal-section scroll-mt-14"
             aria-labelledby="contributions-heading"
           >
@@ -1018,77 +1025,68 @@ export function App() {
           </section>
 
           {/* ===============================================================
-              5. STACK — Foldable Minimal Editorial Index
+              4. STACK — Minimal Skill Titles, Click/Touch to Expand Details
              =============================================================== */}
-          <ScrollJourneyBeat stage="roll" />
-          <section id="stack" className="reveal-section scroll-mt-14 border-t border-[var(--border-subtle)]" aria-labelledby="stack-heading">
-            <h2 id="stack-heading" className="m-0">
-              <button
-                type="button"
-                aria-expanded={stackOpen}
-                onClick={() => setStackOpen((prev) => !prev)}
-                className="group flex w-full cursor-pointer items-center justify-between gap-3 px-5 sm:px-6 py-6 sm:py-7 text-left transition-colors hover:bg-[var(--bg-section-bar)]/60 focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
-              >
-                <span className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em] text-[var(--text-primary)]">
+          <section
+            id="stack"
+            data-bird-perch="true"
+            className="reveal-section scroll-mt-14 border-t border-[var(--border-subtle)]"
+            aria-labelledby="stack-heading"
+          >
+            <div className="ak-section-heading flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-baseline gap-3">
+                <h2
+                  id="stack-heading"
+                  className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]"
+                >
                   Stack
+                </h2>
+                <span className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                  {totalStackTools} tools
                 </span>
-                <span className="inline-flex items-center gap-2.5 font-mono-code text-[11px] font-normal text-[var(--text-faint)]">
-                  <span className="tabular-nums">
-                    {stack.length} groups · {totalStackTools} tools
-                  </span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:text-[var(--text-primary)] ${
-                      stackOpen ? 'rotate-180' : 'rotate-0'
-                    }`}
-                    aria-hidden="true"
-                  />
-                </span>
-              </button>
-            </h2>
+              </div>
 
-            <div
-              className={`grid transition-[grid-template-rows,opacity] duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                stackOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-              }`}
-              aria-hidden={!stackOpen}
-            >
-              <div className="overflow-hidden">
-                <div className="px-5 sm:px-6 pb-2.5 flex items-center justify-between gap-3 border-b border-[var(--border-subtle)]">
-                  <span className="font-mono-code text-[10.5px] text-[var(--text-faint)]">
-                    Filter by familiarity
-                  </span>
-                  <div className="flex items-center gap-4 font-mono-code text-[11px]" role="group" aria-label="Filter stack by familiarity">
-                    {(['all', 'hands-on', 'exploring'] as StackFilter[]).map((level) => {
-                      const active = stackFilter === level;
-                      const label =
-                        level === 'all' ? 'All' : level === 'hands-on' ? 'Hands-on' : 'Exploring';
-                      return (
-                        <button
-                          key={level}
-                          type="button"
-                          tabIndex={stackOpen ? 0 : -1}
-                          onClick={() => setStackFilter(level)}
-                          aria-pressed={active}
-                          className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
-                            active
-                              ? 'text-[var(--text-primary)] underline underline-offset-4'
-                              : 'text-[var(--text-faint)] hover:text-[var(--text-secondary)]'
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="divide-y divide-[var(--border-subtle)]">
-                  {filteredStack.map((group) => (
-                    <div
-                      key={group.index}
-                      className="px-5 sm:px-6 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-baseline gap-2.5 sm:gap-8"
+              <div
+                className="flex items-center gap-4 font-mono-code text-[11px]"
+                role="group"
+                aria-label="Filter stack by familiarity"
+              >
+                {(['all', 'hands-on', 'exploring'] as StackFilter[]).map((level) => {
+                  const active = stackFilter === level;
+                  const label =
+                    level === 'all' ? 'All' : level === 'hands-on' ? 'Hands-on' : 'Exploring';
+                  return (
+                    <button
+                      key={level}
+                      type="button"
+                      onClick={() => {
+                        setStackFilter(level);
+                        setActiveStackTool(null);
+                      }}
+                      aria-pressed={active}
+                      className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
+                        active
+                          ? 'text-[var(--text-primary)] underline underline-offset-4'
+                          : 'text-[var(--text-faint)] hover:text-[var(--text-secondary)]'
+                      }`}
                     >
-                      <div className="sm:w-48 shrink-0 flex items-baseline gap-3">
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="divide-y divide-[var(--border-subtle)]">
+              {filteredStack.map((group) => {
+                const expandedInGroup = group.items.find((i) => i.name === activeStackTool) ?? null;
+                return (
+                  <div
+                    key={group.index}
+                    className="px-5 sm:px-6 py-4 sm:py-5"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-8">
+                      <div className="sm:w-48 shrink-0 flex items-baseline gap-3 pt-1">
                         <span className="font-mono-code text-[11px] tabular-nums text-[var(--text-faint)]">
                           {group.index}
                         </span>
@@ -1097,37 +1095,69 @@ export function App() {
                         </h3>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
-                        {group.items.map((tech) => (
-                          <span
-                            key={tech.name}
-                            title={
-                              tech.level === 'exploring'
-                                ? `${tech.name} — currently exploring`
-                                : `${tech.name} — hands-on`
-                            }
-                            className={`inline-flex items-center gap-1.5 text-[13px] transition-colors ${
-                              tech.level === 'hands-on'
-                                ? 'text-[var(--text-primary)]'
-                                : 'text-[var(--text-faint)]'
-                            }`}
-                          >
-                            <StackIcon name={tech.name} />
-                            <span className="whitespace-nowrap">{tech.name}</span>
-                          </span>
-                        ))}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+                          {group.items.map((tech) => {
+                            const isExpanded = activeStackTool === tech.name;
+                            return (
+                              <button
+                                key={tech.name}
+                                type="button"
+                                aria-expanded={isExpanded}
+                                onClick={() =>
+                                  setActiveStackTool((prev) => (prev === tech.name ? null : tech.name))
+                                }
+                                className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1.5 text-[13px] transition-colors duration-200 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+                                  isExpanded
+                                    ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-canvas)] font-medium'
+                                    : tech.level === 'hands-on'
+                                      ? 'border-[var(--border-subtle)] bg-transparent text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]'
+                                      : 'border-[var(--border-subtle)] bg-transparent text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                                }`}
+                              >
+                                <StackIcon name={tech.name} />
+                                <span className="whitespace-nowrap">{tech.name}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Single-skill detail disclosure (only visible on click/touch) */}
+                        <div
+                          className={`grid transition-[grid-template-rows,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            expandedInGroup
+                              ? 'grid-rows-[1fr] opacity-100 mt-3'
+                              : 'grid-rows-[0fr] opacity-0'
+                          }`}
+                          aria-hidden={!expandedInGroup}
+                        >
+                          <div className="overflow-hidden">
+                            {expandedInGroup && (
+                              <div className="border-t border-[var(--border-subtle)] pt-3 pb-1 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
+                                <div className="flex items-baseline justify-between gap-3">
+                                  <span className="font-medium text-[var(--text-primary)]">
+                                    {expandedInGroup.name}
+                                  </span>
+                                  <span className="font-mono-code text-[10.5px] uppercase tracking-[0.05em] text-[var(--text-faint)]">
+                                    {expandedInGroup.level === 'exploring' ? 'Exploring' : 'Hands-on'}
+                                  </span>
+                                </div>
+                                <p className="mt-1 max-w-[60ch]">{expandedInGroup.detail}</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
+                  </div>
+                );
+              })}
             </div>
           </section>
 
           {/* ===============================================================
-              6. FOLDERS — Four Distinct Editorial Archive Rooms
+              5. FOLDERS — Four Distinct Editorial Archive Rooms
              =============================================================== */}
-          <ScrollJourneyBeat stage="bloom" />
           <FoldersSection
             activeRoom={activeRoom}
             activePhotoId={activePhotoId}
@@ -1153,6 +1183,7 @@ export function App() {
              =============================================================== */}
           <section
             id="bookmarks"
+            data-bird-perch="true"
             className="reveal-section scroll-mt-14"
             aria-labelledby="bookmarks-heading"
           >
@@ -1218,7 +1249,28 @@ export function App() {
           </section>
 
           {/* ===============================================================
-              8. CONTACT — Adenekan-Inspired Interactive Contact & Socials
+              7. WRITING — "How I Think," Personal Editorial & Reflections
+             =============================================================== */}
+          <WritingSection
+            onOpenCaseStudy={() => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug)}
+          />
+
+          {/* ===============================================================
+              8. ABOUT — Separated Personal Section (Right Above Contact)
+             =============================================================== */}
+          <AboutSection
+            greeting={dynamicGreeting}
+            location={personal.location}
+            leadParagraphs={about.leadParagraphs}
+            paragraphs={about.paragraphs}
+            closingLine={about.closingLine}
+            letterRef={aboutLetterRef}
+            onTriggerRescue={triggerBirdRescue}
+            onOpenListening={() => openRoom('listening')}
+          />
+
+          {/* ===============================================================
+              9. CONTACT — Adenekan-Inspired Interactive Contact & Socials
              =============================================================== */}
           <ContactSection
             email={personal.email}
@@ -1229,8 +1281,6 @@ export function App() {
             onCopyEmail={handleCopyEmail}
           />
         </main>
-
-        <ScrollJourneyBeat stage="grow" />
 
         {/* Akoder Centered Blur-Reveal Quote + Chai Colophon + Rising Nocturne Horizon Footer */}
         <EditorialFooter personal={personal} theme={theme} />

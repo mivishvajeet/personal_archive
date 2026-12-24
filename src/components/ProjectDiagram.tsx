@@ -7,11 +7,12 @@ interface ProjectDiagramProps {
 }
 
 const NANDED_COMPOSITION = [
-  { label: 'ICDS Anganwadis', count: 4121, share: 64.9 },
-  { label: 'Revenue villages', count: 1588, share: 25.0 },
-  { label: 'Health facilities', count: 507, share: 8.0 },
-  { label: 'NFHS-5 indicators', count: 104, share: 1.6 },
-  { label: 'IDSP bulletins', count: 29, share: 0.45 },
+  { label: 'ICDS Anganwadis', count: 4121, share: 60.4 },
+  { label: 'Revenue villages', count: 1588, share: 23.3 },
+  { label: 'Health facilities', count: 508, share: 7.4 },
+  { label: 'WASH & context pts', count: 285, share: 4.2 },
+  { label: 'NFHS-5 / 6 & HMIS', count: 251, share: 3.7 },
+  { label: 'IDSP bulletins (10–26)', count: 60, share: 0.88 },
   { label: 'Medical colleges', count: 5, share: 0.08 },
 ];
 
@@ -175,15 +176,15 @@ function NandedHealthDiagram() {
       {/* Compact reconciliation pipeline */}
       <div className="flex flex-wrap items-center gap-2 font-mono-code text-[10.5px] text-[var(--text-muted)]">
         <span className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[var(--text-primary)]">
-          61 sources · 18 datasets
+          114 sources · 24 datasets
         </span>
         <span aria-hidden="true" className="text-[var(--text-faint)]">→</span>
         <span className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1">
-          Audit · 114 repaired · 86 quarantined
+          Audit · 116 repaired · 85 quarantined
         </span>
         <span aria-hidden="true" className="text-[var(--text-faint)]">→</span>
         <span className="rounded-[4px] border border-[var(--text-primary)]/40 bg-[var(--bg-canvas)] px-2.5 py-1 text-[var(--text-primary)]">
-          6,354-record MapLibre atlas
+          6,386 core + 432 ext. atlas
         </span>
       </div>
 

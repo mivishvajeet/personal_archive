@@ -10,6 +10,8 @@ import {
   Grid,
   Layers,
   Shuffle,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import type { FavoriteAlbum, InterestItem, ReadingShelfItem } from '../data/portfolioData';
@@ -27,8 +29,11 @@ type GalleryViewMode = 'contact' | 'deck';
 export interface MePhoto {
   id: string;
   frame: string;
+  kind?: 'photo' | 'video';
   src: string;
+  smSrc: string;
   thumb: string;
+  poster?: string;
   title: string;
   place: string;
   note: string;
@@ -37,36 +42,101 @@ export interface MePhoto {
   objectPosition: string;
 }
 
+export const PASSPORT_PHOTO_ID = 'passport-id';
+
 export const ME_PHOTOS: MePhoto[] = [
   {
-    id: 'ladakh-himalayan',
+    id: 'golden-pass-himalayan',
     frame: '01',
-    src: '/assets/me/ladakh-himalayan.webp',
-    thumb: '/assets/me/ladakh-himalayan.thumb.webp',
-    title: 'High valley pause',
-    place: 'Ladakh',
-    note: 'Quiet valley, cold river, and a Royal Enfield Himalayan idling by the stones.',
+    kind: 'photo',
+    src: '/assets/me/golden-pass-himalayan.webp',
+    smSrc: '/assets/me/golden-pass-himalayan.sm.webp',
+    thumb: '/assets/me/golden-pass-himalayan.thumb.webp',
+    title: 'Golden pass stop',
+    place: 'Ladakh highway',
+    note: 'Dusty denim jacket, helmet on the mirror, and golden hills stretching forever.',
     chapter: 'roads',
     orientation: 'portrait',
-    objectPosition: '50% 78%',
+    objectPosition: '50% 52%',
   },
   {
-    id: 'misty-balcony-laptop',
+    id: 'ladakh-river-bike',
     frame: '02',
-    src: '/assets/me/misty-balcony-laptop.webp',
-    thumb: '/assets/me/misty-balcony-laptop.thumb.webp',
-    title: 'Shipping in the clouds',
-    place: 'Hillside balcony',
-    note: 'Yellow railing, pine fog rolling past, and a laptop open under a Pink Floyd tee.',
-    chapter: 'quiet',
-    orientation: 'portrait',
-    objectPosition: '30% 78%',
+    kind: 'photo',
+    src: '/assets/me/ladakh-river-bike.webp',
+    smSrc: '/assets/me/ladakh-river-bike.sm.webp',
+    thumb: '/assets/me/ladakh-river-bike.thumb.webp',
+    title: 'Valley by the river',
+    place: 'Ladakh',
+    note: 'White-and-red Himalayan parked on river stones with wide mountain light behind.',
+    chapter: 'roads',
+    orientation: 'landscape',
+    objectPosition: '55% 46%',
   },
   {
-    id: 'charminar-night',
+    id: 'valley-flannel',
     frame: '03',
-    src: '/assets/me/charminar-night.webp',
-    thumb: '/assets/me/charminar-night.thumb.webp',
+    kind: 'photo',
+    src: '/assets/me/valley-flannel.webp',
+    smSrc: '/assets/me/valley-flannel.sm.webp',
+    thumb: '/assets/me/valley-flannel.thumb.webp',
+    title: 'Between the poplars',
+    place: 'Mountain ridge',
+    note: 'Cold valley air, green flannel, and pale blue peaks fading behind the trees.',
+    chapter: 'roads',
+    orientation: 'portrait',
+    objectPosition: '50% 42%',
+  },
+  {
+    id: 'ladakh-dog-shades',
+    frame: '04',
+    kind: 'photo',
+    src: '/assets/me/ladakh-dog-shades.webp',
+    smSrc: '/assets/me/ladakh-dog-shades.sm.webp',
+    thumb: '/assets/me/ladakh-dog-shades.thumb.webp',
+    title: 'Brief truce at altitude',
+    place: 'Ladakh',
+    note: 'Shared ten quiet minutes in the sun with a local mountain dog who had better posture than me.',
+    chapter: 'roads',
+    orientation: 'portrait',
+    objectPosition: '52% 38%',
+  },
+  {
+    id: 'leh-street-crew',
+    frame: '05',
+    kind: 'photo',
+    src: '/assets/me/leh-street-crew.webp',
+    smSrc: '/assets/me/leh-street-crew.sm.webp',
+    thumb: '/assets/me/leh-street-crew.thumb.webp',
+    title: 'Old town walk',
+    place: 'Leh · Street',
+    note: 'Sunglasses on, hollyhocks by the mud wall, and snowy peaks peeking above the lane.',
+    chapter: 'gatherings',
+    orientation: 'portrait',
+    objectPosition: '50% 42%',
+  },
+  {
+    id: 'auto-rickshaw-clip',
+    frame: '06',
+    kind: 'video',
+    src: '/assets/me/auto-rickshaw-clip.mp4',
+    smSrc: '/assets/me/auto-rickshaw-clip.poster.webp',
+    thumb: '/assets/me/auto-rickshaw-clip.thumb.webp',
+    poster: '/assets/me/auto-rickshaw-clip.poster.webp',
+    title: 'Auto ride passing through',
+    place: 'Afternoon reel · 2s',
+    note: 'Muted by default. Sunlight bouncing off the hood of an auto mid-commute.',
+    chapter: 'roads',
+    orientation: 'landscape',
+    objectPosition: '55% 40%',
+  },
+  {
+    id: 'charminar-night-market',
+    frame: '07',
+    kind: 'photo',
+    src: '/assets/me/charminar-night-market.webp',
+    smSrc: '/assets/me/charminar-night-market.sm.webp',
+    thumb: '/assets/me/charminar-night-market.thumb.webp',
     title: 'Late walk by the arches',
     place: 'Charminar · Night market',
     note: 'Hood up, cap tilted, wandering through street lights beneath the old stone.',
@@ -75,124 +145,257 @@ export const ME_PHOTOS: MePhoto[] = [
     objectPosition: '46% 32%',
   },
   {
-    id: 'golden-pass-bike',
-    frame: '04',
-    src: '/assets/me/golden-pass-bike.webp',
-    thumb: '/assets/me/golden-pass-bike.thumb.webp',
-    title: 'Packing up for the pass',
-    place: 'Ladakh',
-    note: 'Checking gear beside the bike before the road cuts straight into golden hills.',
-    chapter: 'roads',
-    orientation: 'landscape',
-    objectPosition: '50% 56%',
-  },
-  {
-    id: 'blue-lake',
-    frame: '05',
-    src: '/assets/me/blue-lake.webp',
-    thumb: '/assets/me/blue-lake.thumb.webp',
-    title: 'Still water, thin air',
-    place: 'Ladakh · Mountain lake',
-    note: 'Sharp mountain wind and a sheet of blue mirroring the brown ridges.',
-    chapter: 'roads',
-    orientation: 'portrait',
-    objectPosition: '52% 62%',
-  },
-  {
-    id: 'haldi-friends',
-    frame: '06',
-    src: '/assets/me/haldi-friends.webp',
-    thumb: '/assets/me/haldi-friends.thumb.webp',
-    title: 'Good company in yellow',
-    place: 'Haldi evening',
-    note: 'Mid-conversation laughs with friends in matching festive kurtas.',
-    chapter: 'gatherings',
-    orientation: 'landscape',
-    objectPosition: '50% 38%',
-  },
-  {
-    id: 'classic-350-mist',
-    frame: '07',
-    src: '/assets/me/classic-350-mist.webp',
-    thumb: '/assets/me/classic-350-mist.thumb.webp',
-    title: 'Parked in passing fog',
-    place: 'Mountain road',
-    note: 'Leaning on a sky-blue Classic 350 while low clouds drifted across the hills.',
-    chapter: 'roads',
-    orientation: 'portrait',
-    objectPosition: '48% 82%',
-  },
-  {
-    id: 'grey-blazer-florals',
+    id: 'grey-suit-florals',
     frame: '08',
-    src: '/assets/me/grey-blazer-florals.webp',
-    thumb: '/assets/me/grey-blazer-florals.thumb.webp',
+    kind: 'photo',
+    src: '/assets/me/grey-suit-florals.webp',
+    smSrc: '/assets/me/grey-suit-florals.sm.webp',
+    thumb: '/assets/me/grey-suit-florals.thumb.webp',
     title: 'Dressed up',
     place: 'Evening reception',
     note: 'Grey blazer, navy tie, round glasses, and warm chandelier light.',
     chapter: 'gatherings',
     orientation: 'portrait',
-    objectPosition: '48% 36%',
+    objectPosition: '48% 32%',
   },
   {
-    id: 'magnetic-hill',
+    id: 'kurta-fairy-lights',
     frame: '09',
-    src: '/assets/me/magnetic-hill.webp',
-    thumb: '/assets/me/magnetic-hill.thumb.webp',
-    title: 'Gravity check',
-    place: 'Magnetic Hill · Ladakh',
-    note: 'Standing below a towering canyon wall as an army bus rolled past the signpost.',
-    chapter: 'roads',
-    orientation: 'portrait',
-    objectPosition: '50% 60%',
-  },
-  {
-    id: 'foggy-ridge',
-    frame: '10',
-    src: '/assets/me/foggy-ridge.webp',
-    thumb: '/assets/me/foggy-ridge.thumb.webp',
-    title: 'Somewhere above the mist',
-    place: 'Hilltop wall',
-    note: 'Five minutes of thick white fog and checking messages with nowhere to rush.',
-    chapter: 'quiet',
-    orientation: 'portrait',
-    objectPosition: '50% 56%',
-  },
-  {
-    id: 'wedding-lights-kurta',
-    frame: '11',
-    src: '/assets/me/wedding-lights-kurta.webp',
-    thumb: '/assets/me/wedding-lights-kurta.thumb.webp',
+    kind: 'photo',
+    src: '/assets/me/kurta-fairy-lights.webp',
+    smSrc: '/assets/me/kurta-fairy-lights.sm.webp',
+    thumb: '/assets/me/kurta-fairy-lights.thumb.webp',
     title: 'Under string lights',
     place: 'Wedding night',
     note: 'Patterned blue kurta, dark waistcoat, and curtains of warm bulbs.',
     chapter: 'gatherings',
     orientation: 'portrait',
-    objectPosition: '50% 28%',
+    objectPosition: '50% 26%',
   },
   {
-    id: 'biryani-table',
-    frame: '12',
-    src: '/assets/me/biryani-table.webp',
-    thumb: '/assets/me/biryani-table.thumb.webp',
-    title: 'Pause for biryani',
-    place: 'Outdoor table',
-    note: 'Mid-bite seriousness over a warm bowl of biryani and a tall glass of nimbu pani.',
+    id: 'barca-courtyard-color',
+    frame: '10',
+    kind: 'photo',
+    src: '/assets/me/barca-courtyard-color.webp',
+    smSrc: '/assets/me/barca-courtyard-color.sm.webp',
+    thumb: '/assets/me/barca-courtyard-color.thumb.webp',
+    title: 'Blaugrana in the green',
+    place: 'Courtyard wall',
+    note: 'Mossy stone wall, retro Barca shirt, red sneakers, checking the score.',
     chapter: 'quiet',
     orientation: 'portrait',
-    objectPosition: '46% 32%',
+    objectPosition: '42% 48%',
   },
   {
-    id: 'mountain-river',
-    frame: '13',
-    src: '/assets/me/mountain-river.webp',
-    thumb: '/assets/me/mountain-river.thumb.webp',
-    title: 'Glacial stream',
-    place: 'Ladakh · Canyon river',
-    note: 'Ice-cold snowmelt rushing past smooth white boulders beneath sheer rock walls.',
-    chapter: 'roads',
+    id: 'bw-barca-tree',
+    frame: '11',
+    kind: 'photo',
+    src: '/assets/me/bw-barca-tree.webp',
+    smSrc: '/assets/me/bw-barca-tree.sm.webp',
+    thumb: '/assets/me/bw-barca-tree.thumb.webp',
+    title: 'Monochrome under the canopy',
+    place: 'Hillside · B&W',
+    note: 'Same shirt, different mood — bark texture and dappled light in black and white.',
+    chapter: 'quiet',
     orientation: 'portrait',
-    objectPosition: '60% 66%',
+    objectPosition: '56% 62%',
+  },
+  {
+    id: 'sunburst-guitar-room',
+    frame: '12',
+    kind: 'photo',
+    src: '/assets/me/sunburst-guitar-room.webp',
+    smSrc: '/assets/me/sunburst-guitar-room.sm.webp',
+    thumb: '/assets/me/sunburst-guitar-room.thumb.webp',
+    title: 'Six strings after dusk',
+    place: 'At home',
+    note: 'Working out a chord progression on a sunburst electric against pink walls.',
+    chapter: 'quiet',
+    orientation: 'portrait',
+    objectPosition: '50% 72%',
+  },
+  {
+    id: 'archway-glimpse-clip',
+    frame: '13',
+    kind: 'video',
+    src: '/assets/me/archway-glimpse-clip.mp4',
+    smSrc: '/assets/me/archway-glimpse-clip.poster.webp',
+    thumb: '/assets/me/archway-glimpse-clip.thumb.webp',
+    poster: '/assets/me/archway-glimpse-clip.poster.webp',
+    title: 'Carved arch ceiling',
+    place: 'Quiet moment · 4s',
+    note: 'Muted by default. Backwards cap, looking around the room before catching the lens.',
+    chapter: 'quiet',
+    orientation: 'portrait',
+    objectPosition: '50% 44%',
+  },
+  {
+    id: 'canopy-squad',
+    frame: '14',
+    kind: 'photo',
+    src: '/assets/me/canopy-squad.webp',
+    smSrc: '/assets/me/canopy-squad.sm.webp',
+    thumb: '/assets/me/canopy-squad.thumb.webp',
+    title: 'Under the straw canopy',
+    place: 'Afternoon out',
+    note: 'Everyone crowded onto one wooden booth laughing over tea and lunch.',
+    chapter: 'gatherings',
+    orientation: 'portrait',
+    objectPosition: '50% 40%',
+  },
+  {
+    id: 'canopy-four-selfie',
+    frame: '15',
+    kind: 'photo',
+    src: '/assets/me/canopy-four-selfie.webp',
+    smSrc: '/assets/me/canopy-four-selfie.sm.webp',
+    thumb: '/assets/me/canopy-four-selfie.thumb.webp',
+    title: 'Second frame at the booth',
+    place: 'Same afternoon',
+    note: 'Four friends, one lens, nobody ready at the same second.',
+    chapter: 'gatherings',
+    orientation: 'portrait',
+    objectPosition: '50% 44%',
+  },
+  {
+    id: 'green-window-cafe',
+    frame: '16',
+    kind: 'photo',
+    src: '/assets/me/green-window-cafe.webp',
+    smSrc: '/assets/me/green-window-cafe.sm.webp',
+    thumb: '/assets/me/green-window-cafe.thumb.webp',
+    title: 'Corner table by the windows',
+    place: 'Cafe · Afternoon',
+    note: 'Green paned glass, cleared plates, and lingering long past lunch.',
+    chapter: 'gatherings',
+    orientation: 'landscape',
+    objectPosition: '50% 38%',
+  },
+  {
+    id: 'confessional-quiet',
+    frame: '17',
+    kind: 'photo',
+    src: '/assets/me/confessional-quiet.webp',
+    smSrc: '/assets/me/confessional-quiet.sm.webp',
+    thumb: '/assets/me/confessional-quiet.thumb.webp',
+    title: 'A quiet minute',
+    place: 'Old church',
+    note: 'Barefoot on green carpet beside dark carved wood and leaded glass.',
+    chapter: 'quiet',
+    orientation: 'portrait',
+    objectPosition: '46% 42%',
+  },
+  {
+    id: 'bw-community-candid',
+    frame: '18',
+    kind: 'photo',
+    src: '/assets/me/bw-community-candid.webp',
+    smSrc: '/assets/me/bw-community-candid.sm.webp',
+    thumb: '/assets/me/bw-community-candid.thumb.webp',
+    title: 'Crowd in monochrome',
+    place: 'Gathering · B&W',
+    note: 'One sharp frame out of a noisy afternoon.',
+    chapter: 'gatherings',
+    orientation: 'landscape',
+    objectPosition: '50% 38%',
+  },
+  {
+    id: 'waterside-lights',
+    frame: '19',
+    kind: 'photo',
+    src: '/assets/me/waterside-lights.webp',
+    smSrc: '/assets/me/waterside-lights.sm.webp',
+    thumb: '/assets/me/waterside-lights.thumb.webp',
+    title: 'Lights across the water',
+    place: 'Lakefront · Night',
+    note: 'City reflections shaking across dark water after a long evening walk.',
+    chapter: 'quiet',
+    orientation: 'landscape',
+    objectPosition: '50% 50%',
+  },
+  {
+    id: 'toddler-beanie-hold',
+    frame: '20',
+    kind: 'photo',
+    src: '/assets/me/toddler-beanie-hold.webp',
+    smSrc: '/assets/me/toddler-beanie-hold.sm.webp',
+    thumb: '/assets/me/toddler-beanie-hold.thumb.webp',
+    title: 'Little captain in red knit',
+    place: 'Family',
+    note: 'Checking out everything except the camera.',
+    chapter: 'gatherings',
+    orientation: 'portrait',
+    objectPosition: '50% 32%',
+  },
+  {
+    id: 'couch-polaroid-kids',
+    frame: '21',
+    kind: 'photo',
+    src: '/assets/me/couch-polaroid-kids.webp',
+    smSrc: '/assets/me/couch-polaroid-kids.sm.webp',
+    thumb: '/assets/me/couch-polaroid-kids.thumb.webp',
+    title: 'Sofa print with the crew',
+    place: 'Home · Print',
+    note: 'Four kids, one sofa, and the original instant print kept intact.',
+    chapter: 'gatherings',
+    orientation: 'landscape',
+    objectPosition: '52% 45%',
+  },
+  {
+    id: 'neon-party-selfie',
+    frame: '22',
+    kind: 'photo',
+    src: '/assets/me/neon-party-selfie.webp',
+    smSrc: '/assets/me/neon-party-selfie.sm.webp',
+    thumb: '/assets/me/neon-party-selfie.thumb.webp',
+    title: 'Pink floodlights',
+    place: 'Night out',
+    note: 'Too loud to talk, bright magenta everywhere, snapped anyway.',
+    chapter: 'gatherings',
+    orientation: 'landscape',
+    objectPosition: '50% 35%',
+  },
+  {
+    id: 'gym-gnr-mirror',
+    frame: '23',
+    kind: 'photo',
+    src: '/assets/me/gym-gnr-mirror.webp',
+    smSrc: '/assets/me/gym-gnr-mirror.sm.webp',
+    thumb: '/assets/me/gym-gnr-mirror.thumb.webp',
+    title: 'Guns N’ Roses & early sets',
+    place: 'Gym mirror',
+    note: 'Cap low, hoodie on, before the day actually starts.',
+    chapter: 'quiet',
+    orientation: 'portrait',
+    objectPosition: '50% 30%',
+  },
+  {
+    id: 'gym-black-jacket',
+    frame: '24',
+    kind: 'photo',
+    src: '/assets/me/gym-black-jacket.webp',
+    smSrc: '/assets/me/gym-black-jacket.sm.webp',
+    thumb: '/assets/me/gym-black-jacket.thumb.webp',
+    title: 'Post-session quiet',
+    place: 'Gym mirror',
+    note: 'Earbuds in, water bottle by the bench, ready to head back.',
+    chapter: 'quiet',
+    orientation: 'portrait',
+    objectPosition: '50% 26%',
+  },
+  {
+    id: 'passport-id',
+    frame: 'ID',
+    kind: 'photo',
+    src: '/assets/me/passport-id.webp',
+    smSrc: '/assets/me/passport-id.sm.webp',
+    thumb: '/assets/me/passport-id.thumb.webp',
+    title: 'Passport print',
+    place: 'Official edition · Nanded',
+    note: 'Rescued straight off the concrete, straightened, and pinned to the archive.',
+    chapter: 'quiet',
+    orientation: 'portrait',
+    objectPosition: '50% 28%',
   },
 ];
 
@@ -472,6 +675,8 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
   const [dragX, setDragX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [deckFling, setDeckFling] = useState<'left' | 'right' | null>(null);
+  const [lightboxMuted, setLightboxMuted] = useState(true);
+  const lightboxVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const dragStartRef = useRef<{ x: number; moved: boolean } | null>(null);
   const touchStartX = useRef<number | null>(null);
@@ -539,10 +744,33 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
   const booksInterest = interestById.get('books');
   const philosophyInterest = interestById.get('philosophy');
 
+  // Always reset lightbox video mute to true on photo/video change
+  useEffect(() => {
+    setLightboxMuted(true);
+    if (lightboxVideoRef.current) {
+      lightboxVideoRef.current.muted = true;
+    }
+  }, [activePhotoId]);
+
+  const passportPhoto = useMemo(
+    () => ME_PHOTOS.find((p) => p.id === PASSPORT_PHOTO_ID) ?? null,
+    []
+  );
+
   const visiblePhotos = useMemo(() => {
     if (chapter === 'all') return ME_PHOTOS;
     return ME_PHOTOS.filter((p) => p.chapter === chapter);
   }, [chapter]);
+
+  // Grid excludes passport photo only when it is featured inside the Passport ID header card
+  const showPassportFeature = chapter === 'all' || chapter === 'quiet';
+  const gridPhotos = useMemo(
+    () =>
+      showPassportFeature
+        ? visiblePhotos.filter((p) => p.id !== PASSPORT_PHOTO_ID)
+        : visiblePhotos,
+    [showPassportFeature, visiblePhotos]
+  );
 
   const orderedDeck = useMemo(() => {
     const allowed = new Set(visiblePhotos.map((p) => p.id));
@@ -741,6 +969,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
          ================================================================= */}
       <section
         id="folders"
+        data-bird-perch="true"
         className="reveal-section scroll-mt-14"
         aria-labelledby="folders-heading"
       >
@@ -761,23 +990,23 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
             <FolderTile
               room="rack"
               label="Off the Rack"
-              meta={`${ME_PHOTOS.length} photos`}
+              meta="23 photos · 2 clips"
               cursorLabel="Open Off the Rack"
               cursorIcon="folder"
               expanded={activeRoom === 'rack'}
               onOpen={() => onOpenRoom('rack')}
               stack={[
                 {
-                  src: '/assets/me/charminar-night.thumb.webp',
-                  objectPosition: '46% 30%',
+                  src: '/assets/me/charminar-night-market.thumb.webp',
+                  objectPosition: '46% 32%',
                 },
                 {
-                  src: '/assets/me/misty-balcony-laptop.thumb.webp',
-                  objectPosition: '28% 78%',
+                  src: '/assets/me/passport-id.thumb.webp',
+                  objectPosition: '50% 24%',
                 },
                 {
-                  src: '/assets/me/ladakh-himalayan.thumb.webp',
-                  objectPosition: '50% 78%',
+                  src: '/assets/me/golden-pass-himalayan.thumb.webp',
+                  objectPosition: '50% 50%',
                 },
               ]}
             />
@@ -1024,15 +1253,75 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                 className="folder-room-stage flex-1 overflow-y-auto px-4 sm:px-8 pt-6 pb-8 sm:py-9"
               >
                 <div className="mx-auto max-w-5xl">
-                  <div className="mb-6 sm:hidden">
-                    <h3 className="font-serif-editorial text-[34px] leading-[1.05] text-[var(--text-primary)]">
-                      Off the Rack
-                    </h3>
-                  </div>
+                  {/* Creative Archive Passport ID Card — featuring cropped physical print */}
+                  {showPassportFeature && passportPhoto && (
+                    <div className="mb-10 border-b border-[var(--border-subtle)] pb-9">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-9">
+                        <button
+                          type="button"
+                          onClick={() => onOpenPhoto(passportPhoto.id)}
+                          data-cursor="Inspect ID"
+                          data-cursor-icon="expand"
+                          aria-label="Open passport photo full size"
+                          className="group relative mx-auto sm:mx-0 shrink-0 -rotate-[2deg] rounded-[3px] bg-white p-2.5 pb-4 shadow-[0_14px_34px_-14px_rgba(0,0,0,0.34),0_0_0_0.5px_rgba(0,0,0,0.12)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:rotate-0 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer"
+                        >
+                          {/* Subtle archival masking tape accent at top */}
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -top-2.5 left-1/2 h-4 w-11 -translate-x-1/2 rotate-[1.5deg] rounded-[1px] bg-[#ede6d6]/85 shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+                          />
+                          <div className="relative h-[156px] w-[122px] sm:h-[168px] sm:w-[132px] overflow-hidden bg-[#dde3ee]">
+                            <img
+                              src={passportPhoto.smSrc}
+                              srcSet={`${passportPhoto.smSrc} 640w, ${passportPhoto.src} 1004w`}
+                              sizes="132px"
+                              alt="Vishvajeet Dhawale — passport photo"
+                              loading="eager"
+                              decoding="async"
+                              className="size-full object-cover object-top"
+                            />
+                            {/* Whisper-thin embossed studio seal corner */}
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute -right-2 -bottom-2 flex size-10 items-center justify-center rounded-full border border-dashed border-[#1e293b]/35 font-mono-code text-[8px] tracking-widest text-[#1e293b]/55 -rotate-12 bg-white/40"
+                            >
+                              VD·01
+                            </span>
+                          </div>
+                          <div className="mt-2 flex items-center justify-between px-0.5">
+                            <span className="font-mono-code text-[9px] tracking-[0.06em] uppercase text-[#52525b]">
+                              ID · 35×45mm
+                            </span>
+                            <span className="font-mono-code text-[9px] text-[#71717a]">
+                              IND
+                            </span>
+                          </div>
+                        </button>
+
+                        <div className="min-w-0 flex-1 text-center sm:text-left">
+                          <p className="font-mono-code text-[11px] text-[var(--text-muted)] tracking-[0.02em]">
+                            Personal Archive · Off the Rack
+                          </p>
+                          <h3 className="mt-1.5 font-serif-editorial text-[34px] sm:text-[40px] leading-[1.06] tracking-[-0.02em] text-[var(--text-primary)]">
+                            Vishvajeet Dhawale
+                          </h3>
+                          <p className="mt-2.5 max-w-md mx-auto sm:mx-0 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
+                            Roads, family rooms, bad mirror lighting, borrowed dogs, and a passport photo lifted straight off concrete — all kept in one drawer.
+                          </p>
+                          <div className="mt-4 flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-1.5 border-t border-[var(--border-subtle)] pt-3.5 font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
+                            <span>Nanded, IN</span>
+                            <span>23 frames</span>
+                            <span>2 silent clips</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:grid-flow-dense gap-x-5 gap-y-8">
-                    {visiblePhotos.map((photo, idx) => {
+                    {gridPhotos.map((photo, idx) => {
                       const isWide = photo.orientation === 'landscape';
+                      const isVideo = photo.kind === 'video';
                       const tilt = DECK_TILTS[idx % DECK_TILTS.length];
                       return (
                         <figure
@@ -1043,21 +1332,51 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenPhoto(photo.id)}
-                            data-cursor={`Frame ${photo.frame}`}
+                            data-cursor={isVideo ? 'Play clip' : `Frame ${photo.frame}`}
                             data-cursor-icon="expand"
                             className={`relative block w-full overflow-hidden rounded-[8px] bg-[var(--bg-secondary)] shadow-[inset_0_0_0_0.5px_var(--border-subtle)] text-left transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:rotate-[var(--card-tilt)] active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer ${
                               isWide ? 'aspect-[4/3] sm:aspect-[16/10]' : 'aspect-[3/4]'
                             }`}
                           >
-                            <img
-                              src={photo.src}
-                              alt={`${photo.title} — ${photo.place}`}
-                              loading={idx < 4 ? 'eager' : 'lazy'}
-                              decoding="async"
-                              referrerPolicy="no-referrer"
-                              style={{ objectPosition: photo.objectPosition }}
-                              className="size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
-                            />
+                            {isVideo ? (
+                              <video
+                                src={photo.src}
+                                poster={photo.poster}
+                                muted
+                                loop
+                                autoPlay
+                                playsInline
+                                preload="metadata"
+                                aria-label={`${photo.title} — ${photo.place}`}
+                                style={{ objectPosition: photo.objectPosition }}
+                                className="size-full object-cover pointer-events-none"
+                              />
+                            ) : (
+                              <img
+                                src={photo.src}
+                                srcSet={`${photo.smSrc} 640w, ${photo.src} 1280w`}
+                                sizes={
+                                  isWide
+                                    ? '(max-width: 639px) 92vw, (max-width: 1023px) 92vw, 680px'
+                                    : '(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 330px'
+                                }
+                                alt={`${photo.title} — ${photo.place}`}
+                                loading={idx < 4 ? 'eager' : 'lazy'}
+                                decoding="async"
+                                referrerPolicy="no-referrer"
+                                style={{ objectPosition: photo.objectPosition }}
+                                className="size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                              />
+                            )}
+                            {isVideo && (
+                              <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 font-mono-code text-[10px] text-white/90"
+                              >
+                                <VolumeX className="size-3" />
+                                <span>Clip</span>
+                              </span>
+                            )}
                             <span
                               aria-hidden="true"
                               className="pointer-events-none absolute top-2.5 right-2.5 inline-flex size-7 items-center justify-center rounded-full bg-black/55 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100"
@@ -1161,15 +1480,32 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                               photo.orientation === 'landscape' ? 'aspect-[4/3]' : 'aspect-[4/5]'
                             }`}
                           >
-                            <img
-                              src={photo.src}
-                              alt={`${photo.title} — ${photo.place}`}
-                              decoding="async"
-                              referrerPolicy="no-referrer"
-                              style={{ objectPosition: photo.objectPosition }}
-                              className="size-full object-cover select-none pointer-events-none"
-                              draggable={false}
-                            />
+                            {photo.kind === 'video' ? (
+                              <video
+                                src={photo.src}
+                                poster={photo.poster}
+                                muted
+                                loop
+                                autoPlay={isTop}
+                                playsInline
+                                preload="metadata"
+                                aria-label={`${photo.title} — ${photo.place}`}
+                                style={{ objectPosition: photo.objectPosition }}
+                                className="size-full object-cover select-none pointer-events-none"
+                              />
+                            ) : (
+                              <img
+                                src={photo.src}
+                                srcSet={`${photo.smSrc} 640w, ${photo.src} 1280w`}
+                                sizes="320px"
+                                alt={`${photo.title} — ${photo.place}`}
+                                decoding="async"
+                                referrerPolicy="no-referrer"
+                                style={{ objectPosition: photo.objectPosition }}
+                                className="size-full object-cover select-none pointer-events-none"
+                                draggable={false}
+                              />
+                            )}
                           </div>
                           {isTop && (
                             <button
@@ -1598,13 +1934,49 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
               <ChevronLeft className="size-5" />
             </button>
 
-            <img
-              key={lightboxPhoto.id}
-              src={lightboxPhoto.src}
-              alt={`${lightboxPhoto.title} — ${lightboxPhoto.place}`}
-              referrerPolicy="no-referrer"
-              className="ak-modal-panel max-h-full max-w-full rounded-[8px] object-contain shadow-[0_24px_54px_-22px_rgba(0,0,0,0.42)]"
-            />
+            {lightboxPhoto.kind === 'video' ? (
+              <div className="ak-modal-panel relative flex max-h-full max-w-full items-center justify-center">
+                <video
+                  key={lightboxPhoto.id}
+                  ref={lightboxVideoRef}
+                  src={lightboxPhoto.src}
+                  poster={lightboxPhoto.poster}
+                  muted={lightboxMuted}
+                  loop
+                  autoPlay
+                  playsInline
+                  controls
+                  preload="metadata"
+                  aria-label={`${lightboxPhoto.title} — ${lightboxPhoto.place}`}
+                  className="max-h-[68vh] max-w-full rounded-[8px] bg-black object-contain shadow-[0_24px_54px_-22px_rgba(0,0,0,0.42)]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !lightboxMuted;
+                    setLightboxMuted(next);
+                    if (lightboxVideoRef.current) {
+                      lightboxVideoRef.current.muted = next;
+                    }
+                  }}
+                  aria-label={lightboxMuted ? 'Unmute video' : 'Mute video'}
+                  className="absolute top-3 right-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-black/65 px-3 font-mono-code text-[11px] text-white transition-colors hover:bg-black/80 cursor-pointer"
+                >
+                  {lightboxMuted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}
+                  <span>{lightboxMuted ? 'Muted' : 'Sound'}</span>
+                </button>
+              </div>
+            ) : (
+              <img
+                key={lightboxPhoto.id}
+                src={lightboxPhoto.src}
+                srcSet={`${lightboxPhoto.smSrc} 640w, ${lightboxPhoto.src} 1280w`}
+                sizes="95vw"
+                alt={`${lightboxPhoto.title} — ${lightboxPhoto.place}`}
+                referrerPolicy="no-referrer"
+                className="ak-modal-panel max-h-full max-w-full rounded-[8px] object-contain shadow-[0_24px_54px_-22px_rgba(0,0,0,0.42)]"
+              />
+            )}
 
             <button
               type="button"

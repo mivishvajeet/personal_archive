@@ -1,0 +1,639 @@
+{
+  "source": "live",
+  "updatedAt": "2026-12-24T16:40:27.206Z",
+  "username": "mivishvajeet",
+  "profileUrl": "https://letterboxd.com/mivishvajeet/",
+  "avatar": "https://a.ltrbxd.com/resized/avatar/upload/2/0/4/3/5/7/7/shard/avtr-0-48-0-48-crop.jpg?v=b0dc4bbd1c",
+  "stats": {
+    "films": 565,
+    "thisYear": 26,
+    "lists": 11,
+    "following": 6,
+    "followers": 5
+  },
+  "watchlistCount": 64,
+  "watched": [
+    {
+      "title": "Due Date",
+      "year": "2010",
+      "rating": null,
+      "watchedDate": "2026-12-23",
+      "rewatch": false,
+      "tmdbId": "41733",
+      "link": "https://letterboxd.com/mivishvajeet/film/due-date/",
+      "poster": "https://a.ltrbxd.com/resized/film-poster/2/3/3/2/1/23321-due-date-0-600-0-900-crop.jpg?v=12bc901de5",
+      "fallbackPoster": "https://m.media-amazon.com/images/M/MV5BMTU5MTgxODM3Nl5BMl5BanBnXkFtZTcwMjMxNDEwNA@@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Dune: Part Three",
+      "year": "2026",
+      "rating": 4,
+      "watchedDate": "2026-12-20",
+      "rewatch": false,
+      "tmdbId": "1170608",
+      "link": "https://letterboxd.com/mivishvajeet/film/dune-part-three/",
+      "poster": "https://a.ltrbxd.com/resized/film-poster/1/0/5/7/4/6/1/1057461-dune-part-three-0-600-0-900-crop.jpg?v=f577c5b9e7",
+      "fallbackPoster": "https://m.media-amazon.com/images/M/MV5BNDhiOTAwMjktZDc0ZS00MzVmLWFkNzktOGEzZTdlNzcyNDAxXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "World War Z",
+      "year": "2013",
+      "rating": null,
+      "watchedDate": "2026-12-02",
+      "rewatch": false,
+      "tmdbId": "72190",
+      "link": "https://letterboxd.com/mivishvajeet/film/world-war-z/",
+      "poster": "https://a.ltrbxd.com/resized/film-poster/5/7/2/9/2/57292-world-war-z-0-600-0-900-crop.jpg?v=9391f2d1b7",
+      "fallbackPoster": "https://m.media-amazon.com/images/M/MV5BODg3ZTM2YWQtZDE5Ny00NGNiLTkzYjgtYWVlYjNkOTg5NDI1XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Vice",
+      "year": "2018",
+      "rating": null,
+      "watchedDate": "2026-12-02",
+      "rewatch": false,
+      "tmdbId": "429197",
+      "link": "https://letterboxd.com/mivishvajeet/film/vice-2018/",
+      "poster": "https://a.ltrbxd.com/resized/film-poster/3/6/2/3/6/5/362365-vice-0-600-0-900-crop.jpg?v=69d45c87f7",
+      "fallbackPoster": "https://m.media-amazon.com/images/M/MV5BMTY1NjM0MzgxMV5BMl5BanBnXkFtZTgwNDc4NTY0NjM@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Hope",
+      "year": "2026",
+      "rating": null,
+      "watchedDate": "2026-11-15",
+      "rewatch": false,
+      "tmdbId": "1058424",
+      "link": "https://letterboxd.com/mivishvajeet/film/hope-2026/",
+      "poster": "https://a.ltrbxd.com/resized/film-poster/9/5/4/6/6/3/954663-hope-2026-0-600-0-900-crop.jpg?v=102a8bfda2",
+      "fallbackPoster": "https://m.media-amazon.com/images/M/MV5BZjE3ZDI0MmItMDIyMC00NzU2LTk2OTQtZTUxYTlkMjlkNmY3XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Ramayana: Rise of a Legend",
+      "year": "2026",
+      "rating": null,
+      "watchedDate": "2026-11-05",
+      "rewatch": false,
+      "tmdbId": "656908",
+      "link": "https://letterboxd.com/mivishvajeet/film/ramayana-rise-of-a-legend/",
+      "poster": "https://a.ltrbxd.com/resized/film-poster/5/8/2/4/6/6/582466-ramayana-rise-of-a-legend-0-600-0-900-crop.jpg?v=68491e1f52",
+      "fallbackPoster": "https://m.media-amazon.com/images/M/MV5BYWE4NWVmZjItN2Y0ZC00YmMzLThhNWEtM2VkZjA3MmFlNjdmXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Cloverfield",
+      "year": "2008",
+      "rating": null,
+      "watchedDate": "2026-10-29",
+      "rewatch": false,
+      "tmdbId": "7191",
+      "link": "https://letterboxd.com/mivishvajeet/film/cloverfield/",
+      "poster": "https://a.ltrbxd.com/resized/sm/upload/07/hp/61/ut/as01o40tJ2FhtheqeXf7bVZ0EQO-0-600-0-900-crop.jpg?v=08b1fe1af9",
+      "fallbackPoster": "https://m.media-amazon.com/images/M/MV5BOWM3NmYyMjAtMjU3YS00MDJjLThmNDItNWUzZmFmMzk5NTEyXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Mank",
+      "year": "2020",
+      "rating": null,
+      "watchedDate": "2026-08-24",
+      "rewatch": false,
+      "tmdbId": "614560",
+      "link": "https://letterboxd.com/mivishvajeet/film/mank/",
+      "poster": "https://a.ltrbxd.com/resized/film-poster/5/4/1/4/2/5/541425-mank-0-600-0-900-crop.jpg?v=a8a9533853",
+      "fallbackPoster": "https://m.media-amazon.com/images/M/MV5BOTA0NTI1ODYtZDVkMy00ZDU5LThiODgtYjEzYmNlZmUyYTg0XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Marty Supreme",
+      "year": "2025",
+      "rating": null,
+      "watchedDate": "2026-06-24",
+      "rewatch": false,
+      "tmdbId": "1317288",
+      "link": "https://letterboxd.com/mivishvajeet/film/marty-supreme/",
+      "poster": "https://a.ltrbxd.com/resized/film-poster/1/1/9/7/4/9/9/1197499-marty-supreme-0-600-0-900-crop.jpg?v=b14a26bb43",
+      "fallbackPoster": "https://m.media-amazon.com/images/M/MV5BZTRhYjI1MTItMWYwMi00MjY5LWI1OTktMzQwNzA3MWJlN2QyXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Don",
+      "year": "2006",
+      "rating": null,
+      "watchedDate": "2017-12-24",
+      "rewatch": false,
+      "tmdbId": "17501",
+      "link": "https://letterboxd.com/mivishvajeet/film/don-2006/",
+      "poster": "https://a.ltrbxd.com/resized/film-poster/4/0/9/7/4/40974-don-2006-0-600-0-900-crop.jpg?v=0ef854032a",
+      "fallbackPoster": "https://m.media-amazon.com/images/M/MV5BYjBmOTg2NTgtZTc2Mi00ZWRhLTkzMWQtMDI0YThhZTcyMzYwXkEyXkFqcGc@._V1_UX360_.jpg"
+    }
+  ],
+  "watchlist": [
+    {
+      "title": "Digger",
+      "year": "2026",
+      "slug": "digger-2026",
+      "link": "https://letterboxd.com/film/digger-2026/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BN2E0YTg1M2YtOGQyYi00NDFkLTk3NzUtYmEyNTZhYThhZDQ0XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "The Host",
+      "year": "2006",
+      "slug": "the-host",
+      "link": "https://letterboxd.com/film/the-host/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMjZkZThmZjMtZWQzMS00NGY0LThlNjUtNzEyNDRiOGRlZmQwXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "How to Make a Killing",
+      "year": "2026",
+      "slug": "how-to-make-a-killing-2026",
+      "link": "https://letterboxd.com/film/how-to-make-a-killing-2026/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BOTkwY2JjMWYtOGU4YS00ZTg0LWIzYzUtZDkxNDE5NWNkNWM1XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "The Good, the Bad, the Weird",
+      "year": "2008",
+      "slug": "the-good-the-bad-the-weird",
+      "link": "https://letterboxd.com/film/the-good-the-bad-the-weird/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMmQ1ZjI5MjItZGM4YS00ZDc5LWEzMDAtNzM2OTA1NTQyZmRkXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Iratta",
+      "year": "2023",
+      "slug": "iratta",
+      "link": "https://letterboxd.com/film/iratta/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BYmI1ZGMyYzUtOWE0NC00MThjLTgyMzEtYzY3MGI4ZWNlMzNlXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "The Summit of the Gods",
+      "year": "2021",
+      "slug": "the-summit-of-the-gods",
+      "link": "https://letterboxd.com/film/the-summit-of-the-gods/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BNWRjZjc5MWYtZWE2Zi00MmExLWFmZmQtOGZlMzUxZjAwM2RjXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Vaazhai",
+      "year": "2024",
+      "slug": "vaazhai",
+      "link": "https://letterboxd.com/film/vaazhai/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BZjFkYjY1ZjQtMDU2OS00ZTUwLWE5YmQtOGNlZGNmMzg5YTViXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "The Wrestler",
+      "year": "2008",
+      "slug": "the-wrestler",
+      "link": "https://letterboxd.com/film/the-wrestler/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMTc5MjYyOTg4MF5BMl5BanBnXkFtZTcwNDc2MzQwMg@@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Monster",
+      "year": "2023",
+      "slug": "monster-2023",
+      "link": "https://letterboxd.com/film/monster-2023/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMGJjYzVhYjEtNWYwMy00YTk5LWExMjYtNTdjODMyZTU3MzQwXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Manjummel Boys",
+      "year": "2024",
+      "slug": "manjummel-boys",
+      "link": "https://letterboxd.com/film/manjummel-boys/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMDVkOGEzZDgtYWU4Yi00MDA3LWE4YmQtYjQxNDgwNDYxNGU4XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Ela Veezha Poonchira",
+      "year": "2022",
+      "slug": "ela-veezha-poonchira",
+      "link": "https://letterboxd.com/film/ela-veezha-poonchira/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BZjk1MjM1OTMtOGYxNS00ODA5LTg3NWQtOTkxNzU4MWY5MzFkXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Mumbai Police",
+      "year": "2013",
+      "slug": "mumbai-police",
+      "link": "https://letterboxd.com/film/mumbai-police/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BYzk2NWMyMWQtMzQ5ZS00ODVkLThlMWUtYTUxMmVmZmE4NGYzXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Joji",
+      "year": "2021",
+      "slug": "joji",
+      "link": "https://letterboxd.com/film/joji/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BODc4MTNjOWMtNzZjNS00NDVlLWE4NWItMTZiNzZjMDdjYmM3XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "See How They Run",
+      "year": "2022",
+      "slug": "see-how-they-run-2022",
+      "link": "https://letterboxd.com/film/see-how-they-run-2022/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMGNiNDNlNjQtMGEzMC00NmNjLWJhYWYtODBhNjQ3Mjc2YjZmXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Come and See",
+      "year": "1985",
+      "slug": "come-and-see",
+      "link": "https://letterboxd.com/film/come-and-see/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BNDlkZmVkZDAtZGFmMS00OWIzLWJkY2YtNWE5NjNhNjhiZGE3XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "All That Breathes",
+      "year": "2022",
+      "slug": "all-that-breathes",
+      "link": "https://letterboxd.com/film/all-that-breathes/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BYTE4OTAzMTYtYTBhMi00YTE2LWExOTAtMzViN2RhMTFjNjAwXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Shaun of the Dead",
+      "year": "2004",
+      "slug": "shaun-of-the-dead",
+      "link": "https://letterboxd.com/film/shaun-of-the-dead/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BNzNjZGE4YTUtOWU3OC00Mzg2LThjNWItMzUwYzEwMDgxYmVjXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "The French Dispatch of the Liberty, Kansas Evening Sun",
+      "year": "2021",
+      "slug": "the-french-dispatch-of-the-liberty-kansas",
+      "link": "https://letterboxd.com/film/the-french-dispatch-of-the-liberty-kansas/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMTU1YmNkZWYtYmExNC00YWE1LTk2NWEtMTQ2ODhmYTA5MmZiXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "The Power of the Dog",
+      "year": "2021",
+      "slug": "the-power-of-the-dog",
+      "link": "https://letterboxd.com/film/the-power-of-the-dog/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BNzgyMzA2NDEtZWUxNy00MDNmLTllMDYtNzZmNTU5ZWVmMzhlXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Seaspiracy",
+      "year": "2021",
+      "slug": "seaspiracy",
+      "link": "https://letterboxd.com/film/seaspiracy/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BOWUzZDNjZTEtZDM1Mi00ODVkLWI4Y2UtYjAwZGVlM2YwNTg4XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Coded Bias",
+      "year": "2020",
+      "slug": "coded-bias",
+      "link": "https://letterboxd.com/film/coded-bias/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BYzY4NTdkYTQtMjU3ZS00MTZjLWJlM2UtMDkwNDU5ZDVhZTE2XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "The Witch",
+      "year": "2015",
+      "slug": "the-witch-2015",
+      "link": "https://letterboxd.com/film/the-witch-2015/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMTUyNzkwMzAxOF5BMl5BanBnXkFtZTgwMzc1OTk1NjE@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Harakiri",
+      "year": "1962",
+      "slug": "harakiri",
+      "link": "https://letterboxd.com/film/harakiri/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BZThiZjU5ZDQtZDI4Mi00ZGYyLTkzOTktYmIzZTFlZTkxYzg5XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Inside Llewyn Davis",
+      "year": "2013",
+      "slug": "inside-llewyn-davis",
+      "link": "https://letterboxd.com/film/inside-llewyn-davis/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMjAxNjcyNDQxM15BMl5BanBnXkFtZTgwNzU2NDA0MDE@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Ida",
+      "year": "2013",
+      "slug": "ida",
+      "link": "https://letterboxd.com/film/ida/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BZjVhZTUwM2MtM2FmZC00MTQyLTk5MjctZDYwNzJkYzFkNWM1XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Luca",
+      "year": "2021",
+      "slug": "luca-2021",
+      "link": "https://letterboxd.com/film/luca-2021/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMWMyNGNlZTktODVkNS00ZmMyLTk0NmUtNWVjOWU1MWMzZGMzXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Meet Joe Black",
+      "year": "1998",
+      "slug": "meet-joe-black",
+      "link": "https://letterboxd.com/film/meet-joe-black/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMjVjNjAwYWItMDc0ZC00MTEwLWJiN2MtM2U4YThjNWE5YTZmXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "The Artist",
+      "year": "2011",
+      "slug": "the-artist",
+      "link": "https://letterboxd.com/film/the-artist/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BYjEwOGZmM2QtNjY4Mi00NjI0LTkyZjItZDEzZGI1YTEzMDg1XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Nomadland",
+      "year": "2020",
+      "slug": "nomadland",
+      "link": "https://letterboxd.com/film/nomadland/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BZGNkOWQ0ZjMtMTc4Ny00NDRhLTgyMjUtNzFmZDM0MTc3N2JjXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Bad Genius",
+      "year": "2017",
+      "slug": "bad-genius",
+      "link": "https://letterboxd.com/film/bad-genius/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMjJhNTYxOGUtYWQxMS00YjYwLWFmMWItOWViN2QyZmZhNDM3XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Nineteen Eighty-Four",
+      "year": "1984",
+      "slug": "nineteen-eighty-four-1984",
+      "link": "https://letterboxd.com/film/nineteen-eighty-four-1984/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BYTlhOTc3M2QtNmRhNy00ZjhhLTg3MzgtMGRhZjhkZTEwMjUzXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Minari",
+      "year": "2020",
+      "slug": "minari",
+      "link": "https://letterboxd.com/film/minari/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BNWVmNDE3YzMtZWQ3Ny00YjhkLWEzN2QtZjNhYWNlMGI2N2NkXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Life Is Beautiful",
+      "year": "1997",
+      "slug": "life-is-beautiful",
+      "link": "https://letterboxd.com/film/life-is-beautiful/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BZTBhOGYzZjQtYzE0Mi00MGIwLWE0MWYtNzMxNTM2OTFkM2NjXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "The King of Comedy",
+      "year": "1982",
+      "slug": "the-king-of-comedy",
+      "link": "https://letterboxd.com/film/the-king-of-comedy/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BYTQxNGUwNmUtMDJhYy00ZjM1LWFjZjQtYmI5ZGY4YTZmZWQyXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Gangs of New York",
+      "year": "2002",
+      "slug": "gangs-of-new-york-2002",
+      "link": "https://letterboxd.com/film/gangs-of-new-york-2002/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMTQ0MDA0MTUtYzkzMi00NDY3LThhZDEtNGM4MWUwYzMyZDk5XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Raging Bull",
+      "year": "1980",
+      "slug": "raging-bull",
+      "link": "https://letterboxd.com/film/raging-bull/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMjlkYmYyZWQtNTZkOS00ZjA0LWEwNWUtNzE2ZGNiYjg0MjA2XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Jack Reacher: Never Go Back",
+      "year": "2016",
+      "slug": "jack-reacher-never-go-back",
+      "link": "https://letterboxd.com/film/jack-reacher-never-go-back/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BODQ3ODQ3NDI4NV5BMl5BanBnXkFtZTgwMDY1Mzk5OTE@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Defiance",
+      "year": "2008",
+      "slug": "defiance",
+      "link": "https://letterboxd.com/film/defiance/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BM2YzY2UzMDUtODM1NS00MmNlLTg0Y2EtYjhiODczMmExMGFlXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "The Machinist",
+      "year": "2004",
+      "slug": "the-machinist",
+      "link": "https://letterboxd.com/film/the-machinist/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BY2I1MmUxYmMtZjk3OC00N2MwLWI2YjAtNGQxODA1Y2I3YTI4XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Hamilton",
+      "year": "2020",
+      "slug": "hamilton-2020",
+      "link": "https://letterboxd.com/film/hamilton-2020/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BYTc3MWIyMzAtMTZmNC00YmNjLWIyZTgtMmU4NjZkYzZkOThkXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Greyhound",
+      "year": "2020",
+      "slug": "greyhound",
+      "link": "https://letterboxd.com/film/greyhound/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BZTU3YzY0NjktMmRhMC00MzYyLWI0YmUtZGJkMzJjMWYwZDZkXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Relic",
+      "year": "2020",
+      "slug": "relic",
+      "link": "https://letterboxd.com/film/relic/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMTNjYzA3OTItNzQ2NC00OTZjLWJiMzYtNWQ1YWQ5YTc0YjI2XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Ex Machina",
+      "year": "2015",
+      "slug": "ex-machina-2015",
+      "link": "https://letterboxd.com/film/ex-machina-2015/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BNzZlNjk3ZmEtYjE4ZC00YWNkLTllYjYtOTI3N2I4MmE0ZDIyXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Munich",
+      "year": "2005",
+      "slug": "munich",
+      "link": "https://letterboxd.com/film/munich/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMTcwNzYzMzMwMF5BMl5BanBnXkFtZTcwMzMzODczMQ@@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Kundun",
+      "year": "1997",
+      "slug": "kundun",
+      "link": "https://letterboxd.com/film/kundun/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BZGFjNDFkMTMtYmM0ZS00NmQwLTkzNjUtZWYwYjA0ZWMxMDI1XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Star Wars",
+      "year": "1977",
+      "slug": "star-wars",
+      "link": "https://letterboxd.com/film/star-wars/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BOGUwMDk0Y2MtNjBlNi00NmRiLTk2MWYtMGMyMDlhYmI4ZDBjXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Shrek the Third",
+      "year": "2007",
+      "slug": "shrek-the-third",
+      "link": "https://letterboxd.com/film/shrek-the-third/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BOTgyMjc3ODk2MV5BMl5BanBnXkFtZTcwMjY0MjEzMw@@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Fantastic Beasts and Where to Find Them",
+      "year": "2016",
+      "slug": "fantastic-beasts-and-where-to-find-them",
+      "link": "https://letterboxd.com/film/fantastic-beasts-and-where-to-find-them/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMjMxOTM1OTI4MV5BMl5BanBnXkFtZTgwODE5OTYxMDI@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Seven Psychopaths",
+      "year": "2012",
+      "slug": "seven-psychopaths",
+      "link": "https://letterboxd.com/film/seven-psychopaths/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMTgwMzUxMjc0M15BMl5BanBnXkFtZTcwMzQ2MjYyOA@@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Take Shelter",
+      "year": "2011",
+      "slug": "take-shelter",
+      "link": "https://letterboxd.com/film/take-shelter/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BNzgzODA5MTU3MF5BMl5BanBnXkFtZTcwODY4MDEwNg@@._V1_UX360_.jpg"
+    },
+    {
+      "title": "The Way Way Back",
+      "year": "2013",
+      "slug": "the-way-way-back",
+      "link": "https://letterboxd.com/film/the-way-way-back/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BNTU5ODk5NDg0Nl5BMl5BanBnXkFtZTcwNzQwMjI1OQ@@._V1_UX360_.jpg"
+    },
+    {
+      "title": "About Time",
+      "year": "2013",
+      "slug": "about-time",
+      "link": "https://letterboxd.com/film/about-time/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMTA1ODUzMDA3NzFeQTJeQWpwZ15BbWU3MDgxMTYxNTk@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Under the Skin",
+      "year": "2013",
+      "slug": "under-the-skin-2013",
+      "link": "https://letterboxd.com/film/under-the-skin-2013/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMTU1MDEwMDg4Nl5BMl5BanBnXkFtZTgwOTk3NTcxMTE@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Bohemian Rhapsody",
+      "year": "2018",
+      "slug": "bohemian-rhapsody",
+      "link": "https://letterboxd.com/film/bohemian-rhapsody/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMTA2NDc3Njg5NDVeQTJeQWpwZ15BbWU4MDc1NDcxNTUz._V1_UX360_.jpg"
+    },
+    {
+      "title": "Dune",
+      "year": "1984",
+      "slug": "dune",
+      "link": "https://letterboxd.com/film/dune/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMGJlMGM3NDAtOWNhMy00MWExLWI2MzEtMDQ0ZDIzZDY5ZmQ2XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Corpus Christi",
+      "year": "2019",
+      "slug": "corpus-christi-2019",
+      "link": "https://letterboxd.com/film/corpus-christi-2019/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BZWNiMjZjODMtZWI4OC00YmE4LWIwYzktY2Q4OGNhODFiMjg5XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "I'm No Longer Here",
+      "year": "2019",
+      "slug": "im-no-longer-here",
+      "link": "https://letterboxd.com/film/im-no-longer-here/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BZTM3OWZjOTQtNTA0My00YTNkLWJhY2MtNWI5YzA1ZTE2Y2QxXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "First Cow",
+      "year": "2019",
+      "slug": "first-cow",
+      "link": "https://letterboxd.com/film/first-cow/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMjNiZTA3MDYtYzRiZi00OTdiLWI5NjItMTllZDQxMWM5NTQyXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Silence",
+      "year": "2016",
+      "slug": "silence",
+      "link": "https://letterboxd.com/film/silence/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMjY3OTk0NjA2NV5BMl5BanBnXkFtZTgwNTg3Mjc2MDI@._V1_UX360_.jpg"
+    },
+    {
+      "title": "The Mind, Explained",
+      "year": "2019",
+      "slug": "the-mind-explained",
+      "link": "https://letterboxd.com/film/the-mind-explained/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BNzE3ODhiNmItMGU5Ny00ZDExLTlkMTAtMjZmY2ViZmM0NmZjXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Stalker",
+      "year": "1979",
+      "slug": "stalker",
+      "link": "https://letterboxd.com/film/stalker/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMDIzMDRiYjgtM2U1Yy00MjlhLTliODMtM2E5NDI5Njc3YmZkXkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Bonjour Tristesse",
+      "year": "1958",
+      "slug": "bonjour-tristesse",
+      "link": "https://letterboxd.com/film/bonjour-tristesse/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BMTAzOTY5NTU2NDJeQTJeQWpwZ15BbWU4MDAyNzMyMTAx._V1_UX360_.jpg"
+    },
+    {
+      "title": "Star Wars: The Rise of Skywalker",
+      "year": "2019",
+      "slug": "star-wars-the-rise-of-skywalker",
+      "link": "https://letterboxd.com/film/star-wars-the-rise-of-skywalker/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BODg5ZTNmMTUtYThlNy00NjljLWE0MGUtYmQ1NDg4NWU5MjQ1XkEyXkFqcGc@._V1_UX360_.jpg"
+    },
+    {
+      "title": "Requiem for a Dream",
+      "year": "2000",
+      "slug": "requiem-for-a-dream",
+      "link": "https://letterboxd.com/film/requiem-for-a-dream/",
+      "poster": "https://m.media-amazon.com/images/M/MV5BN2ZlMjIzZjctYzA2My00ZWYyLWI4ZjctMGI2NWYyNzFiZjAwXkEyXkFqcGc@._V1_UX360_.jpg"
+    }
+  ],
+  "lists": [
+    {
+      "title": "Bollywood Underrated Gems !",
+      "link": "https://letterboxd.com/mivishvajeet/list/bollywood-underrated-gems/",
+      "note": "Ugly City Lights Newton Udaan Bhavesh Joshi Superhero Queen Oye Lucky! Lucky Oye! Masaan Dev.D Titli ...plus 29 more. View the full list on Letterboxd .",
+      "pubDate": "Sat, 19 Jun 2021 03:28:04 +1200"
+    },
+    {
+      "title": "Beauty of Regional Cinema",
+      "link": "https://letterboxd.com/mivishvajeet/list/beauty-of-regional-cinema/",
+      "note": "Super Deluxe Killa Karnan Kumbalangi Nights The Golden Fortress Vada Chennai Thithi Village Rockstars Soorarai Pottru Meri Nimmo ...plus 41 more. View the full list on Letterboxd .",
+      "pubDate": "Fri, 18 Jun 2021 21:59:39 +1200"
+    },
+    {
+      "title": "Marathi Must Watch",
+      "link": "https://letterboxd.com/mivishvajeet/list/marathi-must-watch/",
+      "note": "Tingya Killa Shala Harishchandrachi Factory Deool Fandry Court Sairat Elizabeth Ekadashi Dashakriya ...plus 38 more. View the full list on Letterboxd .",
+      "pubDate": "Mon, 20 Jul 2020 05:40:45 +1200"
+    },
+    {
+      "title": "PERFECT CASTING",
+      "link": "https://letterboxd.com/mivishvajeet/list/perfect-casting/",
+      "note": "This list includes some of my favourite performances ever. Gandhi American Psycho Inglourious Basterds The Godfather Raging Bull Black Swan Annie Hall Molly's Game Monster No Count",
+      "pubDate": "Fri, 23 Jul 2021 19:44:41 +1200"
+    },
+    {
+      "title": "2014 - was a stand out year in film.",
+      "link": "https://letterboxd.com/mivishvajeet/list/2014-was-a-stand-out-year-in-film/",
+      "note": "This is not an exhaustive list and I apologize for missing any favorites! My fav is - INTERSTELLAR what about you? Interstellar Whiplash The Imitation Game Enemy Gone Girl Unbroken",
+      "pubDate": "Fri, 25 Jun 2021 02:23:40 +1200"
+    },
+    {
+      "title": "Best Psychological Thriller Movies",
+      "link": "https://letterboxd.com/mivishvajeet/list/best-psychological-thriller-movies/",
+      "note": "Sometimes the expectations we keep from our daily lives can decide our roller-coaster swing of emotions from one moment to the other. Talking about Psychological thrillers - is a t",
+      "pubDate": "Wed, 22 Jul 2020 19:00:22 +1200"
+    },
+    {
+      "title": "Inspired by true events !",
+      "link": "https://letterboxd.com/mivishvajeet/list/inspired-by-true-events/",
+      "note": "The Pursuit of Happyness Dunkirk Zodiac Memories of Murder Spotlight Catch Me If You Can A Beautiful Mind Rain Man Lion Into the Wild ...plus 10 more. View the full list on Letterb",
+      "pubDate": "Sun, 20 Jun 2021 05:13:33 +1200"
+    },
+    {
+      "title": "LGBTQ + Films",
+      "link": "https://letterboxd.com/mivishvajeet/list/lgbtq-films/",
+      "note": "Portrait of a Lady on Fire Moonlight C.R.A.Z.Y. Carol The Way He Looks The Summer of Sangaile A Fantastic Woman Tangerine Pariah Thelma ...plus 9 more. View the full list on Letter",
+      "pubDate": "Fri, 18 Jun 2021 21:45:22 +1200"
+    },
+    {
+      "title": "Must Watch",
+      "link": "https://letterboxd.com/mivishvajeet/list/must-watch/",
+      "note": "The Shawshank Redemption The Grand Budapest Hotel Inception Avatar 1917 Se7en The Lord of the Rings: The Fellowship of the Ring The Lord of the Rings: The Two Towers The Lord of th",
+      "pubDate": "Tue, 18 Aug 2020 05:24:25 +1200"
+    },
+    {
+      "title": "Best War Drama",
+      "link": "https://letterboxd.com/mivishvajeet/list/best-war-drama/",
+      "note": "1917 Fury Saving Private Ryan Dunkirk Schindler's List Zero Dark Thirty Come and See Empire of the Sun Full Metal Jacket Inglourious Basterds ...plus 10 more. View the full list on",
+      "pubDate": "Fri, 24 Jul 2020 08:10:43 +1200"
+    }
+  ]
+}

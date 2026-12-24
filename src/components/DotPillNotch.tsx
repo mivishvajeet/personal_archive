@@ -33,18 +33,25 @@ const SCENE_LOST_LABEL: Record<SceneId, string> = {
   fireworks: 'FINALE',
 };
 
-// Restrained OLED dot-matrix palette harmonized with adenekan.me monochrome obsidian
+// Refined vibrant OLED dot-matrix palette — crisp contrast on obsidian
 const PALETTE = [
-  '#f4f4f1', // 0: warm ivory
-  '#ffbf3f', // 1: sun / gold
-  '#ff8a4c', // 2: ember coral
-  '#efe4be', // 3: moon cream
-  '#c5d0e6', // 4: cloud / wake mist
-  '#9e9d97', // 5: warm stone meadow / pines
-  '#7e8490', // 6: slate ridge / hull
-  '#ee8b3a', // 7: warm amber flame
-  '#ff4a3a', // 8: crisp red accent / lost
+  '#f8f8f5', // 0: crisp ivory
+  '#ffc845', // 1: solar gold
+  '#ff7a52', // 2: vibrant coral
+  '#f5e8c2', // 3: warm moon cream
+  '#93d5ff', // 4: sky cyan mist
+  '#6ee7b7', // 5: mint emerald meadow
+  '#94a3c4', // 6: twilight slate
+  '#ff9f43', // 7: bright amber flame
+  '#ff4d6d', // 8: playful rose accent / lost
 ];
+
+const SCENE_ACCENTS: Record<SceneId, { dot: string; ring: string }> = {
+  horse: { dot: '#ffc845', ring: 'rgba(255, 200, 69, 0.38)' },
+  sailboat: { dot: '#38bdf8', ring: 'rgba(56, 189, 248, 0.38)' },
+  rocket: { dot: '#ff7a52', ring: 'rgba(255, 122, 82, 0.42)' },
+  fireworks: { dot: '#c084fc', ring: 'rgba(192, 132, 252, 0.42)' },
+};
 
 const TAU = Math.PI * 2;
 const hash = (a: number, b = 0) => {
@@ -1398,10 +1405,13 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
         data-open={isOpen ? 'true' : 'false'}
         className={`dot-pill-shell pointer-events-auto relative overflow-hidden bg-black text-white transition-[width,border-radius,box-shadow,transform] duration-[380ms] ${
           isOpen
-            ? 'w-[min(368px,calc(100vw-20px))] rounded-[26px]'
-            : 'w-[106px] sm:w-[138px] lg:w-[144px] rounded-full'
+            ? 'w-[min(372px,calc(100vw-20px))] rounded-[26px]'
+            : 'w-[96px] sm:w-[126px] lg:w-[132px] rounded-full'
         }`}
       >
+        {/* Whisper-thin colourful chromatic hairline rim (subtle when idle, richer when open) */}
+        <span aria-hidden="true" className="dot-pill-rainbow-rim" />
+
         {!isOpen ? (
           <button
             type="button"
@@ -1409,15 +1419,15 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
               playCue(soundEnabled, 'tap');
               onToggleOpen();
             }}
-            aria-label="Open dot display"
+            aria-label="Open dot display and mini-games"
             data-cursor="Tap for games"
             data-cursor-icon="game"
-            className="flex h-[28px] sm:h-[32px] w-full items-center justify-center px-2.5 sm:px-3 cursor-pointer transition-transform duration-150 active:scale-96"
+            className="relative z-10 flex h-[27px] sm:h-[30px] w-full items-center justify-center px-2.5 sm:px-3 cursor-pointer transition-transform duration-150 active:scale-96"
           >
             <canvas
               ref={idleCanvasRef}
               aria-hidden="true"
-              className="block h-[21px] w-[88px] sm:h-[26px] sm:w-[120px]"
+              className="block h-[20px] w-[80px] sm:h-[24px] sm:w-[108px]"
             />
           </button>
         ) : (
@@ -1558,12 +1568,51 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
             {/* Lost Overlay — crisp minimal type, tap to replay */}
             {phase === 'LOST' && (
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/55">
-                <span className="font-mono-code text-[11px] font-medium tracking-[0.14em] text-[#ff4a3a]">
+                <span className="font-mono-code text-[11px] font-medium tracking-[0.14em] text-[#ff4d6d]">
                   {SCENE_LOST_LABEL[scene]}
                 </span>
                 <span className="font-mono-code text-[10px] tracking-[0.08em] text-[#f4f4f2]/75 tabular-nums">
                   {score}{currentBest > score ? ` · best ${currentBest}` : ''} · tap to replay
                 </span>
+              </div>
+            )}
+
+            {/* Elevated Playful Games Strip — smooth hop/lift on hover & tap */}
+            {phase === 'VIEW' && (
+              <div
+                className="relative z-10 flex items-center justify-between gap-1.5 border-t border-white/10 bg-[#070709] px-3 py-2.5"
+                role="group"
+                aria-label="Choose a mini-game"
+              >
+                {SCENES.map((sc, idx) => {
+                  const selected = sc === scene;
+                  const accent = SCENE_ACCENTS[sc];
+                  return (
+                    <button
+                      key={sc}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSceneIdx(idx);
+                        resetSim();
+                        setPhase('READY');
+                        phaseRef.current = 'READY';
+                        playCue(soundEnabled, 'tap');
+                      }}
+                      style={{
+                        borderColor: selected ? accent.ring : 'rgba(255,255,255,0.09)',
+                      }}
+                      className="dot-game-tile group/game flex flex-1 items-center justify-center gap-1.5 rounded-[10px] border bg-white/[0.05] px-2 py-1.5 text-[11px] font-medium text-white/85 cursor-pointer hover:bg-white/[0.11] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70"
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{ backgroundColor: accent.dot }}
+                        className="size-1.5 shrink-0 rounded-full transition-transform duration-300 group-hover/game:scale-125"
+                      />
+                      <span className="truncate">{SCENE_LABELS[sc]}</span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

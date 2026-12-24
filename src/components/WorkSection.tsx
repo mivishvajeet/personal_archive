@@ -33,6 +33,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
   return (
     <section
       id="work"
+      data-bird-perch="true"
       className="reveal-section scroll-mt-14"
       aria-labelledby="work-heading"
     >

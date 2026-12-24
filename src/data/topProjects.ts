@@ -146,69 +146,71 @@ export const TOP_PROJECTS: TopProject[] = [
     nativeTitle: 'नांदेड आरोग्य नकाशा',
     tagline: 'Evidence-backed public-health atlas for Nanded district',
     summary:
-      'Maps 6,354 reconciled healthcare records across all 16 talukas and 1,588 revenue villages of Nanded district—covering hospitals, Anganwadis, NFHS-5 indicators, and IDSP bulletins.',
+      'Reconciles 6,386 core public-health records (plus 285 WASH/One Health context points, 93 provisional NFHS-6 rows, and 54 historical HMIS indicators) across all 16 talukas and 1,588 revenue villages of Nanded district.',
     repo: 'Nanded-Health',
     githubUrl: 'https://github.com/mivishvajeet/Nanded-Health',
     year: '2026',
     primaryLanguage: 'TypeScript',
-    technologies: ['TypeScript', 'React 19', 'Vite', 'MapLibre GL', 'Recharts', 'Python'],
-    readTime: '5 min read',
+    technologies: ['TypeScript', 'React 19', 'Vite', 'MapLibre GL', 'Recharts', 'Python', 'DuckDB', 'Vitest'],
+    readTime: '6 min read',
     stats: [
-      { value: '6,354', label: 'Reconciled records' },
-      { value: '16', label: 'Talukas mapped' },
-      { value: '61', label: 'Primary sources' },
+      { value: '6,386', label: 'Core records (+432 ext.)' },
+      { value: '114', label: 'Catalogued sources' },
+      { value: '60', label: 'IDSP bulletins (2010–26)' },
     ],
-    figureCaption: 'Fig. 02 — Proportional record breakdown and reconciliation pipeline across 18 district datasets.',
+    figureCaption:
+      'Fig. 02 — Proportional record breakdown and verification pipeline across 114 sources and 24 datasets.',
     aboutHeading: 'What Nanded Health is all about',
     aboutParagraphs: [
-      'Citizens, students, researchers, and journalists trying to understand district-level public health face scattered government directories, scanned PDF outbreak bulletins, Census spreadsheets, and household survey tables.',
-      'Nanded Health Atlas reconciles 61 primary and mirror sources across 18 datasets onto one traceable district hierarchy covering Nanded’s 3,361,292 residents—in both English and Marathi, paper-light and night-atlas themes.',
+      'Citizens, students, researchers, journalists, and public-health teams trying to examine district health rely on scattered government directories, scanned PDF outbreak bulletins, Census tables, RTI budget manuals, and household surveys.',
+      'Nanded Health Atlas reconciles 114 primary, mirror, and peer-reviewed sources across 24 datasets onto one traceable hierarchy covering Nanded’s 3,361,292 residents across 16 talukas (LGD 4095–4110) and 1,588 revenue villages—in both English and Marathi, paper-light and night-atlas themes.',
     ],
     whatWeBuilt: [
       {
-        title: 'Reconciled 6,354-Record Dataset',
+        title: 'Reconciled 6,386 Core + 432 Extended Records',
         detail:
-          'Unified 1,588 revenue villages, 507 mapped healthcare facilities (with 86 quarantined rather than guessed), 4,121 verified ICDS Anganwadis, 104 NFHS-5 indicators, 5 mapped medical colleges, and 29 verified IDSP bulletins.',
+          'Unified 1,588 lazy-loaded revenue villages, 508 mapped healthcare facilities (345 cross-verified, 116 cross-repaired, and 85 quarantined rather than guessed), 4,121 verified ICDS Anganwadis, 104 NFHS-5 indicators, 5 mapped medical colleges, and 60 IDSP bulletins—expanded with 285 DuckDB-clipped WASH/waste/veterinary/tribal-school points, 93 provisional NFHS-6 rows, and 54 historical HMIS FY 2017–19 rows.',
       },
       {
-        title: 'Interactive Vector Map Workspace',
+        title: '10-Page Editorial & MapLibre GL JS Atlas',
         detail:
-          'Full MapLibre GL JS atlas using keyless OpenFreeMap vector tiles, 11 custom HiDPI SVG healthcare icons, clustering, lazy per-taluka village layers, coordinate-repair arcs, and deep-linkable side panels.',
+          'Hash-routed 10-page platform featuring an archival landing page (live 6,386 odometer and FIG. 01 real-coordinate point cloud), keyless OpenFreeMap vector styles with Esri fallback, 11 custom HiDPI SVG healthcare icons, lazy per-taluka village & Anganwadi chunks, dashed repair arcs, and a sortable 16-taluka register with CSV export.',
       },
       {
-        title: 'Health Indicators & Surveillance Views',
+        title: '17-Year IDSP Scan, NFHS-6 Shifts, RHS & GMC RTI',
         detail:
-          'Plain-English Nanded vs. Maharashtra vs. India comparisons across 104 NFHS-5/4 indicators with Recharts, alongside verified 2021–2026 IDSP outbreak bulletins parsed from scanned PDFs.',
+          'Scanned 817 of 820 weekly IDSP PDFs (99.6%) into 60 verified bulletins (2010–2026; 2,020 clinical cases vs. 411 lab samples strictly separated), paired with provisional NFHS-6 (2023–24) comparisons, 74 4-round Maharashtra/India series (NFHS-3 → 6), transcribed MoHFW RHS 2022–23 tables, GMC Nanded’s 2026–31 Form 26G Blood Centre licence & Marathi RTI budget (2210 2481), and 10 verified PubMed PMIDs.',
       },
       {
-        title: 'Editorial Home & Register',
+        title: 'Automated Quality Gate (34/34 Vitest & Validator)',
         detail:
-          'Archival landing page featuring a real-coordinate 4,626-dot point cloud, scroll-spy record dossier, sortable 16-taluka register, specimen ledger with CSV export, and open methodology.',
+          'Verified geometry containment, coordinate bounds, privacy omissions, and catalog invariants across all 114 sources and 24 datasets using validate_data_catalog.py and 10 Vitest suites (34 passing assertions) alongside GitHub Pages deployment CI.',
       },
     ],
     decisions: [
       {
-        title: 'Quarantine uncertain coordinates instead of guessing',
+        title: 'Quarantine uncertain pins & resolve real homonyms instead of guessing',
         detail:
-          '48 foreign-district Anganwadis were excluded and 86 ambiguous facilities were quarantined rather than placed loosely on the map, while 114 verified repairs are visually traceable.',
+          '48 foreign-district Anganwadis were excluded and 85 ambiguous facilities quarantined rather than misplaced, while 116 coordinates were cross-repaired (PHC Umaribazar ~84.7 km, Chikhali Bk ~27 km), a 3-way Elegaon homonym was disambiguated (MH/NAN/2025/33/1525), and an officially mislabeled Shahdol (MP) IDSP bulletin (MH/NAN/2025/27/1208) was excluded.',
       },
       {
-        title: 'Zero-key public mapping stack',
+        title: 'Separate lab positives from cases & preserve conflicts verbatim',
         detail:
-          'Choosing OpenFreeMap vector tiles (with Esri fallback) keeps the entire atlas accessible without paid map tokens or API quotas.',
+          'Strict evidence rules keep missing cells null rather than zero, never merge serum positives with clinical cases (e.g., Islapur 2026: 13 positive Hepatitis A sera vs. 12 cases), fix 5 inverted NFHS-5 polarities, and surface raw discrepancies verbatim (#7 insurance 18.8% vs. 15.7%, GMC ~750 vs. ~1,080 beds).',
       },
     ],
     highlights: [
-      'Bilingual English & Marathi public-information experience',
-      'Audited geocoding: 48 foreign-district Anganwadis excluded, 114 facilities repaired',
-      'Zero paid map keys—powered by OpenFreeMap with Esri fallback',
+      '114 catalogued sources across 24 datasets (incl. 10 PubMed PMIDs, MoHFW RHS 2022–23 & 2026 NHM CHO vacancies)',
+      'Audited geocoding: 116 facilities repaired, 85 quarantined, 48 foreign-district Anganwadis excluded',
+      '10-page bilingual English & Marathi atlas with paper-light and night-atlas themes',
+      'Zero paid map keys—powered by OpenFreeMap vector tiles with Esri fallback',
     ],
     fallbackLanguages: [
       { name: 'TypeScript', bytes: 384442, percent: 71 },
       { name: 'CSS', bytes: 140739, percent: 26 },
       { name: 'Python', bytes: 16136, percent: 3 },
     ],
-    pushedAt: '2026-12-22T17:39:25Z',
+    pushedAt: '2026-12-23T19:32:47Z',
     stars: 0,
     forks: 0,
   },

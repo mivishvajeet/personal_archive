@@ -92,6 +92,8 @@ const NAV_CURSOR_META: Record<string, { label: string; icon: string }> = {
   stack: { label: 'Tools I work with', icon: 'stack' },
   folders: { label: 'Four archive rooms', icon: 'folder' },
   bookmarks: { label: 'Links worth keeping', icon: 'links' },
+  writing: { label: 'How I think & write', icon: 'notes' },
+  about: { label: 'A little about me', icon: 'user' },
   socials: { label: 'Say hello', icon: 'mail' },
 };
 

@@ -98,6 +98,7 @@ interface BirdState {
   blinkTimer: number;
   blinkLeft: number;
   hopTimer: number;
+  roamTimer: number;
   returnTimer: number;
   chirpLeft: number;
   squash: number;
@@ -163,6 +164,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       blinkTimer: 2.1,
       blinkLeft: 0,
       hopTimer: 3.6,
+      roamTimer: 9.5,
       returnTimer: 0,
       chirpLeft: 0,
       squash: 0,
@@ -192,6 +194,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       blinkTimer: 3.4,
       blinkLeft: 0,
       hopTimer: 5.1,
+      roamTimer: 13.5,
       returnTimer: 0,
       chirpLeft: 0,
       squash: 0,
@@ -252,17 +255,45 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       )}px, 0) rotate(${rescue.lrot.toFixed(1)}deg)`;
     };
 
+    const getPerchYs = (): number[] => {
+      const containerRect = container.getBoundingClientRect();
+      const els = Array.from(container.querySelectorAll<HTMLElement>('[data-bird-perch]'));
+      if (els.length === 0) return [0];
+      return els
+        .map((el) => Math.round(el.getBoundingClientRect().top - containerRect.top))
+        .filter((y) => y >= 40 && y <= Math.max(200, container.clientHeight - 40))
+        .sort((a, b) => a - b);
+    };
+
+    const pickVisiblePerchY = (currentY?: number): number => {
+      const ys = getPerchYs();
+      if (ys.length === 0) return 0;
+      const containerRect = container.getBoundingClientRect();
+      const viewTop = -containerRect.top + 80;
+      const viewBot = -containerRect.top + window.innerHeight - 90;
+      const visible = ys.filter((y) => y >= viewTop && y <= viewBot);
+      const pool = visible.length > 0 ? visible : ys;
+      const alternatives =
+        currentY !== undefined ? pool.filter((y) => Math.abs(y - currentY) > 60) : pool;
+      const finalPool = alternatives.length > 0 ? alternatives : pool;
+      return finalPool[Math.floor(Math.random() * finalPool.length)];
+    };
+
     const syncHomes = (snap = false) => {
       const { w } = getBounds();
-      states[0].homeY = 0;
-      states[1].homeY = 0;
+      const ys = getPerchYs();
+      const initialY = ys[0] ?? 0;
+      if (snap || (states[0].homeY === 0 && initialY > 0)) {
+        states[0].homeY = initialY;
+        states[1].homeY = initialY;
+      }
       const hx0 = Math.min(w - 72, Math.max(44, w * (w < 520 ? 0.68 : 0.75)));
       const hx1 = Math.min(w - 28, Math.max(84, hx0 + (w < 520 ? 38 : 48)));
       if (snap) {
         states[0].x = hx0;
-        states[0].y = 0;
+        states[0].y = initialY;
         states[1].x = hx1;
-        states[1].y = 0;
+        states[1].y = initialY;
       }
       states[0].homeRatioX = hx0 / w;
       states[1].homeRatioX = hx1 / w;
@@ -784,6 +815,26 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
             } else if (pointerRef.current.active) {
               const dx = pointerRef.current.x - b.x;
               if (Math.abs(dx) > 32) b.facing = dx >= 0 ? 1 : -1;
+            }
+
+            b.roamTimer -= dt;
+            if (b.roamTimer <= 0) {
+              b.roamTimer = 11 + Math.random() * 10;
+              const nextY = pickVisiblePerchY(b.homeY);
+              const nextRatio = Math.max(0.14, Math.min(0.88, 0.16 + Math.random() * 0.7));
+              if (Math.abs(nextY - b.homeY) > 40) {
+                b.homeY = nextY;
+                b.homeRatioX = nextRatio;
+                b.mode = 'flying';
+                b.chirpLeft = 0.42;
+                // Occasionally nudge companion to follow gently after a short beat
+                if (mate.mode === 'perched' && Math.random() > 0.35) {
+                  mate.homeY = nextY;
+                  mate.homeRatioX = Math.max(0.12, Math.min(0.9, nextRatio + (nextRatio > 0.5 ? -0.07 : 0.07)));
+                  mate.roamTimer = Math.min(mate.roamTimer, 1.4 + Math.random() * 1.1);
+                }
+                continue;
+              }
             }
 
             b.hopTimer -= dt;

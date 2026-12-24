@@ -1,37 +1,9 @@
 import { GithubRepoSnapshot, TOP_PROJECTS, TopProject } from '../data/topProjects';
+import { cleanReadmeMarkdown } from './readmeSanitizer';
 
 const GITHUB_OWNER = 'mivishvajeet';
-const CLIENT_CACHE_KEY = 'vvd_github_projects_v1';
+const CLIENT_CACHE_KEY = 'vvd_github_projects_v3';
 const CLIENT_CACHE_TTL_MS = 20 * 60 * 1000;
-
-function cleanReadmeText(raw: string): string {
-  const placeholders: string[] = [];
-  const stash = (segment: string) => {
-    const token = `\u0000CODE_${placeholders.length}\u0000`;
-    placeholders.push(segment);
-    return token;
-  };
-
-  const protectedText = raw
-    .replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g, stash)
-    .replace(/`[^`\n]+`/g, stash);
-
-  const cleaned = protectedText
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<div\b[^>\n]*>/gi, '\n')
-    .replace(/<\/div>/gi, '\n')
-    .replace(/<p\b[^>\n]*>/gi, '\n')
-    .replace(/<\/p>/gi, '\n')
-    .replace(/<img\b[^>\n]*\/?>/gi, '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^>\n]*)?\/?>/g, '')
-    .replace(/\n{3,}/g, '\n\n');
-
-  return cleaned
-    .replace(/\u0000CODE_(\d+)\u0000/g, (_, idx) => placeholders[Number(idx)] ?? '')
-    .trim()
-    .slice(0, 40000);
-}
 
 function safeHttpsUrl(raw: unknown): string {
   if (typeof raw !== 'string' || !raw.trim()) return '';
@@ -88,7 +60,29 @@ async function fetchRepoFromPublicGitHub(project: TopProject): Promise<GithubRep
       fetch(`${baseUrl}/readme`, { headers: { Accept: 'application/vnd.github.raw+json' } }),
     ]);
 
-    if (!metaRes.ok) return null;
+    if (!metaRes.ok) {
+      const rawFallbackRes = await fetch(
+        `https://raw.githubusercontent.com/${GITHUB_OWNER}/${project.repo}/main/README.md`
+      ).catch(() => null);
+      if (!rawFallbackRes || !rawFallbackRes.ok) return null;
+      return {
+        slug: project.slug,
+        repo: project.repo,
+        fullName: `${GITHUB_OWNER}/${project.repo}`,
+        htmlUrl: project.githubUrl,
+        homepage: safeHttpsUrl(project.liveUrl),
+        description: project.summary,
+        language: project.primaryLanguage,
+        languages: project.fallbackLanguages,
+        topics: [],
+        stars: project.stars,
+        forks: project.forks,
+        defaultBranch: 'main',
+        createdAt: '',
+        pushedAt: project.pushedAt,
+        readme: cleanReadmeMarkdown(await rawFallbackRes.text()),
+      };
+    }
     const meta = (await metaRes.json()) as {
       full_name?: string;
       html_url?: string;
@@ -109,7 +103,7 @@ async function fetchRepoFromPublicGitHub(project: TopProject): Promise<GithubRep
       languages = normalizeLanguagePercentages(Object.entries(langJson));
     }
 
-    const readme = readmeRes.ok ? cleanReadmeText(await readmeRes.text()) : '';
+    const readme = readmeRes.ok ? cleanReadmeMarkdown(await readmeRes.text()) : '';
 
     return {
       slug: project.slug,
@@ -149,11 +143,24 @@ export async function loadLiveGithubProjects(): Promise<Record<string, GithubRep
       if (data && Array.isArray(data.projects) && data.projects.length > 0) {
         const map: Record<string, GithubRepoSnapshot> = {};
         for (const repo of data.projects) {
-          if (repo && TOP_PROJECTS.some((p) => p.slug === repo.slug)) {
+          const fallbackProject = repo
+            ? TOP_PROJECTS.find((p) => p.slug === repo.slug)
+            : undefined;
+          if (repo && fallbackProject) {
+            const hasMeta = Boolean(repo.language || repo.pushedAt);
             map[repo.slug] = {
               ...repo,
-              htmlUrl: safeHttpsUrl(repo.htmlUrl) || `https://github.com/${GITHUB_OWNER}/${repo.repo}`,
-              homepage: safeHttpsUrl(repo.homepage),
+              htmlUrl: safeHttpsUrl(repo.htmlUrl) || fallbackProject.githubUrl,
+              homepage: safeHttpsUrl(repo.homepage) || safeHttpsUrl(fallbackProject.liveUrl),
+              description: repo.description || fallbackProject.summary,
+              language: repo.language || fallbackProject.primaryLanguage,
+              languages:
+                repo.languages && repo.languages.length > 0
+                  ? repo.languages
+                  : fallbackProject.fallbackLanguages,
+              stars: hasMeta ? repo.stars : fallbackProject.stars,
+              forks: hasMeta ? repo.forks : fallbackProject.forks,
+              pushedAt: repo.pushedAt || fallbackProject.pushedAt,
             };
           }
         }

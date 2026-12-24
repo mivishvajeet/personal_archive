@@ -61,7 +61,24 @@ function isAllowedExternalUrl(raw: unknown, hosts: readonly string[]): raw is st
 }
 
 const LETTERBOXD_LINK_HOSTS = ['letterboxd.com', 'boxd.it'] as const;
-const POSTER_IMAGE_HOSTS = ['ltrbxd.com', 'letterboxd.com', 'media-amazon.com'] as const;
+const POSTER_IMAGE_HOSTS = [
+  'ltrbxd.com',
+  'letterboxd.com',
+  'media-amazon.com',
+  'ssl-images-amazon.com',
+] as const;
+
+const SNAPSHOT_WATCHLIST_POSTERS: Record<string, string> = Object.fromEntries(
+  LETTERBOXD_SNAPSHOT.watchlist
+    .filter((item) => Boolean(item.poster))
+    .map((item) => [item.slug, item.poster as string])
+);
+
+const SNAPSHOT_WATCHED_FALLBACKS: Record<string, string> = Object.fromEntries(
+  LETTERBOXD_SNAPSHOT.watched
+    .filter((item) => Boolean(item.fallbackPoster))
+    .map((item) => [item.link, item.fallbackPoster as string])
+);
 
 export const CinemaRoom: React.FC<CinemaRoomProps> = ({
   cinemaInterest,
@@ -71,8 +88,10 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
   const [feed, setFeed] = useState<LetterboxdProfileData>(LETTERBOXD_SNAPSHOT);
   const [syncing, setSyncing] = useState(false);
 
-  // Real poster artwork map
-  const [watchlistPosters, setWatchlistPosters] = useState<Record<string, string>>({});
+  // Real poster artwork map (seeded immediately from verified snapshot so static deploys render covers at 0ms)
+  const [watchlistPosters, setWatchlistPosters] = useState<Record<string, string>>(
+    () => ({ ...SNAPSHOT_WATCHLIST_POSTERS })
+  );
   const watchlistBatchLoadedRef = useRef<Set<string>>(new Set());
 
   // Interactive UI controls
@@ -82,6 +101,9 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
   const [showAllWatchlist, setShowAllWatchlist] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [brokenPosters, setBrokenPosters] = useState<Record<string, boolean>>({});
+  const [watchedFallbacks, setWatchedFallbacks] = useState<Record<string, string>>({});
+  const [useWatchedFallback, setUseWatchedFallback] = useState<Record<string, boolean>>({});
+  const watchedFallbackTriedRef = useRef<Set<string>>(new Set());
 
   const sanitizeStatNum = (raw: unknown, fallback: number): number =>
     typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 && raw <= 1000000
@@ -96,6 +118,9 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
       .map((item) => ({
         ...item,
         poster: isAllowedExternalUrl(item.poster, POSTER_IMAGE_HOSTS) ? item.poster : '',
+        fallbackPoster: isAllowedExternalUrl(item.fallbackPoster, POSTER_IMAGE_HOSTS)
+          ? item.fallbackPoster
+          : SNAPSHOT_WATCHED_FALLBACKS[item.link] || '',
       }));
     if (sanitizedWatched.length === 0) return false;
 
@@ -103,7 +128,23 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
       ? data.watchlist
           .filter((item) => item && typeof item.title === 'string' && isAllowedExternalUrl(item.link, LETTERBOXD_LINK_HOSTS))
           .slice(0, 200)
+          .map((item) => ({
+            ...item,
+            poster: isAllowedExternalUrl(item.poster, POSTER_IMAGE_HOSTS)
+              ? item.poster
+              : SNAPSHOT_WATCHLIST_POSTERS[item.slug] || '',
+          }))
       : [];
+
+    const incomingWatchlistPosters: Record<string, string> = {};
+    for (const item of sanitizedWatchlist) {
+      if (item.poster) {
+        incomingWatchlistPosters[item.slug] = item.poster;
+      }
+    }
+    if (Object.keys(incomingWatchlistPosters).length > 0) {
+      setWatchlistPosters((prev) => ({ ...prev, ...incomingWatchlistPosters }));
+    }
 
     const sanitizedLists = Array.isArray(data.lists)
       ? data.lists
@@ -153,7 +194,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
         }
       }
       // Static GitHub Pages fallback: read same-origin snapshot refreshed on build & daily schedule
-      const staticRes = await fetch('/letterboxd-live.json', {
+      const staticRes = await fetch(`${import.meta.env.BASE_URL}letterboxd-live.json`, {
         headers: { Accept: 'application/json' },
         cache: 'no-cache',
       });
@@ -172,8 +213,18 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
     void fetchLiveLetterboxd();
   }, []);
 
-  // Fetch real movie posters for Watchlist in polite chunks
-  const loadWatchlistPosterBatch = async (offset: number, limit: number) => {
+  // Fetch real movie posters for any Watchlist items not already resolved in snapshot/live JSON
+  const loadWatchlistPosterBatch = async (
+    offset: number,
+    limit: number,
+    watchlistItems: LetterboxdProfileData['watchlist']
+  ) => {
+    const slice = watchlistItems.slice(offset, offset + limit);
+    const missingAny = slice.some(
+      (item) => !item.poster && !watchlistPosters[item.slug]
+    );
+    if (!missingAny) return;
+
     const batchKey = `${offset}:${limit}`;
     if (watchlistBatchLoadedRef.current.has(batchKey)) return;
     watchlistBatchLoadedRef.current.add(batchKey);
@@ -201,14 +252,46 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
   };
 
   useEffect(() => {
-    void loadWatchlistPosterBatch(0, 18);
-  }, []);
+    void loadWatchlistPosterBatch(0, 18, feed.watchlist);
+  }, [feed.watchlist]);
 
   useEffect(() => {
     if (showAllWatchlist || watchlistQuery.trim().length > 0 || decadeFilter !== 'all') {
-      void loadWatchlistPosterBatch(18, 48);
+      void loadWatchlistPosterBatch(18, 48, feed.watchlist);
     }
-  }, [showAllWatchlist, watchlistQuery, decadeFilter]);
+  }, [showAllWatchlist, watchlistQuery, decadeFilter, feed.watchlist]);
+
+  const handleWatchedPosterError = async (film: LetterboxdProfileData['watched'][number]) => {
+    const preResolvedFallback = film.fallbackPoster || watchedFallbacks[film.link];
+    if (!useWatchedFallback[film.link] && preResolvedFallback && preResolvedFallback !== film.poster) {
+      setUseWatchedFallback((prev) => ({ ...prev, [film.link]: true }));
+      return;
+    }
+
+    if (!watchedFallbackTriedRef.current.has(film.link)) {
+      watchedFallbackTriedRef.current.add(film.link);
+      try {
+        const params = new URLSearchParams({ title: film.title, year: film.year || '' });
+        const res = await fetch(`/api/movie-poster?${params.toString()}`);
+        if (res.ok && isJsonResponse(res)) {
+          const data = (await res.json()) as { poster?: string | null };
+          if (
+            data.poster &&
+            isAllowedExternalUrl(data.poster, POSTER_IMAGE_HOSTS) &&
+            data.poster !== film.poster
+          ) {
+            setWatchedFallbacks((prev) => ({ ...prev, [film.link]: data.poster as string }));
+            setUseWatchedFallback((prev) => ({ ...prev, [film.link]: true }));
+            return;
+          }
+        }
+      } catch {
+        // Ignore fallback lookup errors on static hosting
+      }
+    }
+
+    setBrokenPosters((prev) => ({ ...prev, [film.link]: true }));
+  };
 
   const filteredWatchlist = useMemo(() => {
     const q = watchlistQuery.trim().toLowerCase();
@@ -405,6 +488,9 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
             {feed.watched.map((film) => {
               const stars = renderRatingGlyphs(film.rating);
               const posterBroken = Boolean(brokenPosters[film.link]);
+              const activePosterSrc = useWatchedFallback[film.link]
+                ? watchedFallbacks[film.link] || film.fallbackPoster || ''
+                : film.poster || film.fallbackPoster || '';
               return (
                 <a
                   key={film.link}
@@ -416,21 +502,19 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                   className="group flex flex-col gap-1 sm:gap-1.5"
                 >
                   <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[4px] sm:rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
-                    {film.poster && !posterBroken ? (
+                    {activePosterSrc && !posterBroken ? (
                       <img
-                        src={film.poster}
+                        src={activePosterSrc}
                         alt={`${film.title} (${film.year}) poster`}
-                        loading="lazy"
+                        loading="eager"
                         decoding="async"
                         referrerPolicy="no-referrer"
-                        onError={() =>
-                          setBrokenPosters((prev) => ({ ...prev, [film.link]: true }))
-                        }
-                        className="size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                        onError={() => void handleWatchedPosterError(film)}
+                        className="absolute inset-0 block h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
                       />
                     ) : (
-                      <div className="flex size-full flex-col justify-between p-2 sm:p-2.5 text-left">
-                        <span className="font-mono-code text-[8px] sm:text-[9px] text-[var(--text-faint)] tabular-nums">
+                      <div className="flex h-full w-full flex-col justify-between bg-[var(--bg-surface)] p-2 sm:p-2.5 text-left">
+                        <span className="font-mono-code text-[8px] sm:text-[9px] text-[var(--text-muted)] tabular-nums">
                           {film.year}
                         </span>
                         <span className="font-serif-editorial text-[13px] sm:text-[15px] leading-[1.1] text-[var(--text-primary)]">
@@ -559,7 +643,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
 
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-x-2 gap-y-2.5 sm:gap-x-2.5 sm:gap-y-3.5">
           {displayedWatchlist.map((film, idx) => {
-            const posterUrl = watchlistPosters[film.slug];
+            const posterUrl = watchlistPosters[film.slug] || film.poster || '';
             const isBroken = Boolean(brokenPosters[`wl:${film.slug}`]);
             return (
               <a
@@ -574,17 +658,17 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                     <img
                       src={posterUrl}
                       alt={`${film.title} (${film.year}) poster`}
-                      loading="lazy"
+                      loading={showAllWatchlist || idx < 24 ? 'eager' : 'lazy'}
                       decoding="async"
                       referrerPolicy="no-referrer"
                       onError={() =>
                         setBrokenPosters((prev) => ({ ...prev, [`wl:${film.slug}`]: true }))
                       }
-                      className="size-full object-cover transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                      className="absolute inset-0 block h-full w-full object-cover transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
                     />
                   ) : (
-                    <div className="flex size-full flex-col justify-between p-1.5 sm:p-2 text-left">
-                      <span className="font-mono-code text-[8px] sm:text-[8.5px] text-[var(--text-faint)] tabular-nums">
+                    <div className="flex h-full w-full flex-col justify-between bg-[var(--bg-surface)] p-1.5 sm:p-2 text-left">
+                      <span className="font-mono-code text-[8px] sm:text-[8.5px] text-[var(--text-muted)] tabular-nums">
                         {film.year || String(idx + 1).padStart(2, '0')}
                       </span>
                       <p className="font-serif-editorial text-[12px] sm:text-[13px] leading-[1.1] text-[var(--text-primary)] line-clamp-4">
