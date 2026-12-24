@@ -173,22 +173,8 @@ export const ME_PHOTOS: MePhoto[] = [
     objectPosition: '50% 26%',
   },
   {
-    id: 'barca-courtyard-color',
-    frame: '10',
-    kind: 'photo',
-    src: '/assets/me/barca-courtyard-color.webp',
-    smSrc: '/assets/me/barca-courtyard-color.sm.webp',
-    thumb: '/assets/me/barca-courtyard-color.thumb.webp',
-    title: 'Blaugrana in the green',
-    place: 'Courtyard wall',
-    note: 'Mossy stone wall, retro Barca shirt, red sneakers, checking the score.',
-    chapter: 'quiet',
-    orientation: 'portrait',
-    objectPosition: '42% 48%',
-  },
-  {
     id: 'bw-barca-tree',
-    frame: '11',
+    frame: '10',
     kind: 'photo',
     src: '/assets/me/bw-barca-tree.webp',
     smSrc: '/assets/me/bw-barca-tree.sm.webp',
@@ -202,7 +188,7 @@ export const ME_PHOTOS: MePhoto[] = [
   },
   {
     id: 'sunburst-guitar-room',
-    frame: '12',
+    frame: '11',
     kind: 'photo',
     src: '/assets/me/sunburst-guitar-room.webp',
     smSrc: '/assets/me/sunburst-guitar-room.sm.webp',
@@ -216,7 +202,7 @@ export const ME_PHOTOS: MePhoto[] = [
   },
   {
     id: 'archway-glimpse-clip',
-    frame: '13',
+    frame: '12',
     kind: 'video',
     src: '/assets/me/archway-glimpse-clip.mp4',
     smSrc: '/assets/me/archway-glimpse-clip.poster.webp',
@@ -231,7 +217,7 @@ export const ME_PHOTOS: MePhoto[] = [
   },
   {
     id: 'canopy-squad',
-    frame: '14',
+    frame: '13',
     kind: 'photo',
     src: '/assets/me/canopy-squad.webp',
     smSrc: '/assets/me/canopy-squad.sm.webp',
@@ -244,36 +230,8 @@ export const ME_PHOTOS: MePhoto[] = [
     objectPosition: '50% 40%',
   },
   {
-    id: 'canopy-four-selfie',
-    frame: '15',
-    kind: 'photo',
-    src: '/assets/me/canopy-four-selfie.webp',
-    smSrc: '/assets/me/canopy-four-selfie.sm.webp',
-    thumb: '/assets/me/canopy-four-selfie.thumb.webp',
-    title: 'Second frame at the booth',
-    place: 'Same afternoon',
-    note: 'Four friends, one lens, nobody ready at the same second.',
-    chapter: 'gatherings',
-    orientation: 'portrait',
-    objectPosition: '50% 44%',
-  },
-  {
-    id: 'green-window-cafe',
-    frame: '16',
-    kind: 'photo',
-    src: '/assets/me/green-window-cafe.webp',
-    smSrc: '/assets/me/green-window-cafe.sm.webp',
-    thumb: '/assets/me/green-window-cafe.thumb.webp',
-    title: 'Corner table by the windows',
-    place: 'Cafe · Afternoon',
-    note: 'Green paned glass, cleared plates, and lingering long past lunch.',
-    chapter: 'gatherings',
-    orientation: 'landscape',
-    objectPosition: '50% 38%',
-  },
-  {
     id: 'confessional-quiet',
-    frame: '17',
+    frame: '14',
     kind: 'photo',
     src: '/assets/me/confessional-quiet.webp',
     smSrc: '/assets/me/confessional-quiet.sm.webp',
@@ -287,7 +245,7 @@ export const ME_PHOTOS: MePhoto[] = [
   },
   {
     id: 'bw-community-candid',
-    frame: '18',
+    frame: '15',
     kind: 'photo',
     src: '/assets/me/bw-community-candid.webp',
     smSrc: '/assets/me/bw-community-candid.sm.webp',
@@ -301,7 +259,7 @@ export const ME_PHOTOS: MePhoto[] = [
   },
   {
     id: 'waterside-lights',
-    frame: '19',
+    frame: '16',
     kind: 'photo',
     src: '/assets/me/waterside-lights.webp',
     smSrc: '/assets/me/waterside-lights.sm.webp',
@@ -315,7 +273,7 @@ export const ME_PHOTOS: MePhoto[] = [
   },
   {
     id: 'toddler-beanie-hold',
-    frame: '20',
+    frame: '17',
     kind: 'photo',
     src: '/assets/me/toddler-beanie-hold.webp',
     smSrc: '/assets/me/toddler-beanie-hold.sm.webp',
@@ -329,7 +287,7 @@ export const ME_PHOTOS: MePhoto[] = [
   },
   {
     id: 'couch-polaroid-kids',
-    frame: '21',
+    frame: '18',
     kind: 'photo',
     src: '/assets/me/couch-polaroid-kids.webp',
     smSrc: '/assets/me/couch-polaroid-kids.sm.webp',
@@ -342,22 +300,8 @@ export const ME_PHOTOS: MePhoto[] = [
     objectPosition: '52% 45%',
   },
   {
-    id: 'neon-party-selfie',
-    frame: '22',
-    kind: 'photo',
-    src: '/assets/me/neon-party-selfie.webp',
-    smSrc: '/assets/me/neon-party-selfie.sm.webp',
-    thumb: '/assets/me/neon-party-selfie.thumb.webp',
-    title: 'Pink floodlights',
-    place: 'Night out',
-    note: 'Too loud to talk, bright magenta everywhere, snapped anyway.',
-    chapter: 'gatherings',
-    orientation: 'landscape',
-    objectPosition: '50% 35%',
-  },
-  {
     id: 'gym-gnr-mirror',
-    frame: '23',
+    frame: '19',
     kind: 'photo',
     src: '/assets/me/gym-gnr-mirror.webp',
     smSrc: '/assets/me/gym-gnr-mirror.sm.webp',
@@ -368,20 +312,6 @@ export const ME_PHOTOS: MePhoto[] = [
     chapter: 'quiet',
     orientation: 'portrait',
     objectPosition: '50% 30%',
-  },
-  {
-    id: 'gym-black-jacket',
-    frame: '24',
-    kind: 'photo',
-    src: '/assets/me/gym-black-jacket.webp',
-    smSrc: '/assets/me/gym-black-jacket.sm.webp',
-    thumb: '/assets/me/gym-black-jacket.thumb.webp',
-    title: 'Post-session quiet',
-    place: 'Gym mirror',
-    note: 'Earbuds in, water bottle by the bench, ready to head back.',
-    chapter: 'quiet',
-    orientation: 'portrait',
-    objectPosition: '50% 26%',
   },
   {
     id: 'passport-id',
@@ -990,7 +920,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
             <FolderTile
               room="rack"
               label="Off the Rack"
-              meta="23 photos · 2 clips"
+              meta="18 photos · 2 clips"
               cursorLabel="Open Off the Rack"
               cursorIcon="folder"
               expanded={activeRoom === 'rack'}
@@ -1310,7 +1240,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                           </p>
                           <div className="mt-4 flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-1.5 border-t border-[var(--border-subtle)] pt-3.5 font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
                             <span>Nanded, IN</span>
-                            <span>23 frames</span>
+                            <span>18 frames</span>
                             <span>2 silent clips</span>
                           </div>
                         </div>
@@ -1631,8 +1561,8 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
             >
               <div className="mx-auto max-w-4xl">
                 {!activeAlbumId && (
-                  <header className="mb-9 flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-7 sm:flex-row sm:items-end sm:justify-between">
-                    <div className="space-y-2.5">
+                  <header className="mb-9 flex flex-col gap-5 border-b border-[var(--border-subtle)] pb-8 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="space-y-3">
                       <span className="font-mono-code text-[11px] text-[var(--text-faint)]">
                         {musicInterest?.kicker ?? 'On Repeat'} · {albums.length} pressed favorites
                       </span>
@@ -1640,14 +1570,21 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                         The Listening Room
                       </h3>
                       {musicInterest && (
-                        <p className="max-w-[46ch] font-serif-editorial italic text-[19px] sm:text-[21px] leading-[1.38] text-[var(--text-muted)]">
-                          “{musicInterest.description}”
-                        </p>
+                        <div className="space-y-2 pt-0.5">
+                          <p className="max-w-[46ch] font-serif-editorial italic text-[20px] sm:text-[22px] leading-[1.36] text-[var(--text-primary)]">
+                            {musicInterest.description}
+                          </p>
+                          {musicInterest.detail && (
+                            <p className="max-w-[56ch] text-[13.5px] leading-[1.68] text-[var(--text-secondary)]">
+                              {musicInterest.detail}
+                            </p>
+                          )}
+                        </div>
                       )}
                     </div>
 
-                    <p className="max-w-[30ch] text-[13px] leading-[1.6] text-[var(--text-secondary)]">
-                      Records kept in rotation across Hip-Hop, classic songwriting, and Hindi &amp; Marathi soundtracks.
+                    <p className="max-w-[28ch] text-[13px] leading-[1.6] text-[var(--text-muted)]">
+                      Every album and track opens directly on Spotify — keep the good songs loud and on repeat.
                     </p>
                   </header>
                 )}
@@ -1694,131 +1631,130 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
           )}
 
           {/* ---------------------------------------------------------------
-              ROOM 4: MESS — Football, Lionel Messi, Stoicism & 3D Bookshelf
+              ROOM 4: MESS — Football, Lionel Messi, Philosophy & Reading Shelf
              --------------------------------------------------------------- */}
           {mountedRoom === 'grandstand' && (
             <div
               key="grandstand"
               ref={roomScrollRef}
-              className="folder-room-stage flex-1 overflow-y-auto px-5 sm:px-8 pt-6 pb-8 sm:py-10"
+              className="folder-room-stage flex-1 overflow-y-auto px-5 sm:px-8 pt-6 pb-12 sm:py-12"
             >
               <div className="mx-auto max-w-5xl">
-                <header className="mb-10 flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-6 sm:flex-row sm:items-end sm:justify-between">
-                  <div className="space-y-1.5">
-                    <span className="font-mono-code text-[11px] text-[var(--text-faint)]">
-                      Notes &amp; convictions
-                    </span>
-                    <h3 className="font-serif-editorial text-[44px] sm:text-[58px] leading-[1] tracking-[-0.025em] text-[var(--text-primary)]">
+                {/* Atmospheric Editorial Opening */}
+                <header className="relative mb-12 pb-9 border-b border-[var(--border-subtle)]">
+                  <div
+                    aria-hidden="true"
+                    className="mb-7 h-[2px] w-24 rounded-full bg-gradient-to-r from-[#004d98] via-[#a50044] to-[#edbb00]"
+                  />
+                  <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                    <h3 className="font-serif-editorial text-[54px] sm:text-[72px] leading-[0.94] tracking-[-0.03em] text-[var(--text-primary)]">
                       Mess
                     </h3>
+                    <p className="max-w-[40ch] text-[15px] leading-[1.68] text-[var(--text-secondary)]">
+                      A quiet corner for the sport I stay up late to watch, the way of thinking I try to hold onto, and the books that stay open on my table.
+                    </p>
                   </div>
-                  <p className="font-mono-code text-[11.5px] text-[var(--text-muted)]">
-                    Football · Lionel Messi · Stoic philosophy · Reading shelf
-                  </p>
                 </header>
 
-                {/* 01 & 02: Watching Football + Football Philosophy */}
-                <section className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-0 border-b border-[var(--border-subtle)] pb-12">
-                  <article className="md:pr-10 md:border-r md:border-[var(--border-subtle)] space-y-4">
-                    <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
-                      01 · Watching football
-                    </p>
-                    <h4 className="font-serif-editorial text-[27px] leading-[1.18] text-[var(--text-primary)]">
-                      Late kickoffs and ninety minutes of undivided attention.
-                    </h4>
-                    <div className="space-y-3 text-[15px] leading-[1.78] text-[var(--text-secondary)] max-w-[46ch]">
-                      <p>
-                        There is nothing quite like settling into a quiet room just before a Champions League kickoff at night.
-                      </p>
-                      <p>
-                        For ninety minutes, the noise of the day shrinks down to two penalty boxes, tired legs in stoppage time, and one pass finding space nobody saw a second earlier.
-                      </p>
-                      <p>
-                        You tell yourself you are watching calmly for structure and shape—right up until the 88th minute turns objectivity into pure superstition.
-                      </p>
-                      <p>
-                        Some matches stay with you for years, not always for the trophy, just for how completely a single night held the room.
-                      </p>
-                    </div>
-                  </article>
+                {/* Feature Spread: Lionel Messi Cinema Showcase + Honest Fan Notes */}
+                <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.85fr)] gap-9 lg:gap-12 items-start border-b border-[var(--border-subtle)] pb-14">
+                  <div className="w-full">
+                    <MessiReel soundEnabled={soundEnabled} />
+                  </div>
 
-                  <article className="md:pl-10 space-y-4">
-                    <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
-                      02 · Football philosophy
-                    </p>
-                    <h4 className="font-serif-editorial text-[27px] leading-[1.18] text-[var(--text-primary)]">
-                      Geometry, la pausa, and owning the tempo.
-                    </h4>
-                    <div className="space-y-3 text-[15px] leading-[1.78] text-[var(--text-secondary)] max-w-[46ch]">
-                      <p>
-                        Great football feels closer to rhythm than speed. It lives in passing triangles, third-man runs arriving as defenders turn their hips, and inviting a press only to bypass four shirts in two touches.
-                      </p>
-                      <p>
-                        Models and expected threat explain a surprising amount of why matches tilt—where chances are created, how rest-defence holds—yet the game still turns on human patience: knowing when to freeze the ball for half a beat so the lane opens by itself.
-                      </p>
-                    </div>
-                  </article>
-                </section>
-
-                {/* 03: About Lionel Messi — Editorial Prose + Stylistic Archival Reel */}
-                <section className="border-b border-[var(--border-subtle)] py-12">
-                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_390px] gap-8 lg:gap-12 items-center">
-                    <article className="space-y-4 max-w-[58ch]">
+                  <div className="flex flex-col justify-center space-y-6 lg:pt-2">
+                    <div className="space-y-2">
                       <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
-                        03 · Lionel Messi
+                        The game I love
                       </p>
-                      <h4 className="font-serif-editorial text-[30px] sm:text-[36px] leading-[1.12] tracking-[-0.018em] text-[var(--text-primary)]">
-                        Walking while everyone sprints, then bending the pitch in three touches.
+                      <h4 className="font-serif-editorial text-[34px] sm:text-[40px] leading-[1.08] tracking-[-0.02em] text-[var(--text-primary)] text-balance">
+                        Late nights, quiet rooms, and watching number ten.
                       </h4>
-                      <div className="space-y-3.5 text-[15.5px] leading-[1.78] text-[var(--text-secondary)]">
-                        <p>
-                          Watching Lionel Messi closely is a lesson in economy. While twenty-one players chase the clock, he walks across the half-spaces, quietly mapping shoulders and passing angles seconds before the ball ever reaches his zone.
-                        </p>
-                        <p>
-                          There are no wasted stepovers and no theatrical falls—just a left foot glued to the leather, subtle body feints that freeze three defenders at once, and finishes slid into the bottom corner as calmly as setting a cup on a table.
-                        </p>
-                      </div>
-                    </article>
+                    </div>
 
-                    <div className="w-full max-w-[420px] lg:max-w-none">
-                      <MessiReel soundEnabled={soundEnabled} />
+                    <div className="space-y-4 text-[15.5px] leading-[1.82] text-[var(--text-secondary)] max-w-[48ch]">
+                      <p>
+                        There is nothing quite like pulling a chair close at half past one in the morning before a big European night. For ninety minutes the whole day slows down to one pitch, heavy legs in extra time, and that brief hush right before the ball hits the net.
+                      </p>
+                      <p>
+                        Watching Messi grow up changed how I even look at sport. He never looked like he was trying to win an argument with the camera. He walked while everybody else rushed, saw a door nobody else noticed, slipped past two challenges without drama, and rolled the ball into the corner as calmly as setting down a cup of tea.
+                      </p>
+                      <p>
+                        I still try to watch matches calmly. It rarely survives past the eightieth minute.
+                      </p>
                     </div>
                   </div>
                 </section>
 
-                {/* 04: Stoic Philosophy */}
-                <section className="border-b border-[var(--border-subtle)] py-12">
-                  <article className="space-y-4 max-w-[60ch]">
-                    <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
-                      04 · Stoic philosophy
-                    </p>
-                    <h4 className="font-serif-editorial text-[28px] sm:text-[32px] leading-[1.16] text-[var(--text-primary)]">
-                      {philosophyInterest?.description ??
-                        'Separating what happens from the judgment you add to it.'}
-                    </h4>
-                    <div className="space-y-3.5 text-[15.5px] leading-[1.78] text-[var(--text-secondary)]">
-                      <p>
-                        Stoicism is often misunderstood as cold indifference. At its core it is the opposite: caring deeply about your character, effort, and attention while refusing to hand your peace of mind to outcomes outside your control.
+                {/* Philosophy I Follow — and Why I Follow It */}
+                <section className="border-b border-[var(--border-subtle)] py-14 space-y-9">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="space-y-2">
+                      <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                        How I try to live
                       </p>
-                      <p>
-                        Epictetus draws a clean line between what belongs to us—our choices, patience, and honesty—and what does not: headlines, timing, luck, or how other people react. Most noise starts when we argue with that boundary.
-                      </p>
-                      <p>
-                        On ordinary days it comes down to a small gap before reacting: notice the impulse, strip away exaggeration, ask what is actually in front of you to do next, and keep the same steadiness after a win as after a loss.
-                      </p>
+                      <h4 className="font-serif-editorial text-[34px] sm:text-[44px] leading-[1.06] tracking-[-0.022em] text-[var(--text-primary)] text-balance">
+                        Philosophy I follow, and why.
+                      </h4>
                     </div>
-                  </article>
+                    <p className="max-w-[38ch] text-[14px] leading-[1.68] text-[var(--text-secondary)]">
+                      {philosophyInterest?.description ??
+                        'Mostly borrowed from Stoicism, trimmed down to things I actually remember when a week gets messy.'}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 border-t border-[var(--border-subtle)]">
+                    {[
+                      {
+                        num: '01',
+                        title: 'Control ends where other people begin',
+                        why: 'I learned this the hard way after losing whole evenings to things I could not steer. What belongs to me is simple: my effort, my patience, how honestly I show up. Everything past that — luck, timing, noise — belongs to the weather.',
+                      },
+                      {
+                        num: '02',
+                        title: 'Leave a small gap before reacting',
+                        why: 'Most regrets are just fast sentences. Taking ten quiet seconds before replying, deciding, or taking something personally usually strips half the exaggeration straight out of the moment.',
+                      },
+                      {
+                        num: '03',
+                        title: 'Care deeply, hold outcomes lightly',
+                        why: 'People mistake calm for not caring. For me it is the opposite: work seriously, love the craft, care about your friends — just stop bargaining your peace of mind against whether the scoreboard swings your way.',
+                      },
+                      {
+                        num: '04',
+                        title: 'Respect the ordinary days',
+                        why: 'Big milestones are loud and over in an afternoon. Almost everything worth keeping — good health, quiet trust, getting slightly better at a skill — is built on plain Tuesdays nobody posts about.',
+                      },
+                    ].map((item, idx) => (
+                      <article
+                        key={item.num}
+                        className={`py-8 space-y-3 border-b border-[var(--border-subtle)] ${
+                          idx % 2 === 0 ? 'md:pr-10 md:border-r' : 'md:pl-10'
+                        }`}
+                      >
+                        <span className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                          {item.num}
+                        </span>
+                        <h5 className="font-serif-editorial text-[26px] leading-[1.16] tracking-[-0.015em] text-[var(--text-primary)]">
+                          {item.title}
+                        </h5>
+                        <p className="text-[14.5px] leading-[1.78] text-[var(--text-secondary)] max-w-[46ch]">
+                          {item.why}
+                        </p>
+                      </article>
+                    ))}
+                  </div>
                 </section>
 
-                {/* 05: The Reading Shelf */}
-                <section className="pt-12 space-y-5">
+                {/* The Reading Shelf */}
+                <section className="pt-14 space-y-6">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div className="space-y-1">
-                      <h4 className="font-serif-editorial text-[28px] leading-tight text-[var(--text-primary)]">
+                    <div className="space-y-1.5">
+                      <h4 className="font-serif-editorial text-[32px] leading-tight text-[var(--text-primary)]">
                         The Reading Shelf
                       </h4>
                       {booksInterest && (
-                        <p className="text-[14px] leading-relaxed text-[var(--text-secondary)] max-w-[54ch]">
+                        <p className="text-[14.5px] leading-relaxed text-[var(--text-secondary)] max-w-[54ch]">
                           {booksInterest.detail}
                         </p>
                       )}

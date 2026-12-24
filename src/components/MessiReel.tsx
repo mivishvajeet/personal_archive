@@ -150,16 +150,15 @@ export const MessiReel: React.FC<MessiReelProps> = ({ soundEnabled = true }) => 
   }, []);
 
   return (
-    <figure ref={frameRef} className="w-full space-y-2.5 select-none">
-      {/* Subtle archival film frame with Blaugrana hairline top trim */}
-      <div className="group relative overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[#0b0b0d] shadow-[0_14px_34px_-18px_rgba(0,0,0,0.42)]">
-        {/* Whisper-thin Barcelona tricolor top accent hairline */}
+    <figure ref={frameRef} className="w-full space-y-3 select-none">
+      {/* Gallery-grade archival cinema frame with whisper-thin Blaugrana accent */}
+      <div className="group relative overflow-hidden rounded-[10px] bg-[#0a0a0c] shadow-[0_26px_64px_-22px_rgba(0,0,0,0.52)] ring-1 ring-[var(--border-subtle)]">
         <div
           aria-hidden="true"
-          className="pointer-events-none h-[2px] w-full bg-gradient-to-r from-[#004d98] via-[#a50044] to-[#edbb00] opacity-75"
+          className="pointer-events-none h-[2.5px] w-full bg-gradient-to-r from-[#004d98] via-[#a50044] to-[#edbb00]"
         />
 
-        {/* 4:3 Cinema Viewport */}
+        {/* Native 4:3 Cinema Viewport */}
         <div
           role="button"
           tabIndex={0}
@@ -202,35 +201,35 @@ export const MessiReel: React.FC<MessiReelProps> = ({ soundEnabled = true }) => 
                 setProgress(v.currentTime / v.duration);
               }
             }}
-            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.015]"
+            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
           />
 
-          {/* Subtle archival matte vignette */}
+          {/* Soft atmospheric scrim */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/58 via-transparent to-black/15"
           />
 
-          {/* Center play badge only when paused */}
+          {/* Quiet center play control only when paused */}
           <div
             className={`pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${
               isPlaying ? 'opacity-0' : 'opacity-100'
             }`}
           >
-            <span className="inline-flex size-11 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-sm">
-              <Play className="ml-0.5 size-4 fill-current" aria-hidden="true" />
+            <span className="inline-flex size-14 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-sm transition-transform duration-200 group-hover:scale-105">
+              <Play className="ml-0.5 size-5 fill-current" aria-hidden="true" />
             </span>
           </div>
 
-          {/* Floating crisp timestamp & sound badge tucked cleanly at bottom-right inside frame */}
-          <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center justify-between text-[10.5px] font-mono-code text-white/85">
-            <span className="tracking-tight opacity-85">Camp Nou · FC Barcelona #10</span>
-            <span className="tabular-nums opacity-85">
+          {/* Minimal timestamp tucked inside bottom edge */}
+          <div className="pointer-events-none absolute inset-x-4 bottom-3.5 flex items-center justify-between text-[11px] font-mono-code text-white/85">
+            <span className="tracking-tight opacity-90">Barcelona · #10</span>
+            <span className="tabular-nums opacity-80">
               {formatClock(currentTime)} / {formatClock(duration)}
             </span>
           </div>
 
-          {/* Flush bottom interactive progress scrub bar */}
+          {/* Flush interactive seek bar */}
           <div
             role="slider"
             aria-label="Seek clip position"
@@ -239,9 +238,9 @@ export const MessiReel: React.FC<MessiReelProps> = ({ soundEnabled = true }) => 
             aria-valuenow={Math.round(currentTime)}
             tabIndex={-1}
             onPointerDown={handleScrub}
-            className="absolute inset-x-0 bottom-0 h-2.5 cursor-pointer flex items-end bg-transparent"
+            className="absolute inset-x-0 bottom-0 h-3 cursor-pointer flex items-end bg-transparent"
           >
-            <div className="h-[2.5px] w-full bg-white/20">
+            <div className="h-[2.5px] w-full bg-white/18">
               <div
                 className="h-full bg-[#edbb00] transition-[width] duration-100 ease-linear"
                 style={{ width: `${(progress * 100).toFixed(2)}%` }}
@@ -251,9 +250,9 @@ export const MessiReel: React.FC<MessiReelProps> = ({ soundEnabled = true }) => 
         </div>
       </div>
 
-      {/* Editorial Unboxed Transport & Attribution Row */}
-      <figcaption className="flex items-center justify-between gap-3 pt-0.5 font-mono-code text-[11px] text-[var(--text-muted)]">
-        <span className="truncate">Archive clip · Pure instinct</span>
+      {/* Editorial Unboxed Transport Row */}
+      <figcaption className="flex flex-wrap items-center justify-between gap-3 pt-0.5 font-mono-code text-[11px] text-[var(--text-muted)]">
+        <span className="truncate">The clip I keep coming back to · muted by default</span>
 
         <div className="flex items-center gap-3 shrink-0">
           <button

@@ -24,6 +24,7 @@ import { StackIcon } from './components/StackIcon';
 import { EditorialFooter } from './components/EditorialFooter';
 import { AboutSection } from './components/AboutSection';
 import { WritingSection } from './components/WritingSection';
+import { WritingPage } from './components/WritingPage';
 import { ContactSection } from './components/ContactSection';
 import { WorkSection } from './components/WorkSection';
 import { ProjectBlogPage } from './components/ProjectBlogPage';
@@ -39,6 +40,7 @@ const THEME_STORAGE_KEY = 'vvd_theme';
 const CASE_STUDY_HASH_PREFIX = '#/cinema/';
 const PROJECT_HASH_PREFIX = '#/project/';
 const FOLDER_HASH_PREFIX = '#/folder/';
+const WRITING_HASH_PREFIX = '#/writing';
 
 const VALID_ROOMS: ReadonlySet<ArchiveRoomId> = new Set([
   'rack',
@@ -57,6 +59,8 @@ interface AppRoute {
   albumId: string | null;
   caseStudySlug: string | null;
   projectSlug: TopProjectSlug | null;
+  writingPage: boolean;
+  essayId: string | null;
 }
 
 const EMPTY_ROUTE: AppRoute = {
@@ -65,16 +69,27 @@ const EMPTY_ROUTE: AppRoute = {
   albumId: null,
   caseStudySlug: null,
   projectSlug: null,
+  writingPage: false,
+  essayId: null,
 };
 
 function parseAppRoute(hashValue: string): AppRoute {
   const clean = hashValue.trim();
   if (!clean || clean === '#' || clean === '#/') return EMPTY_ROUTE;
 
+  if (clean === WRITING_HASH_PREFIX || clean.startsWith(`${WRITING_HASH_PREFIX}/`)) {
+    const rest = clean.slice(WRITING_HASH_PREFIX.length).replace(/^\/+/, '').split(/[?#]/)[0].trim();
+    return {
+      ...EMPTY_ROUTE,
+      writingPage: true,
+      essayId: rest || null,
+    };
+  }
+
   if (clean.startsWith(CASE_STUDY_HASH_PREFIX)) {
     const slug = clean.slice(CASE_STUDY_HASH_PREFIX.length).split(/[?#]/)[0].trim();
     if (slug === BOLLYWOOD_CASE_STUDY.slug) {
-      return { room: null, photoId: null, albumId: null, caseStudySlug: slug, projectSlug: null };
+      return { ...EMPTY_ROUTE, caseStudySlug: slug };
     }
     return EMPTY_ROUTE;
   }
@@ -83,10 +98,7 @@ function parseAppRoute(hashValue: string): AppRoute {
     const slug = clean.slice(PROJECT_HASH_PREFIX.length).split(/[?#]/)[0].trim();
     if (TOP_PROJECT_SLUGS.has(slug)) {
       return {
-        room: null,
-        photoId: null,
-        albumId: null,
-        caseStudySlug: null,
+        ...EMPTY_ROUTE,
         projectSlug: slug as TopProjectSlug,
       };
     }
@@ -108,12 +120,12 @@ function parseAppRoute(hashValue: string): AppRoute {
 
     const itemRaw = segments[1] ?? null;
     if (roomRaw === 'rack' && itemRaw && VALID_PHOTO_IDS.has(itemRaw)) {
-      return { room: 'rack', photoId: itemRaw, albumId: null, caseStudySlug: null, projectSlug: null };
+      return { ...EMPTY_ROUTE, room: 'rack', photoId: itemRaw };
     }
     if (roomRaw === 'listening' && itemRaw && VALID_ALBUM_IDS.has(itemRaw)) {
-      return { room: 'listening', photoId: null, albumId: itemRaw, caseStudySlug: null, projectSlug: null };
+      return { ...EMPTY_ROUTE, room: 'listening', albumId: itemRaw };
     }
-    return { room: roomRaw, photoId: null, albumId: null, caseStudySlug: null, projectSlug: null };
+    return { ...EMPTY_ROUTE, room: roomRaw };
   }
 
   return EMPTY_ROUTE;
@@ -121,6 +133,11 @@ function parseAppRoute(hashValue: string): AppRoute {
 
 function getRouteUrl(route: AppRoute): string {
   const base = window.location.pathname + window.location.search;
+  if (route.writingPage) {
+    return route.essayId
+      ? `${base}${WRITING_HASH_PREFIX}/${encodeURIComponent(route.essayId)}`
+      : `${base}${WRITING_HASH_PREFIX}`;
+  }
   if (route.caseStudySlug) return `${base}${CASE_STUDY_HASH_PREFIX}${route.caseStudySlug}`;
   if (route.projectSlug) return `${base}${PROJECT_HASH_PREFIX}${route.projectSlug}`;
   if (!route.room) return base;
@@ -165,20 +182,6 @@ function getInitialTheme(): 'light' | 'dark' {
   return getSavedManualTheme() ?? getSystemTheme();
 }
 
-function getIndiaTimeLabel(): string {
-  try {
-    return new Intl.DateTimeFormat('en-IN', {
-      timeZone: 'Asia/Kolkata',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: true,
-    }).format(new Date());
-  } catch {
-    return 'IST';
-  }
-}
-
 /* Yes, this gently judges late-night debugging sessions with polite typography. */
 function getDynamicTimeGreeting(): string {
   const hour = new Date().getHours();
@@ -206,8 +209,6 @@ export function App() {
   const [commandOpen, setCommandOpen] = useState(false);
   const [gameOpen, setGameOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [showLocalTime, setShowLocalTime] = useState(false);
-  const [indiaTime, setIndiaTime] = useState(getIndiaTimeLabel);
   const [dynamicGreeting, setDynamicGreeting] = useState(getDynamicTimeGreeting);
   const [activeSection, setActiveSection] = useState<string>('');
   const activeSectionRef = useRef<string>('');
@@ -230,6 +231,8 @@ export function App() {
   const activeAlbumId = route.albumId;
   const activeCaseStudySlug = route.caseStudySlug;
   const activeProjectSlug = route.projectSlug;
+  const activeWritingPage = route.writingPage;
+  const activeEssayId = route.essayId;
 
   // Live GitHub metadata & README map for the 4 featured Work projects
   const [liveRepos, setLiveRepos] = useState<Record<string, GithubRepoSnapshot>>({});
@@ -287,12 +290,14 @@ export function App() {
         !prev.room &&
         !prev.caseStudySlug &&
         !prev.projectSlug &&
-        Boolean(next.room || next.caseStudySlug || next.projectSlug);
+        !prev.writingPage &&
+        Boolean(next.room || next.caseStudySlug || next.projectSlug || next.writingPage);
       const returningToRoot =
-        Boolean(prev.room || prev.caseStudySlug || prev.projectSlug) &&
+        Boolean(prev.room || prev.caseStudySlug || prev.projectSlug || prev.writingPage) &&
         !next.room &&
         !next.caseStudySlug &&
-        !next.projectSlug;
+        !next.projectSlug &&
+        !next.writingPage;
 
       if (enteringFromRoot) {
         savedPortfolioScrollRef.current = window.scrollY;
@@ -349,7 +354,7 @@ export function App() {
       const prev = routeRef.current;
       const shouldReplace = replace ?? (prev.room !== null && !prev.caseStudySlug);
       applyRoute(
-        { room, photoId: null, albumId: null, caseStudySlug: null, projectSlug: null },
+        { ...EMPTY_ROUTE, room },
         { replace: shouldReplace }
       );
     },
@@ -360,7 +365,7 @@ export function App() {
     (photoId: string, replace = false) => {
       if (!VALID_PHOTO_IDS.has(photoId)) return;
       applyRoute(
-        { room: 'rack', photoId, albumId: null, caseStudySlug: null, projectSlug: null },
+        { ...EMPTY_ROUTE, room: 'rack', photoId },
         { replace }
       );
     },
@@ -371,7 +376,7 @@ export function App() {
     (albumId: string, replace = false) => {
       if (!VALID_ALBUM_IDS.has(albumId)) return;
       applyRoute(
-        { room: 'listening', photoId: null, albumId, caseStudySlug: null, projectSlug: null },
+        { ...EMPTY_ROUTE, room: 'listening', albumId },
         { replace }
       );
     },
@@ -383,14 +388,14 @@ export function App() {
 
     if (current.photoId) {
       applyRoute(
-        { room: 'rack', photoId: null, albumId: null, caseStudySlug: null, projectSlug: null },
+        { ...EMPTY_ROUTE, room: 'rack' },
         { replace: true }
       );
       return;
     }
     if (current.albumId) {
       applyRoute(
-        { room: 'listening', photoId: null, albumId: null, caseStudySlug: null, projectSlug: null },
+        { ...EMPTY_ROUTE, room: 'listening' },
         { replace: true }
       );
       return;
@@ -411,7 +416,7 @@ export function App() {
       setCommandOpen(false);
       setGameOpen(false);
       applyRoute(
-        { room: null, photoId: null, albumId: null, caseStudySlug: slug, projectSlug: null },
+        { ...EMPTY_ROUTE, caseStudySlug: slug },
         { withTransition: true }
       );
     },
@@ -423,7 +428,7 @@ export function App() {
     caseStudyFromRoomRef.current = null;
     if (fromRoom) {
       applyRoute(
-        { room: fromRoom, photoId: null, albumId: null, caseStudySlug: null, projectSlug: null },
+        { ...EMPTY_ROUTE, room: fromRoom },
         { replace: true, withTransition: true }
       );
     } else {
@@ -437,7 +442,7 @@ export function App() {
       setCommandOpen(false);
       setGameOpen(false);
       applyRoute(
-        { room: null, photoId: null, albumId: null, caseStudySlug: null, projectSlug: slug },
+        { ...EMPTY_ROUTE, projectSlug: slug },
         { withTransition: true }
       );
     },
@@ -445,6 +450,23 @@ export function App() {
   );
 
   const closeProjectPage = useCallback(() => {
+    applyRoute(EMPTY_ROUTE, { replace: true, withTransition: true });
+  }, [applyRoute]);
+
+  const openWritingPage = useCallback(
+    (essayId?: string) => {
+      setMobileMenuOpen(false);
+      setCommandOpen(false);
+      setGameOpen(false);
+      applyRoute(
+        { ...EMPTY_ROUTE, writingPage: true, essayId: essayId ?? null },
+        { withTransition: true }
+      );
+    },
+    [applyRoute]
+  );
+
+  const closeWritingPage = useCallback(() => {
     applyRoute(EMPTY_ROUTE, { replace: true, withTransition: true });
   }, [applyRoute]);
 
@@ -469,12 +491,15 @@ export function App() {
       const prev = routeRef.current;
       const next = parseAppRoute(window.location.hash);
       const pageChanged =
-        prev.caseStudySlug !== next.caseStudySlug || prev.projectSlug !== next.projectSlug;
+        prev.caseStudySlug !== next.caseStudySlug ||
+        prev.projectSlug !== next.projectSlug ||
+        prev.writingPage !== next.writingPage;
       const returningToRoot =
-        Boolean(prev.room || prev.caseStudySlug || prev.projectSlug) &&
+        Boolean(prev.room || prev.caseStudySlug || prev.projectSlug || prev.writingPage) &&
         !next.room &&
         !next.caseStudySlug &&
-        !next.projectSlug;
+        !next.projectSlug &&
+        !next.writingPage;
 
       if (pageChanged) {
         runViewTransition(() => setRoute(next));
@@ -483,7 +508,7 @@ export function App() {
       }
 
       if (returningToRoot) {
-        const fallbackId = prev.projectSlug ? 'work' : undefined;
+        const fallbackId = prev.projectSlug ? 'work' : prev.writingPage ? 'writing' : undefined;
         restorePortfolioScroll(fallbackId);
       }
     };
@@ -504,20 +529,26 @@ export function App() {
     const activeProject = activeProjectSlug
       ? TOP_PROJECTS.find((p) => p.slug === activeProjectSlug)
       : undefined;
-    const path = activeCaseStudySlug
-      ? `/cinema/${activeCaseStudySlug}`
-      : activeProject
-        ? `/project/${activeProject.slug}`
-        : activeRoom
-          ? `/folder/${activeRoom}`
-          : '/';
-    const title = activeCaseStudySlug
-      ? `${BOLLYWOOD_CASE_STUDY.title} — Vishvajeet`
-      : activeProject
-        ? `${activeProject.title} — Vishvajeet`
-        : 'Vishvajeet';
+    const path = activeWritingPage
+      ? activeEssayId
+        ? `/writing/${activeEssayId}`
+        : '/writing'
+      : activeCaseStudySlug
+        ? `/cinema/${activeCaseStudySlug}`
+        : activeProject
+          ? `/project/${activeProject.slug}`
+          : activeRoom
+            ? `/folder/${activeRoom}`
+            : '/';
+    const title = activeWritingPage
+      ? 'How I Think, — Vishvajeet'
+      : activeCaseStudySlug
+        ? `${BOLLYWOOD_CASE_STUDY.title} — Vishvajeet`
+        : activeProject
+          ? `${activeProject.title} — Vishvajeet`
+          : 'Vishvajeet';
     trackPageView(path, title);
-  }, [activeCaseStudySlug, activeProjectSlug, activeRoom]);
+  }, [activeCaseStudySlug, activeEssayId, activeProjectSlug, activeRoom, activeWritingPage]);
 
   // Sync theme class; persist only when manually overridden by visitor
   useEffect(() => {
@@ -577,17 +608,9 @@ export function App() {
     return () => window.clearInterval(id);
   }, []);
 
-  // Live ticking IST clock when hovering/focusing Nanded, India
-  useEffect(() => {
-    if (!showLocalTime) return;
-    setIndiaTime(getIndiaTimeLabel());
-    const id = window.setInterval(() => setIndiaTime(getIndiaTimeLabel()), 1000);
-    return () => window.clearInterval(id);
-  }, [showLocalTime]);
-
   // Zero-jank rAF scroll spy for active navbar tab
   useEffect(() => {
-    if (activeCaseStudySlug || activeProjectSlug) return;
+    if (activeCaseStudySlug || activeProjectSlug || activeWritingPage) return;
     let rafId = 0;
 
     const updateOnFrame = () => {
@@ -618,7 +641,7 @@ export function App() {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [activeCaseStudySlug, activeProjectSlug]);
+  }, [activeCaseStudySlug, activeProjectSlug, activeWritingPage]);
 
   // Global Cmd/Ctrl + K shortcut for Command Palette
   useEffect(() => {
@@ -634,7 +657,7 @@ export function App() {
 
   // Scroll-reveal observer for sections (eager rootMargin so scrolling never waits)
   useEffect(() => {
-    if (activeCaseStudySlug || activeProjectSlug) return;
+    if (activeCaseStudySlug || activeProjectSlug || activeWritingPage) return;
     const sections = Array.from(document.querySelectorAll<HTMLElement>('.reveal-section'));
     if (sections.length === 0) return;
 
@@ -669,8 +692,14 @@ export function App() {
     );
 
     pending.forEach((s) => observer.observe(s));
-    return () => observer.disconnect();
-  }, [activeCaseStudySlug, activeProjectSlug]);
+    const safetyTimer = window.setTimeout(() => {
+      sections.forEach((s) => s.classList.add('is-visible'));
+    }, 900);
+    return () => {
+      window.clearTimeout(safetyTimer);
+      observer.disconnect();
+    };
+  }, [activeCaseStudySlug, activeProjectSlug, activeWritingPage]);
 
   const handleCopyEmail = useCallback(() => {
     navigator.clipboard.writeText(personal.email);
@@ -835,6 +864,18 @@ export function App() {
     return <Bookmark className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden="true" />;
   };
 
+  if (activeWritingPage) {
+    return (
+      <WritingPage
+        initialEssayId={activeEssayId}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onBack={closeWritingPage}
+        onOpenCaseStudy={() => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug)}
+      />
+    );
+  }
+
   if (activeCaseStudySlug === BOLLYWOOD_CASE_STUDY.slug) {
     return (
       <CinemaCaseStudyPage
@@ -928,57 +969,11 @@ export function App() {
             <WaveHeader theme={theme} />
 
             <div className="px-5 sm:px-6 pt-2 pb-7 space-y-3">
-              {/* Row 1: Name & Nanded, India strictly on the SAME line */}
-              <div className="hero-reveal-1 flex items-center justify-between gap-2 sm:justify-start sm:gap-3">
-                <h1 className="font-sans text-[26px] sm:text-[34px] font-normal leading-[1.15] text-[var(--text-primary)] tracking-[-0.03em] whitespace-nowrap">
+              {/* Row 1: Hero Name */}
+              <div className="hero-reveal-1">
+                <h1 className="font-sans text-[26px] sm:text-[34px] font-semibold leading-[1.15] text-[var(--text-primary)] tracking-[-0.03em] whitespace-nowrap">
                   {personal.name}
                 </h1>
-
-                <span className="hidden sm:inline text-[var(--text-faint)] select-none" aria-hidden="true">
-                  ·
-                </span>
-
-                {/* Interactive Nanded, India badge on same line — hovering shows ONLY live IST time */}
-                <span
-                  className="relative inline-flex items-center shrink-0"
-                  onMouseEnter={() => setShowLocalTime(true)}
-                  onMouseLeave={() => setShowLocalTime(false)}
-                >
-                  <button
-                    type="button"
-                    onFocus={() => setShowLocalTime(true)}
-                    onBlur={() => setShowLocalTime(false)}
-                    onClick={() => setShowLocalTime((prev) => !prev)}
-                    aria-label={`${personal.location}. Current local time: ${indiaTime} IST`}
-                    className="group inline-flex items-center gap-1.5 rounded-[4px] px-1.5 py-0.5 font-mono-code text-[11px] sm:text-xs text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap cursor-pointer"
-                  >
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      className="text-[var(--accent-mint)] transition-transform duration-500 group-hover:rotate-180 shrink-0"
-                      aria-hidden="true"
-                    >
-                      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.7" />
-                      <ellipse cx="12" cy="12" rx="4.2" ry="9" stroke="currentColor" strokeWidth="1.5" />
-                      <path d="M3.5 12H20.5" stroke="currentColor" strokeWidth="1.5" />
-                    </svg>
-                    <span>{personal.location}</span>
-                  </button>
-
-                  {/* Smooth hover tooltip displaying ONLY live time (no location name) */}
-                  <span
-                    role="tooltip"
-                    className={`pointer-events-none absolute right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 bottom-full mb-1.5 z-20 inline-flex items-center whitespace-nowrap rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono-code text-[11px] text-[var(--text-primary)] shadow-md transition-all duration-200 ${
-                      showLocalTime
-                        ? 'opacity-100 translate-y-0'
-                        : 'opacity-0 translate-y-1'
-                    }`}
-                  >
-                    {indiaTime} IST
-                  </span>
-                </span>
               </div>
 
               {/* Row 2: Clean Expressive Geist Headline */}
@@ -1251,9 +1246,7 @@ export function App() {
           {/* ===============================================================
               7. WRITING — "How I Think," Personal Editorial & Reflections
              =============================================================== */}
-          <WritingSection
-            onOpenCaseStudy={() => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug)}
-          />
+          <WritingSection onOpenWritingPage={openWritingPage} />
 
           {/* ===============================================================
               8. ABOUT — Separated Personal Section (Right Above Contact)

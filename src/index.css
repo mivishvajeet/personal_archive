@@ -1536,21 +1536,6 @@ footer[data-visible='true'] .ak-horizon-stage {
   opacity: 0.88;
 }
 
-.dot-game-tile {
-  transform: translate3d(0, 0, 0);
-  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 180ms ease, color 180ms ease, border-color 180ms ease;
-  will-change: transform;
-}
-
-.dot-game-tile:hover,
-.dot-game-tile:focus-visible {
-  transform: translate3d(0, -4px, 0) scale(1.03);
-}
-
-.dot-game-tile:active {
-  transform: translate3d(0, 0, 0) scale(0.96);
-}
-
 @keyframes dot-stage-in {
   from {
     opacity: 0;
@@ -1879,7 +1864,6 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   .aden-chip,
   .dot-pill-shell,
   .dot-pill-rainbow-rim,
-  .dot-game-tile,
   .ak-planet-float,
   .dream-planet-active,
   .dream-sonic-ring,

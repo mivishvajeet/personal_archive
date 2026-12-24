@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, Play, X } from 'lucide-react';
+import { ChevronLeft, Play, RotateCcw, X } from 'lucide-react';
 
 interface DotPillNotchProps {
   isOpen: boolean;
@@ -19,18 +19,6 @@ const SCENE_LABELS: Record<SceneId, string> = {
   sailboat: 'Sailboat',
   rocket: 'Rocket',
   fireworks: 'Fireworks',
-};
-const SCENE_PROMPTS: Record<SceneId, string> = {
-  horse: 'TAP TO JUMP',
-  sailboat: 'TAP TO LEAP',
-  rocket: 'HOLD TO THRUST',
-  fireworks: 'TAP THE SKY',
-};
-const SCENE_LOST_LABEL: Record<SceneId, string> = {
-  horse: 'TRIPPED',
-  sailboat: 'ADRIFT',
-  rocket: 'GRAZED',
-  fireworks: 'FINALE',
 };
 
 // Refined vibrant OLED dot-matrix palette — crisp contrast on obsidian
@@ -874,9 +862,11 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     gaitPhase: 0,
     jumpY: 0,
     jumpVy: 0,
+    coyoteTimer: 0,
+    jumpBufferTimer: 0,
     fastDrop: false,
-    speed: 62,
-    spawnTimer: 0.9,
+    speed: 46,
+    spawnTimer: 1.05,
     obstacles: [] as { x: number; h: number }[],
     dust: [] as { x: number; y: number; life: number }[],
     dustTimer: 0,
@@ -919,9 +909,11 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     const s = simRef.current;
     s.jumpY = 0;
     s.jumpVy = 0;
+    s.coyoteTimer = 0.12;
+    s.jumpBufferTimer = 0;
     s.fastDrop = false;
-    s.speed = 62;
-    s.spawnTimer = 0.8;
+    s.speed = sceneRef.current === 'sailboat' ? 40 : 46;
+    s.spawnTimer = 1.1;
     s.obstacles = [];
     s.dust = [];
     s.dustTimer = 0;
@@ -956,13 +948,26 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     (clientX?: number, clientY?: number) => {
       const sc = sceneRef.current;
       const ph = phaseRef.current;
+      const s = simRef.current;
 
       if (ph === 'READY' || ph === 'LOST') {
         resetSim();
         setPhase('PLAYING');
         phaseRef.current = 'PLAYING';
         playCue(soundRef.current, 'whoosh');
-        if (sc === 'fireworks') {
+        if (sc === 'horse' || sc === 'sailboat') {
+          s.jumpVy = sc === 'horse' ? 72 : 64;
+          s.coyoteTimer = 0;
+          s.jumpBufferTimer = 0;
+          if (sc === 'horse') {
+            s.dust.push(
+              { x: 24, y: 48.5, life: 0.9 },
+              { x: 21, y: 47.8, life: 0.7 }
+            );
+          }
+        } else if (sc === 'rocket') {
+          s.holding = true;
+        } else if (sc === 'fireworks') {
           launchFirework(112, 54);
         }
         return;
@@ -970,10 +975,11 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
 
       if (ph !== 'PLAYING') return;
 
-      const s = simRef.current;
       if (sc === 'horse' || sc === 'sailboat') {
-        if (s.jumpY <= 0.4) {
-          s.jumpVy = sc === 'horse' ? 49 : 42;
+        if (s.jumpY <= 1.2 || s.coyoteTimer > 0) {
+          s.jumpVy = sc === 'horse' ? 72 : 64;
+          s.coyoteTimer = 0;
+          s.jumpBufferTimer = 0;
           s.fastDrop = false;
           if (sc === 'horse') {
             s.dust.push(
@@ -982,6 +988,9 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
             );
           }
           playCue(soundRef.current, 'whoosh');
+        } else {
+          // Buffer input so pressing right before landing jumps immediately
+          s.jumpBufferTimer = 0.14;
         }
       } else if (sc === 'rocket') {
         s.holding = true;
@@ -1049,8 +1058,9 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key.toLowerCase() === 'w') {
         simRef.current.holding = false;
-        if (simRef.current.jumpVy > 18) {
-          simRef.current.jumpVy = 18;
+        const cutVy = sceneRef.current === 'sailboat' ? 32 : 36;
+        if (simRef.current.jumpVy > cutVy) {
+          simRef.current.jumpVy = cutVy;
         }
       } else if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') {
         simRef.current.fastDrop = false;
@@ -1235,15 +1245,15 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
       // Advance scene / snappy game simulation
       if (sc === 'horse' || sc === 'sailboat') {
         const targetSpd = isPlaying
-          ? Math.min(sc === 'horse' ? 106 : 94, (sc === 'horse' ? 64 : 58) + s.scoreAcc * 0.09)
+          ? Math.min(sc === 'horse' ? 78 : 70, (sc === 'horse' ? 46 : 40) + s.scoreAcc * 0.05)
           : isLost
             ? 0
             : sc === 'horse'
-              ? 38
-              : 24;
+              ? 34
+              : 22;
         s.speed += (targetSpd - s.speed) * (1 - Math.exp(-dt / (isLost ? 0.1 : 0.2)));
         s.scrollDist += s.speed * dt;
-        s.gaitPhase += dt * (s.jumpY > 0.6 ? 2.6 : 6.4 + s.speed * 0.14);
+        s.gaitPhase += dt * (s.jumpY > 0.6 ? 2.4 : 6.4 + s.speed * 0.14);
 
         // Trailing hoof dust puffs for Horse
         if (sc === 'horse') {
@@ -1264,7 +1274,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
         }
 
         if (isPlaying) {
-          s.scoreAcc += dt * 16;
+          s.scoreAcc += dt * 14;
           const ni = Math.floor(s.scoreAcc);
           if (ni !== s.scoreInt) {
             s.scoreInt = ni;
@@ -1272,14 +1282,23 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
             if (ni > 0 && ni % 100 === 0) playCue(soundRef.current, 'score');
           }
 
+          if (s.jumpBufferTimer > 0) s.jumpBufferTimer = Math.max(0, s.jumpBufferTimer - dt);
+
+          if (s.jumpY <= 0.4) {
+            s.coyoteTimer = 0.12;
+          } else if (s.coyoteTimer > 0) {
+            s.coyoteTimer = Math.max(0, s.coyoteTimer - dt);
+          }
+
           if (s.jumpY > 0 || s.jumpVy > 0) {
-            const grav = sc === 'horse' ? (s.fastDrop ? 260 : 148) : (s.fastDrop ? 210 : 112);
+            const grav = sc === 'horse' ? (s.fastDrop ? 240 : 122) : (s.fastDrop ? 200 : 102);
             s.jumpVy -= grav * dt;
             s.jumpY += s.jumpVy * dt;
             if (s.jumpY <= 0) {
               s.jumpY = 0;
               s.jumpVy = 0;
               s.fastDrop = false;
+              s.coyoteTimer = 0.12;
               if (sc === 'horse') {
                 s.dust.push(
                   { x: 28, y: 48.5, life: 1.0 },
@@ -1287,6 +1306,12 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
                 );
               }
               playCue(soundRef.current, 'land');
+              if (s.jumpBufferTimer > 0) {
+                s.jumpVy = sc === 'horse' ? 72 : 64;
+                s.jumpBufferTimer = 0;
+                s.coyoteTimer = 0;
+                playCue(soundRef.current, 'whoosh');
+              }
             }
           }
 
@@ -1294,12 +1319,15 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
           if (s.spawnTimer <= 0) {
             s.obstacles.push({
               x: cols + 4,
-              h: sc === 'horse' ? (Math.random() > 0.45 ? 7 : 5) : (Math.random() > 0.5 ? 6 : 4),
+              h: sc === 'horse' ? (Math.random() > 0.45 ? 6 : 4) : (Math.random() > 0.5 ? 5.5 : 3.5),
             });
-            s.spawnTimer = Math.max(0.62, 1.12 - s.scoreAcc * 0.0006) + Math.random() * 0.48;
+            s.spawnTimer =
+              sc === 'horse'
+                ? Math.max(0.95, 1.48 - s.scoreAcc * 0.0005) + Math.random() * 0.48
+                : Math.max(1.05, 1.56 - s.scoreAcc * 0.0005) + Math.random() * 0.5;
           }
 
-          const hitX = sc === 'horse' ? cols * 0.25 + 2.8 : cols * 0.3 + 2;
+          const hitX = sc === 'horse' ? cols * 0.25 + 2.6 : cols * 0.3 + 2;
           for (let i = s.obstacles.length - 1; i >= 0; i--) {
             const ob = s.obstacles[i];
             ob.x -= s.speed * dt;
@@ -1307,7 +1335,8 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
               s.obstacles.splice(i, 1);
               continue;
             }
-            if (Math.abs(ob.x - hitX) < 3.1 && s.jumpY < ob.h - 1.5) {
+            const tolH = sc === 'horse' ? ob.h - 2.0 : ob.h - 1.8;
+            if (Math.abs(ob.x - hitX) < 2.3 && s.jumpY < tolH) {
               phaseRef.current = 'LOST';
               setPhase('LOST');
               playCue(soundRef.current, 'hit');
@@ -1317,15 +1346,15 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
         }
       } else if (sc === 'rocket') {
         if (isPlaying) {
-          s.scoreAcc += dt * 15;
+          s.scoreAcc += dt * 14;
           const ni = Math.floor(s.scoreAcc);
           if (ni !== s.scoreInt) {
             s.scoreInt = ni;
             setScore(ni);
           }
 
-          s.rocketVy += (s.holding ? -2.8 : 2.35) * dt;
-          s.rocketVy = Math.max(-1.25, Math.min(1.25, s.rocketVy));
+          s.rocketVy += (s.holding ? -2.3 : 1.85) * dt;
+          s.rocketVy = Math.max(-1.15, Math.min(1.15, s.rocketVy));
           s.rocketY += s.rocketVy * dt;
           if (s.rocketY < 0.12) {
             s.rocketY = 0.12;
@@ -1340,14 +1369,14 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
             s.asteroids.push({
               x: cols + 6,
               y: 6 + Math.random() * (rows - 12),
-              r: 1.4 + Math.random() * 2.1,
+              r: 1.3 + Math.random() * 1.9,
             });
-            s.spawnTimer = Math.max(0.36, 0.72 - s.scoreAcc * 0.0004) + Math.random() * 0.32;
+            s.spawnTimer = Math.max(0.55, 0.92 - s.scoreAcc * 0.0004) + Math.random() * 0.36;
           }
 
           const rx = cols * 0.28 + 1;
           const ry = rows * s.rocketY;
-          const astSpeed = Math.min(108, 72 + s.scoreAcc * 0.06);
+          const astSpeed = Math.min(82, 52 + s.scoreAcc * 0.05);
           for (let i = s.asteroids.length - 1; i >= 0; i--) {
             const a = s.asteroids[i];
             a.x -= astSpeed * dt;
@@ -1355,7 +1384,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
               s.asteroids.splice(i, 1);
               continue;
             }
-            if (Math.hypot(a.x - rx, a.y - ry) < a.r + 2.8) {
+            if (Math.hypot(a.x - rx, a.y - ry) < a.r + 2.0) {
               phaseRef.current = 'LOST';
               setPhase('LOST');
               playCue(soundRef.current, 'hit');
@@ -1452,8 +1481,9 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
                   e.currentTarget.releasePointerCapture(e.pointerId);
                 }
                 simRef.current.holding = false;
-                if (phaseRef.current === 'PLAYING' && simRef.current.jumpVy > 18) {
-                  simRef.current.jumpVy = 18;
+                const cutVy = sceneRef.current === 'sailboat' ? 32 : 36;
+                if (phaseRef.current === 'PLAYING' && simRef.current.jumpVy > cutVy) {
+                  simRef.current.jumpVy = cutVy;
                 }
               }}
               onPointerCancel={() => {
@@ -1468,43 +1498,11 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
               className="block w-full aspect-[112/54] touch-none cursor-pointer"
             />
 
-            {/* Quiet Top Overlay (Scene Name + Live IST Clock when viewing, Score + Best when playing) */}
-            {phase === 'VIEW' ? (
-              <div
-                key={scene}
-                className="dot-scene-fade pointer-events-none absolute top-3 left-4 flex items-center gap-2.5 text-[11px] leading-none text-white/70"
-              >
-                <span className="font-medium tracking-[-0.01em] text-white/92">
-                  {SCENE_LABELS[scene]}
-                </span>
-                <span className="flex items-center gap-1 font-mono-code text-[10px] text-white/55 tabular-nums">
-                  <svg
-                    className="size-3"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.1"
-                    strokeLinecap="round"
-                    aria-hidden="true"
-                  >
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 12V7.8" style={{ transform: `rotate(${clockInfo.hourDeg}deg)`, transformOrigin: '12px 12px' }} />
-                    <path d="M12 12V5.4" style={{ transform: `rotate(${clockInfo.minDeg}deg)`, transformOrigin: '12px 12px' }} />
-                  </svg>
-                  <span>{clockInfo.timeStr}</span>
-                </span>
-              </div>
-            ) : (
+            {/* Pure Minimal Controls — ZERO text labels inside the notch */}
+            {phase !== 'VIEW' && (
               <>
-                <div className="pointer-events-none absolute top-3 left-4 flex items-center gap-2 font-mono-code text-[11px] tabular-nums">
-                  <span className="font-medium text-[#f4f4f2]/92">
-                    {String(score).padStart(4, '0')}
-                  </span>
-                  {currentBest > 0 && (
-                    <span className="text-[9.5px] text-white/45">
-                      hi {String(currentBest).padStart(4, '0')}
-                    </span>
-                  )}
+                <div className="pointer-events-none absolute top-3 left-4 font-mono-code text-[11px] font-medium text-[#f4f4f2]/90 tabular-nums">
+                  {String(score).padStart(4, '0')}
                 </div>
                 <button
                   type="button"
@@ -1516,16 +1514,15 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
                     resetSim();
                     playCue(soundEnabled, 'tap');
                   }}
-                  className="absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-full bg-white/[0.11] text-white/80 transition-colors hover:bg-white/[0.20] hover:text-white cursor-pointer before:absolute before:-inset-2 before:content-['']"
+                  className="absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-full bg-white/[0.12] text-white/80 transition-colors hover:bg-white/[0.22] hover:text-white cursor-pointer before:absolute before:-inset-2 before:content-['']"
                 >
                   <X className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
                 </button>
               </>
             )}
 
-            {/* Minimal Bottom Corner Controls while Viewing (exact adenekan.me placement + expanded touch area) */}
             {phase === 'VIEW' && (
-              <>
+              <div className="pointer-events-none absolute inset-x-3 bottom-2.5 flex items-center justify-between">
                 <button
                   type="button"
                   aria-label="Previous scene"
@@ -1534,10 +1531,42 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
                     setSceneIdx((prev) => (prev - 1 + SCENES.length) % SCENES.length);
                     playCue(soundEnabled, 'tap');
                   }}
-                  className="absolute bottom-2.5 left-3 flex size-7 items-center justify-center rounded-full bg-white/[0.12] text-white/85 transition-colors hover:bg-white/[0.22] hover:text-white active:scale-92 cursor-pointer before:absolute before:-inset-2 before:content-['']"
+                  className="pointer-events-auto relative flex size-7 items-center justify-center rounded-full bg-white/[0.12] text-white/85 transition-colors hover:bg-white/[0.22] hover:text-white active:scale-92 cursor-pointer before:absolute before:-inset-2 before:content-['']"
                 >
                   <ChevronLeft className="size-4 -translate-x-[0.5px]" strokeWidth={2.4} aria-hidden="true" />
                 </button>
+
+                {/* Minimal color-coded dot selector (zero text) */}
+                <div
+                  role="group"
+                  aria-label="Select mini-game"
+                  className="pointer-events-auto flex items-center gap-2 rounded-full bg-black/55 px-2.5 py-1.5 backdrop-blur-sm"
+                >
+                  {SCENES.map((sc, idx) => {
+                    const selected = sc === scene;
+                    const accent = SCENE_ACCENTS[sc];
+                    return (
+                      <button
+                        key={sc}
+                        type="button"
+                        aria-label={SCENE_LABELS[sc]}
+                        aria-pressed={selected}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSceneIdx(idx);
+                          playCue(soundEnabled, 'tap');
+                        }}
+                        style={{
+                          backgroundColor: accent.dot,
+                          boxShadow: selected ? `0 0 8px ${accent.dot}` : 'none',
+                        }}
+                        className={`rounded-full transition-all duration-200 cursor-pointer ${
+                          selected ? 'size-2.5 opacity-100 scale-110' : 'size-1.5 opacity-45 hover:opacity-85'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
 
                 <button
                   type="button"
@@ -1545,75 +1574,37 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
                   onClick={(e) => {
                     e.stopPropagation();
                     resetSim();
-                    setPhase('READY');
-                    phaseRef.current = 'READY';
-                    playCue(soundEnabled, 'tap');
+                    setPhase('PLAYING');
+                    phaseRef.current = 'PLAYING';
+                    if (scene === 'horse' || scene === 'sailboat') {
+                      simRef.current.jumpVy = scene === 'horse' ? 72 : 64;
+                    } else if (scene === 'fireworks') {
+                      launchFirework(112, 54);
+                    }
+                    playCue(soundEnabled, 'whoosh');
                   }}
-                  className="absolute bottom-2.5 right-3 flex size-7 items-center justify-center rounded-full bg-white/[0.12] text-white/90 transition-colors hover:bg-white/[0.22] hover:text-white active:scale-92 cursor-pointer before:absolute before:-inset-2 before:content-['']"
+                  className="pointer-events-auto relative flex size-7 items-center justify-center rounded-full bg-white/[0.14] text-white/95 transition-colors hover:bg-white/[0.24] hover:text-white active:scale-92 cursor-pointer before:absolute before:-inset-2 before:content-['']"
                 >
                   <Play className="size-3.5 translate-x-[0.5px] fill-current" aria-hidden="true" />
                 </button>
-              </>
-            )}
-
-            {/* Ready Prompt — pure unboxed mono type over the live scene */}
-            {phase === 'READY' && (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <span className="font-mono-code text-[10px] font-medium tracking-[0.16em] text-[#f4f4f2] [text-shadow:0_1px_6px_rgba(0,0,0,0.95)]">
-                  {SCENE_PROMPTS[scene]}
-                </span>
               </div>
             )}
 
-            {/* Lost Overlay — crisp minimal type, tap to replay */}
+            {/* Lost state — icon-only replay trigger (no text clutter) */}
             {phase === 'LOST' && (
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/55">
-                <span className="font-mono-code text-[11px] font-medium tracking-[0.14em] text-[#ff4d6d]">
-                  {SCENE_LOST_LABEL[scene]}
-                </span>
-                <span className="font-mono-code text-[10px] tracking-[0.08em] text-[#f4f4f2]/75 tabular-nums">
-                  {score}{currentBest > score ? ` · best ${currentBest}` : ''} · tap to replay
-                </span>
-              </div>
-            )}
-
-            {/* Elevated Playful Games Strip — smooth hop/lift on hover & tap */}
-            {phase === 'VIEW' && (
-              <div
-                className="relative z-10 flex items-center justify-between gap-1.5 border-t border-white/10 bg-[#070709] px-3 py-2.5"
-                role="group"
-                aria-label="Choose a mini-game"
+              <button
+                type="button"
+                aria-label="Replay game"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleActionDown();
+                }}
+                className="absolute inset-0 flex items-center justify-center bg-black/45 cursor-pointer"
               >
-                {SCENES.map((sc, idx) => {
-                  const selected = sc === scene;
-                  const accent = SCENE_ACCENTS[sc];
-                  return (
-                    <button
-                      key={sc}
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSceneIdx(idx);
-                        resetSim();
-                        setPhase('READY');
-                        phaseRef.current = 'READY';
-                        playCue(soundEnabled, 'tap');
-                      }}
-                      style={{
-                        borderColor: selected ? accent.ring : 'rgba(255,255,255,0.09)',
-                      }}
-                      className="dot-game-tile group/game flex flex-1 items-center justify-center gap-1.5 rounded-[10px] border bg-white/[0.05] px-2 py-1.5 text-[11px] font-medium text-white/85 cursor-pointer hover:bg-white/[0.11] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70"
-                    >
-                      <span
-                        aria-hidden="true"
-                        style={{ backgroundColor: accent.dot }}
-                        className="size-1.5 shrink-0 rounded-full transition-transform duration-300 group-hover/game:scale-125"
-                      />
-                      <span className="truncate">{SCENE_LABELS[sc]}</span>
-                    </button>
-                  );
-                })}
-              </div>
+                <span className="inline-flex size-11 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-transform hover:scale-105 active:scale-95">
+                  <RotateCcw className="size-4" strokeWidth={2.2} aria-hidden="true" />
+                </span>
+              </button>
             )}
           </div>
         )}

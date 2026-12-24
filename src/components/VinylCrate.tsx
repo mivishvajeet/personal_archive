@@ -526,17 +526,17 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                 {meta?.genre ?? selectedAlbum.shelf}
                 {tracks.length > 0 ? ` · ${tracks.length} tracks` : ''}
               </p>
-              {meta?.collectionViewUrl && (
-                <a
-                  href={meta.collectionViewUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 text-[12.5px] text-[var(--text-muted)] hover:text-[var(--text-primary)] underline decoration-dashed underline-offset-4 transition-colors"
-                >
-                  <span>Open on Apple Music</span>
-                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                </a>
-              )}
+              <a
+                href={`https://open.spotify.com/search/${encodeURIComponent(
+                  `${meta?.collectionName ?? selectedAlbum.title} ${selectedAlbum.artist.split('·')[0].trim()}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 text-[12.5px] text-[var(--text-muted)] hover:text-[#1DB954] underline decoration-dashed underline-offset-4 transition-colors"
+              >
+                <span>Open on Spotify</span>
+                <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              </a>
             </div>
           </div>
 
@@ -571,12 +571,12 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                   const canPlay = Boolean(track.previewUrl);
 
                   return (
-                    <li key={key}>
+                    <li key={key} className="group/row flex items-center gap-2">
                       <button
                         type="button"
                         disabled={!canPlay}
                         onClick={() => handleTogglePreview(selectedAlbum.id, track)}
-                        className={`group flex w-full min-h-[46px] items-center gap-3 px-2.5 -mx-2.5 py-2.5 text-left rounded-[6px] transition-colors ${
+                        className={`group flex min-w-0 flex-1 min-h-[46px] items-center gap-3 px-2.5 -mx-2.5 py-2.5 text-left rounded-[6px] transition-colors ${
                           canPlay
                             ? 'cursor-pointer hover:bg-[var(--bg-secondary)]/75'
                             : 'cursor-default opacity-80'
@@ -611,6 +611,20 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                           {formatTrackDuration(track.durationMs)}
                         </span>
                       </button>
+
+                      <a
+                        href={`https://open.spotify.com/search/${encodeURIComponent(
+                          `${track.name} ${selectedAlbum.artist.split('·')[0].trim()}`
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Open ${track.name} on Spotify`}
+                        title="Open on Spotify"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[var(--text-faint)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-[#1DB954]"
+                      >
+                        <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                      </a>
                     </li>
                   );
                 })}
