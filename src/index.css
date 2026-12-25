@@ -24,7 +24,7 @@
 
     /* Crisp Light Theme — Single Cobalt Primary Accent + Glass Cursor Tokens */
     --bg-canvas: #ffffff;
-    --bg-header: rgba(255, 255, 255, 0.94);
+    --bg-header: #ffffff;
     --bg-surface: #ffffff;
     --bg-secondary: #f4f4f5;
     --bg-muted: #f5f5f5;
@@ -85,7 +85,7 @@
     --note: #2a2824;
 
     --bg-canvas: #0e0e0d;
-    --bg-header: rgba(14, 14, 13, 0.94);
+    --bg-header: #0e0e0d;
     --bg-surface: #191918;
     --bg-secondary: #232321;
     --bg-muted: #232321;
@@ -178,9 +178,8 @@
 
 /* Calm hairline-topped open section heading (adenekan.me restraint) */
 .ak-section-heading {
-  border-top: 1px solid var(--border-subtle);
   background-color: transparent;
-  padding: 28px 20px 10px;
+  padding: 22px 16px 8px;
   font-size: 1.25rem;
   line-height: 1.2;
   font-weight: 400;
@@ -1804,6 +1803,197 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   }
 }
 
+/* Sculptural bold non-italic logo wordmark for hero ("Vishvajeet") */
+.vishvajeet-logo-wrap {
+  position: relative;
+  display: inline-block;
+  font-style: normal;
+  line-height: 0.96;
+  letter-spacing: -0.055em;
+  user-select: none;
+}
+
+.vishvajeet-logo-shadow {
+  position: absolute;
+  inset: 0;
+  color: #161513;
+  font-style: normal;
+  pointer-events: none;
+  text-shadow:
+    1px 1px 0 #d6d3cb,
+    2px 2px 0 #c8c4ba,
+    3px 3px 0 #b9b4a9,
+    4px 4px 0 #a9a498,
+    5px 6px 14px rgba(0, 0, 0, 0.16),
+    8px 14px 28px rgba(0, 0, 0, 0.11);
+}
+
+.dark .vishvajeet-logo-shadow {
+  color: #0e0e0d;
+  text-shadow:
+    1px 1px 0 #383631,
+    2px 2px 0 #2b2a26,
+    3px 3px 0 #201f1c,
+    4px 4px 0 #161513,
+    5px 5px 0 #0e0e0d,
+    8px 12px 24px rgba(0, 0, 0, 0.78),
+    12px 22px 42px rgba(0, 0, 0, 0.62);
+}
+
+.vishvajeet-logo-face {
+  position: relative;
+  display: inline-block;
+  font-style: normal;
+  background: linear-gradient(175deg, #0b0b0a 0%, #1d1c19 52%, #3a3832 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dark .vishvajeet-logo-face {
+  background: linear-gradient(175deg, #ffffff 0%, #f1efe9 48%, #c7c3ba 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Living animated spotlight hero stage */
+.hero-rig-sway {
+  animation: hero-rig-sway 10s ease-in-out infinite;
+}
+
+.hero-halo-pulse {
+  animation: hero-halo-pulse 6.8s ease-in-out infinite;
+}
+
+.hero-beam-sweep {
+  animation: hero-beam-sweep 9s ease-in-out infinite;
+}
+
+.hero-beam-sweep-2 {
+  animation: hero-beam-sweep-2 11.5s ease-in-out -2.4s infinite;
+}
+
+.hero-pool-glow {
+  animation: hero-halo-pulse 7.8s ease-in-out -1.8s infinite;
+}
+
+.hero-mote-1 {
+  animation: hero-mote-float 9.5s ease-in-out infinite;
+}
+
+.hero-mote-2 {
+  animation: hero-mote-float 12s ease-in-out -3s infinite reverse;
+}
+
+.hero-mote-3 {
+  animation: hero-mote-float 10.5s ease-in-out -5.2s infinite;
+}
+
+.hero-mote-4 {
+  animation: hero-mote-float 13.5s ease-in-out -7s infinite reverse;
+}
+
+.hero-name-glint {
+  background: linear-gradient(
+    112deg,
+    #111110 0%,
+    #111110 38%,
+    #5d4a2c 50%,
+    #111110 62%,
+    #111110 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: hero-name-glint 9s ease-in-out infinite;
+}
+
+.dark .hero-name-glint {
+  background: linear-gradient(
+    112deg,
+    #dad7d0 0%,
+    #f5f2eb 36%,
+    #fff7e2 50%,
+    #f5f2eb 64%,
+    #dad7d0 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: hero-name-glint 9s ease-in-out infinite;
+}
+
+@keyframes hero-rig-sway {
+  0%,
+  100% {
+    transform: scale(1.06) rotate(4deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.09) rotate(8deg) translate3d(-6px, 4px, 0);
+  }
+}
+
+@keyframes hero-beam-sweep {
+  0%,
+  100% {
+    transform: rotate(-31deg) scaleX(0.95);
+    opacity: 0.82;
+  }
+  50% {
+    transform: rotate(-37deg) scaleX(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes hero-beam-sweep-2 {
+  0%,
+  100% {
+    transform: rotate(-38deg) translate3d(6px, 0, 0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: rotate(-29deg) translate3d(-8px, 0, 0);
+    opacity: 0.92;
+  }
+}
+
+@keyframes hero-halo-pulse {
+  0%,
+  100% {
+    opacity: 0.82;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes hero-mote-float {
+  0%,
+  100% {
+    opacity: 0.14;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 0.78;
+    transform: translate3d(-16px, 22px, 0);
+  }
+}
+
+@keyframes hero-name-glint {
+  0%,
+  100% {
+    background-position: 110% 50%;
+  }
+  50% {
+    background-position: 10% 50%;
+  }
+}
+
 /* Gentle double-pulse heartbeat for the footer ❤️‍🔥 heart */
 .ak-heart-beat {
   display: inline-block;
@@ -1872,6 +2062,13 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   .dream-aurora-b,
   .dream-quote-lume,
   .dream-shooting-star,
+  .hero-rig-sway,
+  .hero-halo-pulse,
+  .hero-beam-sweep,
+  .hero-beam-sweep-2,
+  .hero-pool-glow,
+  .hero-mote,
+  .hero-name-glint,
   .ak-heart-beat,
   .nocturne-anim-a,
   .earth-dome-anim,

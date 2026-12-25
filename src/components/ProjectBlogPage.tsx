@@ -819,7 +819,7 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
       <FrameGutters />
 
       {/* Top Reading HUD */}
-      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-header)] backdrop-blur-md">
+      <header className="sticky top-0 z-40 bg-[var(--bg-canvas)]/88 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[48rem] items-center justify-between gap-2 px-4 sm:px-6">
           <button
             type="button"

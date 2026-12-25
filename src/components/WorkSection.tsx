@@ -49,8 +49,8 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
         </span>
       </div>
 
-      <div className="px-5 sm:px-6 pt-1 pb-6 space-y-6">
-        <p className="max-w-[60ch] text-[14.5px] sm:text-[15px] leading-[1.65] text-[var(--text-muted)]">
+      <div className="px-4 sm:px-6 pt-1 pb-5 sm:pb-6 space-y-4 sm:space-y-6">
+        <p className="max-w-[60ch] text-[14.5px] sm:text-[15px] leading-[1.62] sm:leading-[1.65] text-[var(--text-muted)]">
           Working across{' '}
           <span className="text-[var(--text-primary)] underline decoration-dashed decoration-[var(--accent)] underline-offset-4">
             data engineering
@@ -58,8 +58,8 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
           , analytics, and software development—building practical pipelines, small web products, and keeping a quiet log of things worth remembering.
         </p>
 
-        {/* Minimal hairline-divided Top 4 Projects list (2-click progressive disclosure) */}
-        <ul className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
+        {/* Minimal open Top 4 Projects list (2-click progressive disclosure) */}
+        <ul className="divide-y divide-[var(--border-subtle)]">
           {projects.map((project) => {
             const live = liveRepos[project.slug];
             const isOpen = expandedSlug === project.slug;
@@ -77,13 +77,13 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
 
             return (
               <li key={project.slug} className="group/row">
-                <div className="flex items-center justify-between gap-3 py-4">
+                <div className="flex items-center justify-between gap-2.5 sm:gap-3 py-3.5 sm:py-4">
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => handleRowClick(project.slug)}
                     data-cursor={isOpen ? 'Read full story' : 'Preview project'}
-                    className="flex flex-1 min-w-0 cursor-pointer items-baseline justify-between gap-4 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] rounded-[4px]"
+                    className="flex flex-1 min-w-0 cursor-pointer items-center sm:items-baseline justify-between gap-3 sm:gap-4 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] rounded-[4px]"
                   >
                     <div className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-3.5">
                       <span className="hidden sm:inline font-mono-code text-[11px] tabular-nums text-[var(--text-faint)] shrink-0">
@@ -100,14 +100,14 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
                             </span>
                           )}
                         </span>
-                        <span className="block text-[13px] text-[var(--text-muted)] truncate">
+                        <span className="block text-[13px] leading-[1.45] text-[var(--text-muted)] line-clamp-2 sm:truncate">
                           {project.tagline}
                         </span>
                       </div>
                     </div>
 
-                    <span className="hidden sm:inline-flex shrink-0 items-center gap-2 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
-                      <span>{language}</span>
+                    <span className="inline-flex shrink-0 items-center gap-2 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                      <span className="hidden sm:inline">{language}</span>
                       <ChevronDown
                         className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                           isOpen ? 'rotate-180 text-[var(--text-primary)]' : 'rotate-0'

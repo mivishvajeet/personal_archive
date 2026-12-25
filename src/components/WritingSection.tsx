@@ -25,7 +25,7 @@ export const WritingSection: React.FC<WritingSectionProps> = ({ onOpenWritingPag
       </div>
 
       {/* Compact Editorial Gateway — Clicking "How I Think," opens the dedicated Writing page */}
-      <div className="px-5 sm:px-6 pt-9 pb-7 border-b border-[var(--border-subtle)]">
+      <div className="px-4 sm:px-6 pt-8 sm:pt-9 pb-6 sm:pb-7 border-b border-[var(--border-subtle)]">
         <button
           type="button"
           onClick={() => onOpenWritingPage()}
@@ -57,7 +57,7 @@ export const WritingSection: React.FC<WritingSectionProps> = ({ onOpenWritingPag
             type="button"
             onClick={() => onOpenWritingPage(essay.id)}
             data-cursor="Open article"
-            className="group flex w-full items-baseline gap-4 px-5 sm:px-6 py-4 text-left transition-colors duration-200 hover:bg-[var(--bg-surface)]/75 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer"
+            className="group flex w-full items-baseline gap-3.5 sm:gap-4 px-4 sm:px-6 py-4 text-left transition-colors duration-200 hover:bg-[var(--bg-surface)]/75 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer"
           >
             <span className="shrink-0 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
               {essay.number}

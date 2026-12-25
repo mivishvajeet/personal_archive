@@ -64,7 +64,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
       aria-labelledby="about-me"
     >
 
-      <div className="px-5 sm:px-6 pt-11 sm:pt-12 pb-12 sm:pb-14 space-y-5">
+      <div className="px-4 sm:px-6 pt-9 sm:pt-12 pb-10 sm:pb-14 space-y-5">
         {/* Heading (no inline photo rack) */}
         <div className="space-y-1.5">
           <h2

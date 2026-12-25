@@ -16,7 +16,6 @@ import {
 } from './data/topProjects';
 import { BOLLYWOOD_CASE_STUDY } from './data/cinemaCaseStudies';
 import { AkoderNavbar, AkoderNavItem } from './components/AkoderNavbar';
-import { WaveHeader } from './components/WaveHeader';
 import { FrameGutters } from './components/FrameGutters';
 import { CommandItem, CommandPalette } from './components/CommandPalette';
 import { GitHubContributions } from './components/GitHubContributions';
@@ -33,6 +32,7 @@ import { DotPillNotch } from './components/DotPillNotch';
 import { CursorLabel } from './components/CursorLabel';
 import { PerchingBirds } from './components/PerchingBirds';
 import { ArchiveRoomId, FoldersSection, ME_PHOTOS } from './components/FoldersSection';
+import { ReadingRoomShelf } from './components/ReadingRoomShelf';
 import { initAnalytics, trackPageView } from './utils/analytics';
 import { loadLiveGithubProjects } from './utils/githubProjectsClient';
 
@@ -156,10 +156,10 @@ const NAV_ITEMS: AkoderNavItem[] = [
   { id: 'work', label: 'Work' },
   { id: 'stack', label: 'Stack' },
   { id: 'folders', label: 'Folders' },
-  { id: 'bookmarks', label: 'Bookmarks' },
   { id: 'writing', label: 'Writing' },
   { id: 'about', label: 'About' },
   { id: 'socials', label: 'Contact' },
+  { id: 'bookmarks', label: 'Bookmarks' },
 ];
 
 function getSavedManualTheme(): 'light' | 'dark' | null {
@@ -204,6 +204,8 @@ export function App() {
   } = PORTFOLIO_CONFIG;
 
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
+  const themeRef = useRef<'light' | 'dark'>(theme);
+  const themeTimerRef = useRef<number | null>(null);
   const hasManualThemeRef = useRef<boolean>(getSavedManualTheme() !== null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -550,10 +552,12 @@ export function App() {
     trackPageView(path, title);
   }, [activeCaseStudySlug, activeEssayId, activeProjectSlug, activeRoom, activeWritingPage]);
 
-  // Sync theme class; persist only when manually overridden by visitor
+  // Sync theme class & colorScheme; persist only when manually overridden by visitor
   useEffect(() => {
+    themeRef.current = theme;
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
+    root.style.colorScheme = theme;
     if (hasManualThemeRef.current) {
       try {
         window.localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -579,28 +583,37 @@ export function App() {
     return () => mq.removeListener(handleChange);
   }, []);
 
-  // Smooth theme cross-fade toggle (persists manual choice)
+  // Reliable instant theme toggle with smooth CSS cross-fade (avoids startViewTransition iframe issues)
   const toggleTheme = useCallback(() => {
-    const nextTheme = theme === 'dark' ? 'light' : 'dark';
     hasManualThemeRef.current = true;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const doc = document as Document & {
-      startViewTransition?: (cb: () => void) => void;
-    };
+    const next: 'light' | 'dark' = themeRef.current === 'dark' ? 'light' : 'dark';
+    themeRef.current = next;
 
-    if (!reduced && typeof doc.startViewTransition === 'function') {
-      doc.startViewTransition(() => setTheme(nextTheme));
-      return;
-    }
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (!reduced) {
       document.documentElement.classList.add('theme-transitioning');
-      window.setTimeout(() => {
+      if (themeTimerRef.current !== null) {
+        window.clearTimeout(themeTimerRef.current);
+      }
+      themeTimerRef.current = window.setTimeout(() => {
         document.documentElement.classList.remove('theme-transitioning');
+        themeTimerRef.current = null;
       }, 280);
     }
-    setTheme(nextTheme);
-  }, [theme]);
+
+    document.documentElement.classList.toggle('dark', next === 'dark');
+    document.documentElement.style.colorScheme = next;
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {
+      // Ignore storage errors
+    }
+    setTheme(next);
+  }, []);
 
   // Refresh time-of-day greeting every minute so it stays accurate
   useEffect(() => {
@@ -733,10 +746,11 @@ export function App() {
       { id: 'contributions', label: 'GitHub Contributions', group: 'Sections', hint: '#contributions', onSelect: () => jumpToSection('contributions') },
       { id: 'stack', label: 'Technology Stack', group: 'Sections', hint: '#stack', onSelect: () => jumpToSection('stack') },
       { id: 'folders', label: 'Archive Folders', group: 'Sections', hint: '#folders', onSelect: () => jumpToSection('folders') },
-      { id: 'bookmarks', label: 'Bookmarks', group: 'Sections', hint: '#bookmarks', onSelect: () => jumpToSection('bookmarks') },
+      { id: 'reading-shelf', label: 'Reading Shelf', group: 'Sections', hint: '#reading-shelf', onSelect: () => jumpToSection('reading-shelf') },
       { id: 'writing', label: 'How I Think, (Writing)', group: 'Sections', hint: '#writing', onSelect: () => jumpToSection('writing') },
       { id: 'about', label: 'About Me', group: 'Sections', hint: '#about', onSelect: () => jumpToSection('about') },
       { id: 'socials', label: 'Contact & Socials', group: 'Sections', hint: '#socials', onSelect: () => jumpToSection('socials') },
+      { id: 'bookmarks', label: 'Bookmarks', group: 'Sections', hint: '#bookmarks', onSelect: () => jumpToSection('bookmarks') },
       ...TOP_PROJECTS.map((project) => ({
         id: `project-${project.slug}`,
         label: project.title,
@@ -951,8 +965,107 @@ export function App() {
         onJumpToSection={jumpToSection}
       />
 
+      {/* Full-Viewport Right-Side Animated Spotlight Stage — direct z-[1] siblings (no isolated wrapper) so mix-blend-screen/multiply merges seamlessly into --bg-canvas */}
+      {/* 1. Wide ambient halo illuminating the entire right half of the viewport */}
+      <div
+        aria-hidden="true"
+        className="hero-halo-pulse pointer-events-none absolute -top-12 sm:-top-24 right-0 z-[1] h-[360px] sm:h-[580px] lg:h-[660px] xl:h-[740px] w-full sm:w-[78%] md:w-[70%] xl:w-[64%] max-w-[1100px] rounded-full"
+        style={{
+          background:
+            theme === 'dark'
+              ? 'radial-gradient(ellipse 68% 64% at 72% 32%, rgba(255, 240, 200, 0.28) 0%, rgba(226, 198, 152, 0.13) 44%, transparent 74%)'
+              : 'radial-gradient(ellipse 70% 66% at 72% 32%, rgba(218, 178, 108, 0.30) 0%, rgba(235, 212, 170, 0.14) 46%, transparent 76%)',
+        }}
+      />
+
+      {/* 2. Suspended spotlight rig photo spanning the right expanse — zero box edges in Dark & Light mode */}
+      <div
+        aria-hidden="true"
+        className={`hero-rig-sway pointer-events-none absolute -top-[20px] sm:-top-[48px] xl:-top-[64px] right-0 z-[1] h-[330px] sm:h-[500px] lg:h-[590px] xl:h-[680px] w-[96%] sm:w-[72%] md:w-[64%] xl:w-[56%] max-w-[920px] origin-[72%_18%] will-change-transform ${
+          theme === 'dark' ? 'mix-blend-screen' : 'mix-blend-multiply'
+        }`}
+        style={{
+          WebkitMaskImage:
+            'radial-gradient(ellipse 68% 64% at 68% 36%, #000 0%, rgba(0,0,0,0.94) 38%, rgba(0,0,0,0.44) 64%, transparent 90%)',
+          maskImage:
+            'radial-gradient(ellipse 68% 64% at 68% 36%, #000 0%, rgba(0,0,0,0.94) 38%, rgba(0,0,0,0.44) 64%, transparent 90%)',
+        }}
+      >
+        <img
+          src="/assets/aistudio/spotlight_8a915118.PNG"
+          alt=""
+          width={894}
+          height={713}
+          decoding="async"
+          fetchPriority="high"
+          className={`h-full w-full select-none object-cover object-[66%_22%] transition-[filter,opacity] duration-500 ${
+            theme === 'dark'
+              ? 'opacity-[0.96] [filter:grayscale(0.35)_contrast(1.65)_brightness(0.98)_sepia(0.18)]'
+              : 'opacity-[0.42] [filter:invert(1)_grayscale(1)_contrast(1.4)_brightness(1.08)_sepia(0.24)]'
+          }`}
+        />
+      </div>
+
+      {/* 3. Wide sweeping volumetric light beam reaching down-left toward the hero name */}
+      <div
+        aria-hidden="true"
+        className="hero-beam-sweep pointer-events-none absolute -top-6 sm:-top-10 right-[2%] sm:right-[5%] xl:right-[8%] z-[1] h-[340px] sm:h-[540px] lg:h-[620px] xl:h-[680px] w-[76%] sm:w-[58%] xl:w-[46%] max-w-[780px] origin-[76%_0%] will-change-transform"
+        style={{
+          background:
+            theme === 'dark'
+              ? 'radial-gradient(ellipse 46% 78% at 58% 24%, rgba(255,244,214,0.24) 0%, rgba(242,222,184,0.10) 46%, transparent 78%)'
+              : 'radial-gradient(ellipse 46% 78% at 58% 24%, rgba(206,160,82,0.22) 0%, rgba(226,196,144,0.09) 46%, transparent 78%)',
+          filter: 'blur(22px)',
+        }}
+      />
+
+      {/* 4. Secondary soft atmospheric light wash (smooth gradient, zero harsh stripes) */}
+      <div
+        aria-hidden="true"
+        className="hero-beam-sweep-2 pointer-events-none absolute -top-4 sm:-top-6 right-0 z-[1] h-[320px] sm:h-[520px] xl:h-[660px] w-[68%] sm:w-[54%] xl:w-[44%] max-w-[720px] origin-[82%_0%] will-change-transform"
+        style={{
+          background:
+            theme === 'dark'
+              ? 'radial-gradient(ellipse 52% 68% at 68% 30%, rgba(255,246,220,0.12) 0%, rgba(235,212,170,0.05) 52%, transparent 82%)'
+              : 'radial-gradient(ellipse 52% 68% at 68% 30%, rgba(196,154,84,0.12) 0%, rgba(220,190,136,0.05) 52%, transparent 82%)',
+          filter: 'blur(18px)',
+        }}
+      />
+
+      {/* 5. Drifting dust motes across the right side of the viewport */}
+      <span
+        aria-hidden="true"
+        className={`hero-mote hero-mote-1 pointer-events-none absolute top-[96px] sm:top-[110px] right-[8%] sm:right-[6%] z-[1] size-[2px] sm:size-[2.5px] rounded-full ${
+          theme === 'dark' ? 'bg-[#fff6de]/78' : 'bg-[#8d6b34]/40'
+        }`}
+      />
+      <span
+        aria-hidden="true"
+        className={`hero-mote hero-mote-2 pointer-events-none absolute top-[156px] sm:top-[210px] right-[20%] sm:right-[16%] z-[1] size-[2px] rounded-full ${
+          theme === 'dark' ? 'bg-[#fff6de]/64' : 'bg-[#8d6b34]/32'
+        }`}
+      />
+      <span
+        aria-hidden="true"
+        className={`hero-mote hero-mote-3 pointer-events-none hidden sm:block absolute top-[300px] right-[26%] z-[1] size-[2.5px] rounded-full ${
+          theme === 'dark' ? 'bg-[#fff6de]/68' : 'bg-[#8d6b34]/34'
+        }`}
+      />
+      <span
+        aria-hidden="true"
+        className={`hero-mote hero-mote-4 pointer-events-none hidden sm:block absolute top-[160px] right-[34%] z-[1] size-[1.5px] rounded-full ${
+          theme === 'dark' ? 'bg-[#fff6de]/56' : 'bg-[#8d6b34]/28'
+        }`}
+      />
+      <span
+        aria-hidden="true"
+        className={`hero-mote hero-mote-1 pointer-events-none hidden sm:block absolute top-[390px] right-[12%] z-[1] size-[2px] rounded-full ${
+          theme === 'dark' ? 'bg-[#fff6de]/54' : 'bg-[#8d6b34]/28'
+        }`}
+      />
+
       {/* Main 48rem (768px) Open Editorial Column */}
-      <div ref={mainColumnRef} className="relative z-10 mx-auto w-full max-w-[48rem] bg-[var(--bg-canvas)]">
+      <div ref={mainColumnRef} className="relative z-10 mx-auto w-full max-w-[48rem] bg-transparent">
         {/* Site-wide Interactive Perching Birds — roam across sections & rescue the About 'V' */}
         <PerchingBirds
           containerRef={mainColumnRef}
@@ -963,21 +1076,22 @@ export function App() {
 
         <main id="main-content">
           {/* ===============================================================
-              1. HERO — Pixelated Dithered Wave Stage + Compact Akoder Intro
+              1. HERO — Vishvajeet Dhawale (lit by the full-viewport right stage)
              =============================================================== */}
-          <section id="top" aria-label="Introduction">
-            <WaveHeader theme={theme} />
-
-            <div className="px-5 sm:px-6 pt-2 pb-7 space-y-3">
-              {/* Row 1: Hero Name */}
+          <section
+            id="top"
+            data-bird-perch="true"
+            aria-label="Introduction"
+            className="relative flex min-h-[244px] sm:min-h-[296px] flex-col justify-end px-4 sm:px-6 pt-28 pb-7 sm:pb-10"
+          >
+            <div className="relative z-10 space-y-2 sm:space-y-2.5">
               <div className="hero-reveal-1">
-                <h1 className="font-sans text-[26px] sm:text-[34px] font-semibold leading-[1.15] text-[var(--text-primary)] tracking-[-0.03em] whitespace-nowrap">
+                <h1 className="hero-name-glint font-sans not-italic text-[26px] min-[390px]:text-[30px] sm:text-[36px] lg:text-[40px] font-semibold leading-[1.12] tracking-[-0.03em] whitespace-nowrap">
                   {personal.name}
                 </h1>
               </div>
 
-              {/* Row 2: Clean Expressive Geist Headline */}
-              <p className="hero-reveal-2 font-sans text-[17px] sm:text-[21px] font-normal leading-[1.35] tracking-[-0.025em] text-[var(--text-primary)] text-balance">
+              <p className="hero-reveal-2 font-sans not-italic text-[15.5px] sm:text-[19.5px] lg:text-[21px] font-normal leading-[1.38] sm:leading-[1.35] tracking-[-0.02em] sm:tracking-[-0.025em] text-[var(--text-primary)]/90 text-balance max-w-[36ch] sm:max-w-[38ch]">
                 I build things, explore ideas, and occasionally make sense of data.
               </p>
             </div>
@@ -1010,7 +1124,7 @@ export function App() {
               </span>
             </div>
 
-            <div className="px-5 sm:px-6 py-5">
+            <div className="px-4 sm:px-6 py-4 sm:py-5">
               <GitHubContributions
                 username={personal.githubUsername}
                 profileUrl={personal.github}
@@ -1025,7 +1139,7 @@ export function App() {
           <section
             id="stack"
             data-bird-perch="true"
-            className="reveal-section scroll-mt-14 border-t border-[var(--border-subtle)]"
+            className="reveal-section scroll-mt-14"
             aria-labelledby="stack-heading"
           >
             <div className="ak-section-heading flex flex-wrap items-center justify-between gap-3">
@@ -1078,7 +1192,7 @@ export function App() {
                 return (
                   <div
                     key={group.index}
-                    className="px-5 sm:px-6 py-4 sm:py-5"
+                    className="px-4 sm:px-6 py-4 sm:py-5"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-8">
                       <div className="sm:w-48 shrink-0 flex items-baseline gap-3 pt-1">
@@ -1102,7 +1216,7 @@ export function App() {
                                 onClick={() =>
                                   setActiveStackTool((prev) => (prev === tech.name ? null : tech.name))
                                 }
-                                className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1.5 text-[13px] transition-colors duration-200 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+                                className={`inline-flex min-h-[34px] sm:min-h-0 items-center gap-1.5 rounded-[6px] border px-2.5 py-1.5 text-[13px] transition-colors duration-200 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
                                   isExpanded
                                     ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-canvas)] font-medium'
                                     : tech.level === 'hands-on'
@@ -1174,7 +1288,64 @@ export function App() {
           />
 
           {/* ===============================================================
-              7. BOOKMARKS — Standalone Outside Folders (All 10 Kept Cleanly)
+              5.5 READING SHELF — Interactive 3D Bookshelf on the Home Page
+             =============================================================== */}
+          <section
+            id="reading-shelf"
+            data-bird-perch="true"
+            className="reveal-section scroll-mt-14"
+            aria-labelledby="reading-shelf-heading"
+          >
+            <div className="ak-section-heading flex items-center justify-between gap-3">
+              <h2
+                id="reading-shelf-heading"
+                className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]"
+              >
+                Reading Shelf
+              </h2>
+              <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
+                {readingRoom.books.length} books
+              </span>
+            </div>
+
+            <div className="overflow-hidden px-4 sm:px-6 pt-5 pb-6">
+              <ReadingRoomShelf books={readingRoom.books} />
+            </div>
+          </section>
+
+          {/* ===============================================================
+              6. WRITING — "How I Think," Personal Editorial & Reflections
+             =============================================================== */}
+          <WritingSection onOpenWritingPage={openWritingPage} />
+
+          {/* ===============================================================
+              7. ABOUT — Separated Personal Section (Right Above Contact)
+             =============================================================== */}
+          <AboutSection
+            greeting={dynamicGreeting}
+            location={personal.location}
+            leadParagraphs={about.leadParagraphs}
+            paragraphs={about.paragraphs}
+            closingLine={about.closingLine}
+            letterRef={aboutLetterRef}
+            onTriggerRescue={triggerBirdRescue}
+            onOpenListening={() => openRoom('listening')}
+          />
+
+          {/* ===============================================================
+              8. CONTACT — Adenekan-Inspired Interactive Contact & Socials
+             =============================================================== */}
+          <ContactSection
+            email={personal.email}
+            location={personal.location}
+            letterboxdUrl={personal.letterboxd}
+            socials={socials}
+            copiedEmail={copiedEmail}
+            onCopyEmail={handleCopyEmail}
+          />
+
+          {/* ===============================================================
+              9. BOOKMARKS — Standalone Links Worth Keeping (Below Contact)
              =============================================================== */}
           <section
             id="bookmarks"
@@ -1242,37 +1413,6 @@ export function App() {
               </div>
             )}
           </section>
-
-          {/* ===============================================================
-              7. WRITING — "How I Think," Personal Editorial & Reflections
-             =============================================================== */}
-          <WritingSection onOpenWritingPage={openWritingPage} />
-
-          {/* ===============================================================
-              8. ABOUT — Separated Personal Section (Right Above Contact)
-             =============================================================== */}
-          <AboutSection
-            greeting={dynamicGreeting}
-            location={personal.location}
-            leadParagraphs={about.leadParagraphs}
-            paragraphs={about.paragraphs}
-            closingLine={about.closingLine}
-            letterRef={aboutLetterRef}
-            onTriggerRescue={triggerBirdRescue}
-            onOpenListening={() => openRoom('listening')}
-          />
-
-          {/* ===============================================================
-              9. CONTACT — Adenekan-Inspired Interactive Contact & Socials
-             =============================================================== */}
-          <ContactSection
-            email={personal.email}
-            location={personal.location}
-            letterboxdUrl={personal.letterboxd}
-            socials={socials}
-            copiedEmail={copiedEmail}
-            onCopyEmail={handleCopyEmail}
-          />
         </main>
 
         {/* Akoder Centered Blur-Reveal Quote + Chai Colophon + Rising Nocturne Horizon Footer */}

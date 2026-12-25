@@ -407,7 +407,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
 
       if (p.down) {
         const dx = e.clientX - p.startX;
-        if (!p.dragging && Math.abs(dx) > 5) {
+        if (!p.dragging && Math.abs(dx) > 10) {
           p.dragging = true;
           p.moved = true;
         }
@@ -626,8 +626,8 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
               if (current) setDetailBook(current);
             }
           }}
-          style={{ height: `${bookH + 68}px` }}
-          className="lr-shelf cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] rounded-[6px]"
+          style={{ height: `${bookH + 34}px` }}
+          className="lr-shelf touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] rounded-[6px]"
         >
           <div className="lr-stage">
             {visibleBooks.map((book, idx) => {
@@ -655,12 +655,12 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
                   }}
                   onClick={() => {
                     const p = physRef.current;
-                    if (p.moved) return;
-                    if (Math.abs(idx - p.pos) < 0.35) {
-                      setDetailBook(book);
-                    } else {
-                      goToIndex(idx);
+                    if (p.moved) {
+                      p.moved = false;
+                      return;
                     }
+                    goToIndex(idx);
+                    setDetailBook(book);
                   }}
                   style={
                     {
@@ -841,11 +841,11 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
             aria-modal="true"
             aria-labelledby="book-detail-title"
             onClick={() => setDetailBook(null)}
-            className="ak-modal-backdrop fixed inset-0 z-[90] flex items-center justify-center bg-black/72 p-4 sm:p-6"
+            className="ak-modal-backdrop fixed inset-0 z-[120] flex items-center justify-center bg-black/72 p-4 sm:p-6"
           >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="ak-modal-panel relative w-full max-w-[44rem] max-h-[90vh] flex flex-col overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-2xl"
+            className="ak-modal-panel relative w-full max-w-[44rem] max-h-[90dvh] flex flex-col overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-2xl"
           >
             <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-section-bar)] px-5 py-3 shrink-0">
               <div className="flex items-center gap-2 font-mono-code text-[11px] text-[var(--text-muted)]">

@@ -87,6 +87,22 @@ const ThemeMoonDot: React.FC<{ isDark: boolean }> = ({ isDark }) => (
   />
 );
 
+/** Minimal sculpted bold non-italic Vishvajeet wordmark logo */
+const BrandLogo: React.FC<{ name: string; compact?: boolean }> = ({ name, compact = false }) => (
+  <span
+    className={`vishvajeet-logo-wrap font-sans not-italic font-extrabold tracking-[-0.052em] leading-none select-none transition-opacity duration-200 hover:opacity-80 ${
+      compact ? 'text-[17.5px] min-[390px]:text-[19px]' : 'text-[22px]'
+    }`}
+  >
+    <span aria-hidden="true" className="vishvajeet-logo-shadow">
+      {name}
+    </span>
+    <span className="vishvajeet-logo-face">
+      {name}
+    </span>
+  </span>
+);
+
 const NAV_CURSOR_META: Record<string, { label: string; icon: string }> = {
   work: { label: "Everything I've built", icon: 'work' },
   stack: { label: 'Tools I work with', icon: 'stack' },
@@ -115,6 +131,7 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
   onJumpToSection,
 }) => {
   const [localTime, setLocalTime] = useState<string>(getShortIstTime);
+  const [scrolled, setScrolled] = useState(false);
   const isDark = theme === 'dark';
 
   // Refresh clock once every 30s (lightweight, calm)
@@ -122,6 +139,14 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
     setLocalTime(getShortIstTime());
     const id = window.setInterval(() => setLocalTime(getShortIstTime()), 30_000);
     return () => window.clearInterval(id);
+  }, []);
+
+  // Track scroll so mobile header stays transparent over the hero spotlight and softly frosted when scrolling
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   // Close mobile menu on Escape
@@ -151,7 +176,7 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
          ================================================================= */}
       <aside
         aria-label="Site navigation"
-        className="fixed top-0 left-[max(0px,calc((100vw-1400px)/2))] z-30 hidden xl:flex h-dvh w-[236px] flex-col pl-8 pr-5 pt-7 pb-9 no-print"
+        className="fixed top-0 left-[max(0px,calc((100vw-1400px)/2))] z-30 hidden xl:flex h-dvh w-[208px] 2xl:w-[236px] flex-col bg-transparent pl-6 pr-4 2xl:pl-8 2xl:pr-5 pt-7 pb-9 no-print"
       >
         <a
           href="#top"
@@ -162,9 +187,9 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
             e.preventDefault();
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="font-sans text-[19px] font-medium leading-none tracking-[-0.03em] text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors duration-200 w-fit whitespace-nowrap"
+          className="w-fit whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-[8px]"
         >
-          {brandName}
+          <BrandLogo name={brandName} />
         </a>
 
         <nav aria-label="Sections" className="mt-20">
@@ -230,7 +255,7 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
               </span>
             </a>
 
-            <ul className="-ml-1.5 flex items-center gap-1">
+            <ul className="-ml-1 flex items-center gap-0.5">
               <li>
                 <a
                   href={githubUrl}
@@ -239,9 +264,9 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
                   data-cursor="GitHub"
                   data-cursor-icon="external"
                   aria-label="GitHub (opens in a new tab)"
-                  className="flex size-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                  className="flex size-7 items-center justify-center text-[var(--text-faint)] transition-colors hover:text-[var(--text-primary)]"
                 >
-                  <Github className="size-4" aria-hidden="true" />
+                  <Github className="size-3.5" strokeWidth={1.6} aria-hidden="true" />
                 </a>
               </li>
               <li>
@@ -252,9 +277,9 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
                   data-cursor="LinkedIn"
                   data-cursor-icon="external"
                   aria-label="LinkedIn (opens in a new tab)"
-                  className="flex size-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                  className="flex size-7 items-center justify-center text-[var(--text-faint)] transition-colors hover:text-[var(--text-primary)]"
                 >
-                  <Linkedin className="size-4" aria-hidden="true" />
+                  <Linkedin className="size-3.5" strokeWidth={1.6} aria-hidden="true" />
                 </a>
               </li>
               <li>
@@ -263,9 +288,9 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
                   data-cursor="Write an email"
                   data-cursor-icon="mail"
                   aria-label="Email"
-                  className="flex size-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                  className="flex size-7 items-center justify-center text-[var(--text-faint)] transition-colors hover:text-[var(--text-primary)]"
                 >
-                  <Mail className="size-4" aria-hidden="true" />
+                  <Mail className="size-3.5" strokeWidth={1.6} aria-hidden="true" />
                 </a>
               </li>
             </ul>
@@ -290,17 +315,17 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
       </aside>
 
       {/* =================================================================
-          2. DESKTOP TOP-RIGHT UTILITY CHIPS (exact 29px adenekan.me chips)
+          2. DESKTOP TOP-RIGHT UTILITY ICONS (ultra-minimal borderless)
          ================================================================= */}
-      <div className="fixed top-[22px] right-[max(24px,calc((100vw-1400px)/2+32px))] z-40 hidden xl:flex items-center gap-2 no-print">
+      <div className="fixed top-[20px] right-[max(24px,calc((100vw-1400px)/2+32px))] z-[45] hidden xl:flex items-center gap-1 no-print">
         <button
           type="button"
           onClick={onOpenCommand}
           aria-label="Open command palette (Cmd+K)"
           title="Search (⌘K)"
-          className="aden-chip size-[29px] cursor-pointer"
+          className="inline-flex size-7 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
         >
-          <Search className="size-[13px]" strokeWidth={2} aria-hidden="true" />
+          <Search className="size-[13px]" strokeWidth={1.6} aria-hidden="true" />
         </button>
 
         <button
@@ -309,12 +334,12 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
           aria-label={soundEnabled ? 'Turn sound off' : 'Turn sound on'}
           aria-pressed={soundEnabled}
           title={soundEnabled ? 'Sound on' : 'Sound off'}
-          className="aden-chip size-[29px] cursor-pointer"
+          className="inline-flex size-7 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
         >
           {soundEnabled ? (
-            <Volume2 className="size-[13px]" strokeWidth={2} aria-hidden="true" />
+            <Volume2 className="size-[13px]" strokeWidth={1.6} aria-hidden="true" />
           ) : (
-            <VolumeX className="size-[13px]" strokeWidth={2} aria-hidden="true" />
+            <VolumeX className="size-[13px]" strokeWidth={1.6} aria-hidden="true" />
           )}
         </button>
 
@@ -324,7 +349,7 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
           aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
           aria-pressed={isDark}
           title={isDark ? 'Light theme' : 'Dark theme'}
-          className="aden-chip size-[29px] cursor-pointer"
+          className="inline-flex size-7 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
         >
           <ThemeMoonDot isDark={isDark} />
         </button>
@@ -333,7 +358,15 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
       {/* =================================================================
           3. TABLET & MOBILE MINIMAL HEADER (< xl, clears centered Dot Pill)
          ================================================================= */}
-      <header className="sticky top-0 z-40 flex xl:hidden h-[54px] w-full items-center justify-between bg-[var(--bg-header)] px-4 sm:px-6 no-print">
+      <header
+        className={`fixed top-0 inset-x-0 z-[45] flex xl:hidden h-[52px] w-full items-center justify-between px-4 sm:px-6 transition-[background-color,backdrop-filter] duration-300 no-print ${
+          mobileMenuOpen
+            ? 'bg-[var(--bg-canvas)]'
+            : scrolled
+              ? 'bg-[var(--bg-canvas)]/88 backdrop-blur-md'
+              : 'bg-transparent'
+        }`}
+      >
         <a
           href="#top"
           aria-label={`${brandName} — Home`}
@@ -342,17 +375,17 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
             onCloseMobileMenu();
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="font-sans text-[17px] font-medium leading-none tracking-[-0.03em] text-[var(--text-primary)] whitespace-nowrap shrink-0"
+          className="whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-[8px]"
         >
-          {brandName}
+          <BrandLogo name={brandName} compact />
         </a>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-0.5 shrink-0">
           <button
             type="button"
             onClick={handleThemeClick}
             aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="aden-chip size-8 cursor-pointer"
+            className="inline-flex size-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer touch-manipulation"
           >
             <ThemeMoonDot isDark={isDark} />
           </button>
@@ -362,12 +395,12 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
             onClick={onToggleMobileMenu}
             aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="aden-chip size-8 cursor-pointer"
+            className="inline-flex size-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer touch-manipulation"
           >
             {mobileMenuOpen ? (
-              <X className="size-3.5" strokeWidth={2} aria-hidden="true" />
+              <X className="size-4" strokeWidth={1.6} aria-hidden="true" />
             ) : (
-              <Menu className="size-3.5" strokeWidth={2} aria-hidden="true" />
+              <Menu className="size-4" strokeWidth={1.6} aria-hidden="true" />
             )}
           </button>
         </div>
@@ -379,19 +412,10 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Site navigation"
-          className="fixed inset-0 z-40 xl:hidden flex flex-col justify-between bg-[var(--bg-canvas)] px-6 pt-20 pb-10 no-print"
+          className="fixed inset-0 z-40 xl:hidden flex flex-col justify-between bg-[var(--bg-canvas)] px-6 pt-24 pb-10 no-print"
         >
-          <button
-            type="button"
-            onClick={onCloseMobileMenu}
-            aria-label="Close navigation menu"
-            className="aden-chip fixed top-[11px] right-4 sm:right-6 size-8 cursor-pointer"
-          >
-            <X className="size-3.5" strokeWidth={2} aria-hidden="true" />
-          </button>
-
           <nav aria-label="Mobile sections">
-            <ul className="flex flex-col gap-5 text-[28px] tracking-[-0.02em]">
+            <ul className="flex flex-col gap-4 text-[26px] tracking-[-0.02em]">
               {items.map((item) => {
                 const isActive = activeSection === item.id;
                 return (
@@ -419,7 +443,7 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
             </ul>
           </nav>
 
-          <div className="flex items-end justify-between gap-4 border-t border-dashed border-[var(--border-subtle)] pt-6">
+          <div className="flex items-end justify-between gap-4 pt-6">
             <div className="flex flex-col gap-1.5 text-[12px] text-[var(--text-muted)] tabular-nums">
               <a
                 href={`mailto:${email}`}
@@ -430,7 +454,7 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
               <span>{localTime} in nanded</span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => {
@@ -438,27 +462,27 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
                   onOpenCommand();
                 }}
                 aria-label="Open command palette"
-                className="aden-chip size-10 cursor-pointer"
+                className="inline-flex size-9 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
               >
-                <Search className="size-4" strokeWidth={1.9} aria-hidden="true" />
+                <Search className="size-4" strokeWidth={1.6} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={handleSoundClick}
                 aria-label={soundEnabled ? 'Turn sound off' : 'Turn sound on'}
-                className="aden-chip size-10 cursor-pointer"
+                className="inline-flex size-9 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
               >
                 {soundEnabled ? (
-                  <Volume2 className="size-4" strokeWidth={1.9} aria-hidden="true" />
+                  <Volume2 className="size-4" strokeWidth={1.6} aria-hidden="true" />
                 ) : (
-                  <VolumeX className="size-4" strokeWidth={1.9} aria-hidden="true" />
+                  <VolumeX className="size-4" strokeWidth={1.6} aria-hidden="true" />
                 )}
               </button>
               <button
                 type="button"
                 onClick={handleThemeClick}
                 aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-                className="aden-chip size-10 cursor-pointer"
+                className="inline-flex size-9 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <ThemeMoonDot isDark={isDark} />
               </button>

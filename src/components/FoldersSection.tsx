@@ -21,6 +21,7 @@ import { VinylCrate } from './VinylCrate';
 import { CinemaRoom } from './CinemaRoom';
 import { CinemaFooter } from './CinemaFooter';
 import { MessiReel } from './MessiReel';
+import { FcbSchedule } from './FcbSchedule';
 
 export type ArchiveRoomId = 'rack' | 'listening' | 'frame' | 'grandstand';
 export type PhotoChapter = 'all' | 'roads' | 'gatherings' | 'quiet';
@@ -915,7 +916,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
           </span>
         </div>
 
-        <div className="px-5 sm:px-6 pt-7 pb-9">
+        <div className="px-4 sm:px-6 pt-6 sm:pt-7 pb-8 sm:pb-9">
           <div className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-4 sm:gap-x-6">
             <FolderTile
               room="rack"
@@ -1582,10 +1583,6 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                         </div>
                       )}
                     </div>
-
-                    <p className="max-w-[28ch] text-[13px] leading-[1.6] text-[var(--text-muted)]">
-                      Every album and track opens directly on Spotify — keep the good songs loud and on repeat.
-                    </p>
                   </header>
                 )}
 
@@ -1685,6 +1682,9 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                     </div>
                   </div>
                 </section>
+
+                {/* FC Barcelona — Minimal Artistic Matchday Schedule */}
+                <FcbSchedule />
 
                 {/* Philosophy I Follow — and Why I Follow It */}
                 <section className="border-b border-[var(--border-subtle)] py-14 space-y-9">

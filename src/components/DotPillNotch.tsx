@@ -1089,8 +1089,8 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     const rows = 10;
     const buf = makeBuffer(cols, rows);
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const cssW = 120;
-    const cssH = 26;
+    const cssW = 92;
+    const cssH = 20;
     const devW = Math.round(cssW * dpr);
     const devH = Math.round(cssH * dpr);
     canvas.width = devW;
@@ -1182,8 +1182,8 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
     const cols = 112;
     const rows = 54;
     const buf = makeBuffer(cols, rows);
-    const cssW = 368;
-    const cssH = 178;
+    const cssW = 324;
+    const cssH = 156;
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const devW = Math.round(cssW * dpr);
     const devH = Math.round(cssH * dpr);
@@ -1428,14 +1428,14 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
 
   /* Tiny 112x54 monochrome OLED theater hiding four playable distractions in plain sight. */
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-[13px] sm:top-[16px] lg:top-[22px] z-50 flex justify-center px-3 no-print">
+    <div className="pointer-events-none fixed inset-x-0 top-[15px] sm:top-[14px] lg:top-[18px] z-50 flex justify-center px-3 no-print">
       <div
         ref={shellRef}
         data-open={isOpen ? 'true' : 'false'}
         className={`dot-pill-shell pointer-events-auto relative overflow-hidden bg-black text-white transition-[width,border-radius,box-shadow,transform] duration-[380ms] ${
           isOpen
-            ? 'w-[min(372px,calc(100vw-20px))] rounded-[26px]'
-            : 'w-[96px] sm:w-[126px] lg:w-[132px] rounded-full'
+            ? 'w-[min(324px,calc(100vw-24px))] rounded-[22px]'
+            : 'w-[78px] sm:w-[96px] lg:w-[102px] rounded-full'
         }`}
       >
         {/* Whisper-thin colourful chromatic hairline rim (subtle when idle, richer when open) */}
@@ -1451,12 +1451,12 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
             aria-label="Open dot display and mini-games"
             data-cursor="Tap for games"
             data-cursor-icon="game"
-            className="relative z-10 flex h-[27px] sm:h-[30px] w-full items-center justify-center px-2.5 sm:px-3 cursor-pointer transition-transform duration-150 active:scale-96"
+            className="relative z-10 flex h-[22px] sm:h-[24px] w-full items-center justify-center px-2 sm:px-2.5 cursor-pointer transition-transform duration-150 active:scale-96"
           >
             <canvas
               ref={idleCanvasRef}
               aria-hidden="true"
-              className="block h-[20px] w-[80px] sm:h-[24px] sm:w-[108px]"
+              className="block h-[16px] w-[62px] sm:h-[18px] sm:w-[76px]"
             />
           </button>
         ) : (
@@ -1522,7 +1522,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
             )}
 
             {phase === 'VIEW' && (
-              <div className="pointer-events-none absolute inset-x-3 bottom-2.5 flex items-center justify-between">
+              <div className="pointer-events-none absolute inset-x-2.5 bottom-2 flex items-center justify-between">
                 <button
                   type="button"
                   aria-label="Previous scene"

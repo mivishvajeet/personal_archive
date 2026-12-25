@@ -124,6 +124,8 @@ interface RescueState {
   // Targets measured inside containerRef coordinate space
   letterHomeX: number;
   letterHomeY: number;
+  sectionTopY: number;
+  sectionBottomY: number;
   dropFloorDelta: number;
   bounces: number;
   lastTrigger: number;
@@ -219,7 +221,9 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
     lrot: -4,
     letterHomeX: 0,
     letterHomeY: 0,
-    dropFloorDelta: 30,
+    sectionTopY: 0,
+    sectionBottomY: 0,
+    dropFloorDelta: 48,
     bounces: 0,
     lastTrigger: 0,
   });
@@ -443,13 +447,25 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       const el = letterRef?.current;
       if (!el) return false;
       const cRect = container.getBoundingClientRect();
-      // Temporarily read offset minus current translation so repeated replays stay exact
+      // Measure the exact un-transformed resting slot so repeated replays never drift
+      const prevTransform = el.style.transform;
+      el.style.transform = 'none';
       const lRect = el.getBoundingClientRect();
-      const homeLeft = lRect.left - cRect.left - rescue.lx;
-      const homeTop = lRect.top - cRect.top - rescue.ly;
+      el.style.transform = prevTransform;
+
+      const hostSection = el.closest('section') ?? el.closest('[data-bird-perch]') ?? container;
+      const sRect = hostSection.getBoundingClientRect();
+
+      const homeLeft = lRect.left - cRect.left;
+      const homeTop = lRect.top - cRect.top;
       rescue.letterHomeX = homeLeft + lRect.width * 0.5;
       rescue.letterHomeY = homeTop + lRect.height * 0.52;
-      rescue.dropFloorDelta = Math.max(24, cRect.height - (homeTop + lRect.height) - 2);
+      rescue.sectionTopY = sRect.top - cRect.top;
+      rescue.sectionBottomY = sRect.bottom - cRect.top;
+
+      // Drop cleanly onto the bottom hairline of the About section (never off-screen to the footer!)
+      const rawDrop = rescue.sectionBottomY - (homeTop + lRect.height) - 2;
+      rescue.dropFloorDelta = Math.max(24, Math.min(180, rawDrop));
       return true;
     };
 
@@ -464,6 +480,18 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       rescue.lvy = 0;
       rescue.lrot = -4;
       rescue.bounces = 0;
+
+      // Wake the small bird early and bring it near the About section if it wandered far away
+      const small = states[1];
+      const { w } = getBounds();
+      if (Math.hypot(small.x - rescue.letterHomeX, small.y - rescue.letterHomeY) > 420) {
+        small.x = Math.min(w + 26, rescue.letterHomeX + 190);
+        small.y = Math.max(rescue.sectionTopY + 18, rescue.letterHomeY - 170);
+        small.facing = -1;
+        small.mode = 'flying';
+      }
+      small.homeY = rescue.sectionTopY;
+      small.roamTimer = Math.max(small.roamTimer, 12);
       ensureLoop();
     };
 
@@ -638,6 +666,12 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
             rescue.lvy = 0;
             rescue.phase = 'bird-to-letter';
             rescue.t = 0;
+            // Ensure the small bird always enters cleanly inside view instead of flying from far off-screen
+            const { w } = getBounds();
+            if (Math.hypot(small.x - (rescue.letterHomeX + rescue.lx), small.y - (rescue.letterHomeY + rescue.ly)) > 360) {
+              small.x = Math.min(w + 20, rescue.letterHomeX + 165);
+              small.y = Math.max(rescue.sectionTopY + 12, rescue.letterHomeY - 125);
+            }
             small.mode = 'flying';
             small.chirpLeft = 0.65;
             big.facing = rescue.letterHomeX >= big.x ? 1 : -1;
@@ -651,7 +685,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
         const dy = targetY - small.y;
         const dist = Math.hypot(dx, dy);
 
-        if (dist < 7) {
+        if (dist < 8) {
           small.x = targetX;
           small.y = targetY;
           small.vx = 0;
@@ -662,7 +696,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
           rescue.phase = 'grab-pause';
           rescue.t = 0;
         } else {
-          const speed = Math.min(300, 145 + dist * 1.4);
+          const speed = Math.min(420, 190 + dist * 1.9);
           small.vx = (dx / dist) * speed;
           small.vy = (dy / dist) * speed;
           small.x += small.vx * dt;
@@ -725,24 +759,28 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
         }
       } else if (rescue.phase === 'bird-return') {
         const { w } = getBounds();
-        const homeX = small.homeRatioX * w;
+        const homeX = Math.min(w - 28, Math.max(44, rescue.letterHomeX + 36));
+        const homeY = rescue.sectionTopY > 0 ? rescue.sectionTopY : small.homeY;
         const dx = homeX - small.x;
-        const dy = small.homeY - small.y;
+        const dy = homeY - small.y;
         const dist = Math.hypot(dx, dy);
 
         if (dist < 6) {
           small.x = homeX;
-          small.y = small.homeY;
+          small.y = homeY;
+          small.homeY = homeY;
+          small.homeRatioX = homeX / w;
           small.vx = 0;
           small.vy = 0;
           small.mode = 'perched';
           small.facing = -1;
+          small.roamTimer = 10 + Math.random() * 6;
           rescue.phase = 'idle';
           rescue.t = 0;
         } else {
-          const speed = Math.min(265, 130 + dist * 1.45);
+          const speed = Math.min(310, 150 + dist * 1.55);
           small.vx = (dx / dist) * speed;
-          small.vy = (dy / dist) * speed - Math.sin(Math.min(1, dist / 220) * Math.PI) * 52;
+          small.vy = (dy / dist) * speed - Math.sin(Math.min(1, dist / 220) * Math.PI) * 44;
           small.x += small.vx * dt;
           small.y += small.vy * dt;
           small.facing = dx >= 0 ? 1 : -1;

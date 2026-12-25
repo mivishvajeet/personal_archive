@@ -413,10 +413,6 @@ export const PORTFOLIO_CONFIG = {
       title: 'Music',
       kicker: 'On Repeat',
       description: 'ngl music is really one of the best parts of being alive.',
-      detail:
-        'Desi Hip Hop, Kendrick Lamar, Kanye West, old Hindi & Marathi classics—usually the same track on repeat all week until another verse, sample, or nostalgic melody takes over.',
-      highlightsLabel: 'In rotation',
-      highlights: ['Desi Hip Hop', 'Kendrick Lamar', 'Kanye West', 'Old Hindi & Marathi classics'],
     },
     {
       id: 'books',

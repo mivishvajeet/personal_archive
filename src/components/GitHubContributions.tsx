@@ -273,7 +273,7 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
             isRefreshing ? 'opacity-60' : 'opacity-100'
           }`}
         >
-          <div className="overflow-x-auto pb-1" style={{ scrollbarWidth: 'thin' }}>
+          <div className="overflow-x-auto overscroll-x-contain pb-1" style={{ scrollbarWidth: 'thin' }}>
             <div className="inline-block min-w-full">
               {/* Month labels */}
               <div
