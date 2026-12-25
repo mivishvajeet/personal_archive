@@ -3,9 +3,126 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Moon, Sun } from 'lucide-react';
 import {
   WRITING_CATEGORIES,
   WRITING_ESSAYS,
+  type WritingBlock,
   type WritingCategory,
   type WritingEssay,
 } from '../data/writingData';
+
+function renderInlineEmphasis(text: string): React.ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return (
+        <strong key={i} className="font-semibold text-[var(--text-primary)]">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('*') && part.endsWith('*')) {
+      return (
+        <em key={i} className="italic text-[var(--text-primary)]/90">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    return <React.Fragment key={i}>{part}</React.Fragment>;
+  });
+}
+
+function renderEssayBlock(block: WritingBlock, idx: number): React.ReactNode {
+  switch (block.type) {
+    case 'h2':
+      return (
+        <h2
+          key={idx}
+          className="pt-6 font-serif-editorial text-[28px] sm:text-[34px] font-normal leading-[1.16] tracking-[-0.02em] text-[var(--text-primary)]"
+        >
+          {block.text}
+        </h2>
+      );
+    case 'verse':
+      return (
+        <figure
+          key={idx}
+          className="my-8 rounded-r-[10px] border-l-2 border-[var(--text-primary)]/35 bg-[var(--bg-surface)]/75 px-5 py-5 sm:px-7 sm:py-6"
+        >
+          <blockquote
+            lang={block.lang}
+            className="space-y-1.5 text-[18px] sm:text-[20px] font-semibold leading-[1.75] tracking-[0.005em] text-[var(--text-primary)]"
+          >
+            {block.lines.map((line, lineIdx) => (
+              <p key={lineIdx}>{line}</p>
+            ))}
+          </blockquote>
+          {block.citation && (
+            <figcaption className="mt-3 font-mono-code text-[11px] text-[var(--text-muted)]">
+              ({block.citation})
+            </figcaption>
+          )}
+        </figure>
+      );
+    case 'pullquote':
+      return (
+        <p
+          key={idx}
+          className="pt-3 font-serif-editorial text-[22px] sm:text-[26px] font-normal leading-[1.42] tracking-[-0.015em] text-[var(--text-primary)]"
+        >
+          {block.text}
+        </p>
+      );
+    case 'divider':
+      return (
+        <hr
+          key={idx}
+          className="my-10 border-0 border-t border-[var(--border-subtle)]"
+        />
+      );
+    case 'references':
+      return (
+        <section key={idx} aria-label={block.title} className="pt-2 space-y-6">
+          <h2 className="font-serif-editorial text-[26px] sm:text-[30px] font-normal leading-[1.2] tracking-[-0.018em] text-[var(--text-primary)]">
+            {block.title}
+          </h2>
+          <div className="space-y-6">
+            {block.groups.map((group) => (
+              <div key={group.heading} className="space-y-2.5">
+                <h3 className="font-mono-code text-[11.5px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  {group.heading}
+                </h3>
+                <ol className="space-y-2.5 text-[14.5px] sm:text-[15.5px] leading-[1.65] text-[var(--text-secondary)]">
+                  {group.items.map((item) => (
+                    <li key={item.index} className="flex items-baseline gap-3">
+                      <span className="shrink-0 w-5 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                        {item.index}.
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        {item.url && item.linkLabel ? (
+                          <a
+                            href={item.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-baseline gap-1 text-[var(--text-primary)] underline underline-offset-4 decoration-[var(--border-strong)] hover:decoration-[var(--text-primary)] transition-colors"
+                          >
+                            <span>{item.linkLabel}</span>
+                            <ArrowUpRight className="size-3.5 shrink-0 self-center text-[var(--text-muted)]" aria-hidden="true" />
+                          </a>
+                        ) : (
+                          renderInlineEmphasis(item.text)
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+        </section>
+      );
+    case 'p':
+    default:
+      return <p key={idx}>{renderInlineEmphasis(block.text)}</p>;
+  }
+}
 
 interface WritingPageProps {
   initialEssayId?: string | null;
@@ -151,9 +268,11 @@ export const WritingPage: React.FC<WritingPageProps> = ({
           </header>
 
           <div className="pt-9 sm:pt-11 space-y-6 text-[16.5px] sm:text-[17.5px] leading-[1.82] text-[var(--text-secondary)]">
-            {activeEssay.body.map((paragraph, idx) => (
-              <p key={idx}>{paragraph}</p>
-            ))}
+            {activeEssay.blocks && activeEssay.blocks.length > 0
+              ? activeEssay.blocks.map((block, idx) => renderEssayBlock(block, idx))
+              : activeEssay.body.map((paragraph, idx) => (
+                  <p key={idx}>{paragraph}</p>
+                ))}
           </div>
 
           {activeEssay.linkedCaseStudyId && onOpenCaseStudy && (

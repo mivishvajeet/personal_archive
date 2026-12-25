@@ -95,6 +95,16 @@ interface BirdState {
   homeY: number;
   wingPhase: number;
   breathPhase: number;
+  flapCycle: number;
+  flapBurstRate: number;
+  glideAmt: number;
+  tiltAngle: number;
+  noiseSeed: number;
+  arcSign: 1 | -1;
+  wanderAmp: number;
+  takeoffBoost: number;
+  landingFlare: boolean;
+  scrollDelay: number;
   blinkTimer: number;
   blinkLeft: number;
   hopTimer: number;
@@ -116,12 +126,10 @@ interface BirdState {
 interface RescueState {
   phase: RescuePhase;
   t: number;
-  // Letter offset relative to its natural inline resting spot
   lx: number;
   ly: number;
   lvy: number;
   lrot: number;
-  // Targets measured inside containerRef coordinate space
   letterHomeX: number;
   letterHomeY: number;
   sectionTopY: number;
@@ -163,10 +171,20 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       homeY: 0,
       wingPhase: 0,
       breathPhase: 0,
+      flapCycle: 0.4,
+      flapBurstRate: 2.9,
+      glideAmt: 0,
+      tiltAngle: 0,
+      noiseSeed: 1.73,
+      arcSign: 1,
+      wanderAmp: 34,
+      takeoffBoost: 0,
+      landingFlare: false,
+      scrollDelay: -1,
       blinkTimer: 2.1,
       blinkLeft: 0,
-      hopTimer: 3.6,
-      roamTimer: 9.5,
+      hopTimer: 3.4,
+      roamTimer: 7.5,
       returnTimer: 0,
       chirpLeft: 0,
       squash: 0,
@@ -193,10 +211,20 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       homeY: 0,
       wingPhase: 1.5,
       breathPhase: 2.2,
+      flapCycle: 1.9,
+      flapBurstRate: 3.8,
+      glideAmt: 0,
+      tiltAngle: 0,
+      noiseSeed: 4.31,
+      arcSign: -1,
+      wanderAmp: 28,
+      takeoffBoost: 0,
+      landingFlare: false,
+      scrollDelay: -1,
       blinkTimer: 3.4,
       blinkLeft: 0,
-      hopTimer: 5.1,
-      roamTimer: 13.5,
+      hopTimer: 4.8,
+      roamTimer: 10.5,
       returnTimer: 0,
       chirpLeft: 0,
       squash: 0,
@@ -246,10 +274,20 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
     const states = statesRef.current;
     const rescue = rescueRef.current;
 
+    const getViewportH = () => window.visualViewport?.height ?? window.innerHeight;
+
     const getBounds = () => ({
       w: Math.max(240, container.clientWidth),
       h: Math.max(180, container.clientHeight),
     });
+
+    const getSafeMargin = (b: BirdState, w: number) =>
+      Math.min(w * 0.22, Math.max(20, b.size * 0.56 + 6));
+
+    const clampX = (b: BirdState, rawX: number, w: number) => {
+      const m = getSafeMargin(b, w);
+      return Math.max(m, Math.min(w - m, rawX));
+    };
 
     const applyLetterTransform = () => {
       const el = letterRef?.current;
@@ -259,28 +297,140 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       )}px, 0) rotate(${rescue.lrot.toFixed(1)}deg)`;
     };
 
-    const getPerchYs = (): number[] => {
-      const containerRect = container.getBoundingClientRect();
-      const els = Array.from(container.querySelectorAll<HTMLElement>('[data-bird-perch]'));
-      if (els.length === 0) return [0];
-      return els
-        .map((el) => Math.round(el.getBoundingClientRect().top - containerRect.top))
-        .filter((y) => y >= 40 && y <= Math.max(200, container.clientHeight - 40))
-        .sort((a, b) => a - b);
+    /**
+     * Collect real 1px horizontal seams (section tops/bottoms, plus internal list dividers
+     * when sections are tall on mobile/tablet) so birds always have an authentic line to land on.
+     */
+    const getPerchYs = (cRect?: DOMRect): number[] => {
+      const rect = cRect ?? container.getBoundingClientRect();
+      const maxH = Math.max(200, container.clientHeight - 36);
+      const primaryEls = Array.from(container.querySelectorAll<HTMLElement>('[data-bird-perch]'));
+      if (primaryEls.length === 0) return [0];
+
+      const rawPrimary: number[] = [];
+      for (const el of primaryEls) {
+        const r = el.getBoundingClientRect();
+        const topY = Math.round(r.top - rect.top);
+        const botY = Math.round(r.bottom - rect.top);
+        if (topY >= 36 && topY <= maxH) rawPrimary.push(topY);
+        if (botY >= 44 && botY <= maxH) rawPrimary.push(botY);
+      }
+      rawPrimary.sort((a, b) => a - b);
+
+      const deduped: number[] = [];
+      for (const y of rawPrimary) {
+        if (deduped.length === 0 || y - deduped[deduped.length - 1] > 42) {
+          deduped.push(y);
+        }
+      }
+
+      // Fill tall spans (>240px, common on mobile) using real internal hairline dividers
+      const dividerEls = Array.from(
+        container.querySelectorAll<HTMLElement>('[data-bird-perch] .divide-y > *:not(:first-child)')
+      );
+      for (const el of dividerEls) {
+        const y = Math.round(el.getBoundingClientRect().top - rect.top);
+        if (y < 44 || y > maxH) continue;
+        if (deduped.every((p) => Math.abs(p - y) > 72)) {
+          deduped.push(y);
+        }
+      }
+
+      deduped.sort((a, b) => a - b);
+      return deduped.length > 0 ? deduped : [Math.min(260, maxH)];
     };
 
-    const pickVisiblePerchY = (currentY?: number): number => {
-      const ys = getPerchYs();
-      if (ys.length === 0) return 0;
-      const containerRect = container.getBoundingClientRect();
-      const viewTop = -containerRect.top + 80;
-      const viewBot = -containerRect.top + window.innerHeight - 90;
-      const visible = ys.filter((y) => y >= viewTop && y <= viewBot);
-      const pool = visible.length > 0 ? visible : ys;
-      const alternatives =
-        currentY !== undefined ? pool.filter((y) => Math.abs(y - currentY) > 60) : pool;
-      const finalPool = alternatives.length > 0 ? alternatives : pool;
-      return finalPool[Math.floor(Math.random() * finalPool.length)];
+    const getVisibleBand = (w: number, cRect?: DOMRect) => {
+      const rect = cRect ?? container.getBoundingClientRect();
+      const vpH = getViewportH();
+      const topInset = w < 640 ? 58 : 34; // Clear fixed top bar on mobile/tablet
+      const botInset = w < 640 ? 30 : 34;
+      const viewTop = Math.max(36, -rect.top + topInset);
+      const viewBot = Math.min(container.clientHeight - 24, -rect.top + vpH - botInset);
+      return { viewTop, viewBot: Math.max(viewTop + 40, viewBot), vpH, rect };
+    };
+
+    const pickVisiblePerchY = (
+      currentY?: number,
+      scrollDir: -1 | 0 | 1 = 0,
+      cRect?: DOMRect
+    ): number => {
+      const { w } = getBounds();
+      const rect = cRect ?? container.getBoundingClientRect();
+      const ys = getPerchYs(rect);
+      const { viewTop, viewBot } = getVisibleBand(w, rect);
+
+      const inView = ys.filter((y) => y >= viewTop && y <= viewBot);
+      const wideInView =
+        inView.length > 0
+          ? inView
+          : ys.filter((y) => y >= viewTop - 32 && y <= viewBot + 32);
+
+      let pool = wideInView.length > 0 ? wideInView : ys;
+
+      // Bias ahead in the direction the user is scrolling so birds travel WITH them
+      if (scrollDir !== 0 && pool.length > 1) {
+        const span = viewBot - viewTop;
+        const favored = pool.filter((y) =>
+          scrollDir > 0 ? y >= viewTop + span * 0.24 : y <= viewBot - span * 0.24
+        );
+        if (favored.length > 0) pool = favored;
+      }
+
+      if (pool.length > 1 && currentY !== undefined) {
+        const diff = pool.filter((y) => Math.abs(y - currentY) > 48);
+        if (diff.length > 0) pool = diff;
+      }
+
+      if (pool.length === 0) {
+        const center = (viewTop + viewBot) * 0.5;
+        return ys.reduce((best, y) =>
+          Math.abs(y - center) < Math.abs(best - center) ? y : best
+        , ys[0]);
+      }
+
+      return pool[Math.floor(Math.random() * pool.length)];
+    };
+
+    const pickSpreadRatioX = (avoidX: number | null, w: number): number => {
+      const minR = w < 440 ? 0.16 : 0.14;
+      const maxR = w < 440 ? 0.84 : 0.88;
+      for (let tries = 0; tries < 5; tries += 1) {
+        const candidate = minR + Math.random() * (maxR - minR);
+        if (avoidX === null || Math.abs(candidate * w - avoidX) > (w < 440 ? 46 : 64)) {
+          return candidate;
+        }
+      }
+      return avoidX !== null && avoidX > w * 0.5 ? 0.24 : 0.76;
+    };
+
+    const launchFlight = (
+      b: BirdState,
+      targetY: number,
+      targetRatioX: number,
+      scrollBoost = 0
+    ) => {
+      const { w } = getBounds();
+      const targetX = clampX(b, targetRatioX * w, w);
+      const dx = targetX - b.x;
+      b.homeY = targetY;
+      b.homeRatioX = targetX / w;
+      b.mode = 'flying';
+      b.scrollDelay = -1;
+      b.takeoffBoost = 1;
+      b.landingFlare = false;
+      b.flapCycle = Math.random() * 0.8;
+      b.flapBurstRate = (b.id === 'small' ? 3.5 : 2.75) + Math.random() * 1.1;
+      b.arcSign = Math.random() < 0.5 ? 1 : -1;
+      b.wanderAmp = (w < 520 ? 22 : 34) + Math.random() * (w < 520 ? 20 : 32);
+      b.squash = 0.48;
+
+      // Natural leap off the perch + windward kickoff
+      const horizDir = Math.abs(dx) > 12 ? (dx >= 0 ? 1 : -1) : b.facing;
+      b.facing = horizDir;
+      b.vx = horizDir * (68 + Math.random() * 44) + b.vx * 0.25;
+      b.vy = -125 - Math.random() * 55 + scrollBoost * 0.22;
+      b.roamTimer = 6.5 + Math.random() * 7.5;
     };
 
     const syncHomes = (snap = false) => {
@@ -291,8 +441,8 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
         states[0].homeY = initialY;
         states[1].homeY = initialY;
       }
-      const hx0 = Math.min(w - 72, Math.max(44, w * (w < 520 ? 0.68 : 0.75)));
-      const hx1 = Math.min(w - 28, Math.max(84, hx0 + (w < 520 ? 38 : 48)));
+      const hx0 = clampX(states[0], w * (w < 520 ? 0.66 : 0.74), w);
+      const hx1 = clampX(states[1], hx0 + (w < 520 ? 36 : 48), w);
       if (snap) {
         states[0].x = hx0;
         states[0].y = initialY;
@@ -318,11 +468,11 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
         b.mode === 'grabbed'
           ? Math.max(-24, Math.min(24, b.vx * 0.032))
           : b.mode === 'flying'
-            ? Math.max(-18, Math.min(18, b.vy * 0.048))
+            ? Math.max(-24, Math.min(24, b.tiltAngle))
             : b.mode === 'falling'
               ? Math.max(-26, Math.min(26, b.vx * 0.04))
               : b.mode === 'hopping'
-                ? Math.max(-10, Math.min(10, b.vy * 0.035))
+                ? Math.max(-12, Math.min(12, b.vy * 0.04))
                 : 0;
 
       const breathe =
@@ -358,7 +508,10 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       const beakLow = svg.querySelector('[data-bird-beak-low]') as SVGPathElement | null;
 
       if (inner) {
-        const stretch = b.mode === 'hopping' || b.mode === 'flying' ? Math.max(-0.08, Math.min(0.08, -b.vy * 0.00028)) : 0;
+        const stretch =
+          b.mode === 'hopping' || b.mode === 'flying'
+            ? Math.max(-0.08, Math.min(0.08, -b.vy * 0.00026))
+            : 0;
         const scaleY = 1 + breathe - b.squash * 0.16 + stretch;
         const scaleX = (1 - breathe * 0.5 + b.squash * 0.12 - stretch * 0.5) * b.facing;
         inner.setAttribute(
@@ -370,16 +523,26 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       }
 
       if (tail) {
-        const flickDeg = b.tailFlick > 0 ? Math.sin(b.tailFlick * Math.PI * 2) * 8.5 : Math.sin(b.breathPhase * 2.1) * 1.4;
+        const flightFan = b.mode === 'flying' ? (b.landingFlare ? -9 : -3 + b.glideAmt * 4) : 0;
+        const flickDeg =
+          b.tailFlick > 0
+            ? Math.sin(b.tailFlick * Math.PI * 2) * 8.5
+            : Math.sin(b.breathPhase * 2.1) * 1.4 + flightFan;
         tail.setAttribute('transform', `rotate(${flickDeg.toFixed(1)} 15 27.5)`);
       }
 
       const airborne =
         b.mode === 'flying' || b.mode === 'grabbed' || b.mode === 'falling' || b.mode === 'hopping';
       const strokePhase =
-        b.wingPhase * (b.mode === 'grabbed' ? 2.6 : b.mode === 'flying' ? 1.95 : 1.55);
-      // Asymmetric stroke: brisk power downstroke + graceful lofted upstroke
-      const flap = Math.sin(strokePhase) + 0.24 * Math.sin(strokePhase * 2);
+        b.wingPhase * (b.mode === 'grabbed' ? 2.5 : b.mode === 'flying' ? 1.85 : 1.5);
+      // Asymmetric avian stroke (faster downstroke, lofted recovery) blended smoothly with soaring glide hold
+      const rawFlap = Math.sin(strokePhase) + 0.26 * Math.sin(strokePhase * 2);
+      const glideAngle = -14 + Math.sin(b.breathPhase * 3.4) * 2.8;
+      const flapAngle = rawFlap * (b.landingFlare ? 38 : 35) - 9;
+      const wingRot =
+        b.mode === 'flying'
+          ? flapAngle * (1 - b.glideAmt) + glideAngle * b.glideAmt
+          : flapAngle;
 
       if (wing && wingOpen) {
         if (airborne) {
@@ -387,7 +550,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
           wingOpen.style.opacity = '1';
           wingOpen.setAttribute(
             'transform',
-            `translate(22, 23) rotate(${(flap * 36 - 10).toFixed(1)}) translate(-22, -23)`
+            `translate(22, 23) rotate(${wingRot.toFixed(1)}) translate(-22, -23)`
           );
         } else {
           wing.style.opacity = '1';
@@ -397,8 +560,15 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
 
       if (legs) {
         if (b.mode === 'flying') {
-          legs.style.opacity = '0.28';
-          legs.setAttribute('transform', 'translate(0, -3.5) rotate(-18 24 35)');
+          if (b.landingFlare) {
+            // Reach legs forward just before touching down
+            legs.style.opacity = '0.92';
+            legs.setAttribute('transform', 'translate(2.5, 0.5) rotate(22 24 35)');
+          } else {
+            // Tuck legs cleanly against belly during cruise/glide
+            legs.style.opacity = '0.26';
+            legs.setAttribute('transform', 'translate(-1, -4) rotate(-26 24 35)');
+          }
         } else if (b.mode === 'grabbed') {
           legs.style.opacity = '1';
           legs.setAttribute('transform', `translate(0, ${(Math.sin(b.wingPhase * 2.1) * 1.4).toFixed(1)})`);
@@ -447,7 +617,6 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       const el = letterRef?.current;
       if (!el) return false;
       const cRect = container.getBoundingClientRect();
-      // Measure the exact un-transformed resting slot so repeated replays never drift
       const prevTransform = el.style.transform;
       el.style.transform = 'none';
       const lRect = el.getBoundingClientRect();
@@ -463,7 +632,6 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       rescue.sectionTopY = sRect.top - cRect.top;
       rescue.sectionBottomY = sRect.bottom - cRect.top;
 
-      // Drop cleanly onto the bottom hairline of the About section (never off-screen to the footer!)
       const rawDrop = rescue.sectionBottomY - (homeTop + lRect.height) - 2;
       rescue.dropFloorDelta = Math.max(24, Math.min(180, rawDrop));
       return true;
@@ -481,11 +649,10 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       rescue.lrot = -4;
       rescue.bounces = 0;
 
-      // Wake the small bird early and bring it near the About section if it wandered far away
       const small = states[1];
       const { w } = getBounds();
       if (Math.hypot(small.x - rescue.letterHomeX, small.y - rescue.letterHomeY) > 420) {
-        small.x = Math.min(w + 26, rescue.letterHomeX + 190);
+        small.x = clampX(small, rescue.letterHomeX + 140, w);
         small.y = Math.max(rescue.sectionTopY + 18, rescue.letterHomeY - 170);
         small.facing = -1;
         small.mode = 'flying';
@@ -502,8 +669,17 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
     let lastNow = performance.now();
     let inViewport = true;
 
+    const scrollState = {
+      lastY: typeof window !== 'undefined' ? window.scrollY : 0,
+      lastT: performance.now(),
+      vel: 0,
+      dir: 0 as -1 | 0 | 1,
+      lastMoveT: 0,
+      retargetAt: 0,
+    };
+
     const ensureLoop = () => {
-      if (rafId || reducedMotion || !inViewport) return;
+      if (rafId || reducedMotion || !inViewport || document.hidden) return;
       lastNow = performance.now();
       rafId = window.requestAnimationFrame(step);
     };
@@ -518,16 +694,51 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
 
     startRescueRef.current = beginRescue;
 
+    const onScroll = () => {
+      const now = performance.now();
+      const sy = window.scrollY;
+      const dy = sy - scrollState.lastY;
+      const dtS = Math.max(0.012, (now - scrollState.lastT) / 1000);
+
+      if (Math.abs(dy) >= 1) {
+        const instVel = Math.max(-3200, Math.min(3200, dy / dtS));
+        scrollState.vel = instVel * 0.65 + scrollState.vel * 0.35;
+        scrollState.dir = dy > 0 ? 1 : -1;
+        scrollState.lastMoveT = now;
+      }
+
+      scrollState.lastY = sy;
+      scrollState.lastT = now;
+
+      if (!reducedMotion) ensureLoop();
+    };
+
     const onResize = () => {
       syncHomes(false);
+      const { w } = getBounds();
       for (const b of states) {
-        if (b.mode === 'perched' && Math.abs(b.y - b.homeY) < 2) {
-          b.x = Math.min(getBounds().w - 28, Math.max(24, b.x));
-        }
+        b.x = clampX(b, b.x, w);
+        b.homeRatioX = clampX(b, b.homeRatioX * w, w) / w;
       }
       renderAll();
+      if (!reducedMotion) ensureLoop();
     };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!reducedMotion) {
+        ensureLoop();
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
+    window.visualViewport?.addEventListener('resize', onResize);
+    document.addEventListener('visibilitychange', onVisibility);
 
     const onMotionChange = (e: MediaQueryListEvent) => {
       reducedMotion = e.matches;
@@ -559,7 +770,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
                 rafId = 0;
               }
             },
-            { rootMargin: '120px 0px' }
+            { rootMargin: '140px 0px' }
           )
         : null;
     obs?.observe(container);
@@ -568,13 +779,15 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       const rect = container.getBoundingClientRect();
       pointerRef.current.x = e.clientX - rect.left;
       pointerRef.current.y = e.clientY - rect.top;
-      pointerRef.current.active = true;
+      // Only treat desktop mouse pointers as passive gaze targets so mobile taps stay natural
+      if (e.pointerType === 'mouse') {
+        pointerRef.current.active = true;
+      }
 
       let moved = false;
       for (let i = 0; i < states.length; i += 1) {
         const b = states[i];
         if (b.mode !== 'grabbed') continue;
-        // Cancel rescue gracefully if the user picks up the small bird mid-flight
         if (i === 1 && rescue.phase !== 'idle') {
           rescue.phase = 'idle';
           rescue.lx = 0;
@@ -641,7 +854,6 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       rescue.t += dt;
 
       if (rescue.phase === 'wobble') {
-        // Gentle loosening tilt before the 'V' slips off
         const wobble = Math.sin(rescue.t * 24) * 5 * (1 + rescue.t);
         rescue.lrot = -4 - rescue.t * 36 + wobble;
         if (rescue.t >= 0.55) {
@@ -651,7 +863,6 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
           rescue.bounces = 0;
         }
       } else if (rescue.phase === 'drop') {
-        // Gravity fall + playful tumble onto the bottom hairline
         rescue.lvy += 760 * dt;
         rescue.ly += rescue.lvy * dt;
         rescue.lx -= 14 * dt;
@@ -666,19 +877,24 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
             rescue.lvy = 0;
             rescue.phase = 'bird-to-letter';
             rescue.t = 0;
-            // Ensure the small bird always enters cleanly inside view instead of flying from far off-screen
             const { w } = getBounds();
-            if (Math.hypot(small.x - (rescue.letterHomeX + rescue.lx), small.y - (rescue.letterHomeY + rescue.ly)) > 360) {
-              small.x = Math.min(w + 20, rescue.letterHomeX + 165);
+            if (
+              Math.hypot(
+                small.x - (rescue.letterHomeX + rescue.lx),
+                small.y - (rescue.letterHomeY + rescue.ly)
+              ) > 360
+            ) {
+              small.x = clampX(small, rescue.letterHomeX + 135, w);
               small.y = Math.max(rescue.sectionTopY + 12, rescue.letterHomeY - 125);
             }
             small.mode = 'flying';
+            small.landingFlare = false;
+            small.glideAmt = 0;
             small.chirpLeft = 0.65;
             big.facing = rescue.letterHomeX >= big.x ? 1 : -1;
           }
         }
       } else if (rescue.phase === 'bird-to-letter') {
-        // Small bird swoops down right beside the fallen 'V'
         const targetX = rescue.letterHomeX + rescue.lx + 11;
         const targetY = rescue.letterHomeY + rescue.ly + 11;
         const dx = targetX - small.x;
@@ -690,6 +906,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
           small.y = targetY;
           small.vx = 0;
           small.vy = 0;
+          small.tiltAngle = 0;
           small.facing = -1;
           small.mode = 'perched';
           small.chirpLeft = 0.55;
@@ -701,10 +918,10 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
           small.vy = (dy / dist) * speed;
           small.x += small.vx * dt;
           small.y += small.vy * dt;
+          small.tiltAngle = Math.max(-18, Math.min(18, small.vy * 0.045));
           small.facing = dx >= 0 ? 1 : -1;
         }
       } else if (rescue.phase === 'grab-pause') {
-        // Brief cute beat as the small bird leans in and grips the 'V'
         rescue.lrot += (-50 - rescue.lrot) * Math.min(1, dt * 10);
         if (rescue.t >= 0.32) {
           rescue.phase = 'carry-home';
@@ -713,7 +930,6 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
           small.chirpLeft = 0.45;
         }
       } else if (rescue.phase === 'carry-home') {
-        // Carry the 'V' in a fluttering arc right back into the signature!
         const targetX = rescue.letterHomeX + 10;
         const targetY = rescue.letterHomeY + 10;
         const dx = targetX - small.x;
@@ -725,6 +941,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
           small.y = targetY;
           small.vx = 0;
           small.vy = 0;
+          small.tiltAngle = 0;
           small.chirpLeft = 0.8;
           playBirdChirp(soundRef.current, 'small', 'rescue');
           rescue.lx = 0;
@@ -737,15 +954,14 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
           small.vy = (dy / dist) * speed - Math.sin(Math.min(1, dist / 60) * Math.PI) * 18;
           small.x += small.vx * dt;
           small.y += small.vy * dt;
+          small.tiltAngle = Math.max(-16, Math.min(16, small.vy * 0.045));
           small.facing = dx >= 0 ? 1 : -1;
 
-          // Keep the 'V' dangling right below the bird's beak
           rescue.lx = small.x - 10 - rescue.letterHomeX;
           rescue.ly = small.y - 10 - rescue.letterHomeY;
           rescue.lrot += (-4 - rescue.lrot) * Math.min(1, dt * 6);
         }
       } else if (rescue.phase === 'settle') {
-        // Spring settle the 'V' neatly upright with a slight playful angle
         const targetRot = -4;
         rescue.lrot += (targetRot - rescue.lrot) * Math.min(1, dt * 14);
         rescue.ly = Math.sin(rescue.t * 22) * -2.5 * Math.max(0, 1 - rescue.t * 3.5);
@@ -759,7 +975,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
         }
       } else if (rescue.phase === 'bird-return') {
         const { w } = getBounds();
-        const homeX = Math.min(w - 28, Math.max(44, rescue.letterHomeX + 36));
+        const homeX = clampX(small, rescue.letterHomeX + 36, w);
         const homeY = rescue.sectionTopY > 0 ? rescue.sectionTopY : small.homeY;
         const dx = homeX - small.x;
         const dy = homeY - small.y;
@@ -772,9 +988,10 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
           small.homeRatioX = homeX / w;
           small.vx = 0;
           small.vy = 0;
+          small.tiltAngle = 0;
           small.mode = 'perched';
           small.facing = -1;
-          small.roamTimer = 10 + Math.random() * 6;
+          small.roamTimer = 8 + Math.random() * 6;
           rescue.phase = 'idle';
           rescue.t = 0;
         } else {
@@ -783,6 +1000,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
           small.vy = (dy / dist) * speed - Math.sin(Math.min(1, dist / 220) * Math.PI) * 44;
           small.x += small.vx * dt;
           small.y += small.vy * dt;
+          small.tiltAngle = Math.max(-18, Math.min(18, small.vy * 0.045));
           small.facing = dx >= 0 ? 1 : -1;
         }
       }
@@ -790,31 +1008,45 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
 
     const step = (now: number) => {
       rafId = 0;
-      if (reducedMotion || !inViewport) return;
+      if (reducedMotion || !inViewport || document.hidden) return;
 
-      const dt = Math.min(0.04, Math.max(0.001, (now - lastNow) / 1000));
+      const dt = Math.min(0.036, Math.max(0.001, (now - lastNow) / 1000));
+      const nowSec = now * 0.001;
       lastNow = now;
+
       const { w, h } = getBounds();
       const floorY = h - 1;
+      const cRect = container.getBoundingClientRect();
+      const { viewTop, viewBot, vpH } = getVisibleBand(w, cRect);
+
+      // Decay smoothed scroll velocity softly after user releases touch/trackpad
+      scrollState.vel *= Math.pow(0.04, dt);
+      const isScrolling = now - scrollState.lastMoveT < 180;
 
       stepRescue(dt);
 
       for (let i = 0; i < states.length; i += 1) {
         const b = states[i];
-        const homeX = b.homeRatioX * w;
+        const homeX = clampX(b, b.homeRatioX * w, w);
         const mate = states[i === 0 ? 1 : 0];
         const smallBusyWithRescue = i === 1 && rescue.phase !== 'idle';
+        const safeM = getSafeMargin(b, w);
 
         b.breathPhase += dt;
-        b.wingPhase +=
-          dt *
-          (b.mode === 'grabbed'
-            ? 14
+        if (b.takeoffBoost > 0) b.takeoffBoost = Math.max(0, b.takeoffBoost - dt * 1.8);
+
+        // Wing speed adapts smoothly between frantic climb, steady flapping, and soaring glide
+        const wingRate =
+          b.mode === 'grabbed'
+            ? 15
             : b.mode === 'flying'
-              ? 12.5
+              ? b.landingFlare
+                ? 14.5
+                : (b.id === 'small' ? 13.8 : 11.4) * (1 - b.glideAmt * 0.72)
               : b.mode === 'hopping'
-                ? 9.5
-                : 3.0);
+                ? 10.2
+                : 3.0;
+        b.wingPhase += dt * wingRate;
 
         if (b.chirpLeft > 0) b.chirpLeft = Math.max(0, b.chirpLeft - dt);
         if (b.squash > 0) b.squash = Math.max(0, b.squash - dt * 5.2);
@@ -824,7 +1056,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
           b.tailTimer -= dt;
           if (b.tailTimer <= 0) {
             b.tailFlick = 1;
-            b.tailTimer = 2.6 + Math.random() * 4.2;
+            b.tailTimer = 2.4 + Math.random() * 4.2;
           }
         }
 
@@ -834,18 +1066,76 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
           b.blinkTimer -= dt;
           if (b.blinkTimer <= 0) {
             b.blinkLeft = 0.12;
-            b.blinkTimer = 2.4 + Math.random() * 4.4;
+            b.blinkTimer = 2.2 + Math.random() * 4.4;
           }
         }
 
         if (smallBusyWithRescue) continue;
 
+        // ------------------------------------------------------------------
+        // SCROLL TRAVEL GUARD — Birds fly along with viewport across devices
+        // ------------------------------------------------------------------
+        if (b.mode === 'perched') {
+          const outOfBand = b.y < viewTop + 10 || b.y > viewBot - 14;
+          const trailingBehind =
+            isScrolling &&
+            Math.abs(scrollState.vel) > 85 &&
+            ((scrollState.dir > 0 && b.y < viewTop + vpH * 0.24) ||
+              (scrollState.dir < 0 && b.y > viewBot - vpH * 0.24));
+
+          if (outOfBand || trailingBehind) {
+            if (b.scrollDelay < 0) {
+              // Staggered organic reaction between the two birds
+              b.scrollDelay = i === 0 ? 0.02 + Math.random() * 0.09 : 0.14 + Math.random() * 0.18;
+            }
+            b.scrollDelay -= dt;
+            if (b.scrollDelay <= 0) {
+              // If user flung far away (fast mobile flick / anchor jump), glide into trailing screen edge
+              if (b.y < viewTop - vpH * 0.7) {
+                b.y = viewTop - 26;
+                b.x = clampX(b, Math.random() * w, w);
+              } else if (b.y > viewBot + vpH * 0.7) {
+                b.y = viewBot + 24;
+                b.x = clampX(b, Math.random() * w, w);
+              }
+              const targetY = pickVisiblePerchY(b.y, scrollState.dir, cRect);
+              const mateTargetX = mate.mode === 'flying' ? mate.homeRatioX * w : mate.x;
+              const ratioX = pickSpreadRatioX(mateTargetX, w);
+              launchFlight(b, targetY, ratioX, scrollState.vel);
+              continue;
+            }
+          } else {
+            b.scrollDelay = -1;
+          }
+        } else if (b.mode === 'flying') {
+          // While user keeps scrolling fast, keep re-aiming destination inside the visible viewport
+          const targetOutOfView = b.homeY < viewTop - 22 || b.homeY > viewBot + 22;
+          if (targetOutOfView && now - scrollState.retargetAt > 110) {
+            scrollState.retargetAt = now;
+            if (b.y < viewTop - vpH * 0.85) {
+              b.y = viewTop - 22;
+            } else if (b.y > viewBot + vpH * 0.85) {
+              b.y = viewBot + 22;
+            }
+            b.homeY = pickVisiblePerchY(b.y, scrollState.dir, cRect);
+            const mateTargetX = mate.homeRatioX * w;
+            b.homeRatioX = pickSpreadRatioX(mateTargetX, w);
+          }
+        }
+
+        // ------------------------------------------------------------------
+        // PER-MODE PHYSICS & AUTONOMOUS BEHAVIOR
+        // ------------------------------------------------------------------
         if (b.mode === 'perched') {
           if (Math.abs(b.y - b.homeY) > 10) {
             b.returnTimer -= dt;
             if (b.returnTimer <= 0) {
-              b.mode = 'flying';
-              b.chirpLeft = 0.45;
+              const targetY =
+                b.homeY >= viewTop - 20 && b.homeY <= viewBot + 20
+                  ? b.homeY
+                  : pickVisiblePerchY(b.y, scrollState.dir, cRect);
+              launchFlight(b, targetY, b.homeRatioX);
+              continue;
             }
           } else {
             if (mate.mode !== 'perched') {
@@ -855,37 +1145,35 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
               if (Math.abs(dx) > 32) b.facing = dx >= 0 ? 1 : -1;
             }
 
+            // Spontaneous playful flights between visible seams
             b.roamTimer -= dt;
             if (b.roamTimer <= 0) {
-              b.roamTimer = 11 + Math.random() * 10;
-              const nextY = pickVisiblePerchY(b.homeY);
-              const nextRatio = Math.max(0.14, Math.min(0.88, 0.16 + Math.random() * 0.7));
-              if (Math.abs(nextY - b.homeY) > 40) {
-                b.homeY = nextY;
-                b.homeRatioX = nextRatio;
-                b.mode = 'flying';
-                b.chirpLeft = 0.42;
-                // Occasionally nudge companion to follow gently after a short beat
+              b.roamTimer = 7.5 + Math.random() * 8.5;
+              const nextY = pickVisiblePerchY(b.homeY, 0, cRect);
+              const nextRatio = pickSpreadRatioX(mate.x, w);
+              if (Math.abs(nextY - b.homeY) > 40 || Math.abs(nextRatio * w - b.x) > 85) {
+                launchFlight(b, nextY, nextRatio);
+                // Companion sometimes follows after a beat
                 if (mate.mode === 'perched' && Math.random() > 0.35) {
                   mate.homeY = nextY;
-                  mate.homeRatioX = Math.max(0.12, Math.min(0.9, nextRatio + (nextRatio > 0.5 ? -0.07 : 0.07)));
-                  mate.roamTimer = Math.min(mate.roamTimer, 1.4 + Math.random() * 1.1);
+                  mate.homeRatioX = pickSpreadRatioX(nextRatio * w, w);
+                  mate.roamTimer = Math.min(mate.roamTimer, 0.9 + Math.random() * 1.1);
                 }
                 continue;
               }
             }
 
+            // Little hops along the perch line
             b.hopTimer -= dt;
             if (b.hopTimer <= 0) {
-              b.hopTimer = 4.6 + Math.random() * 5.8;
-              const offset = (Math.random() - 0.5) * 42;
-              let targetX = Math.max(30, Math.min(w - 30, homeX + offset));
+              b.hopTimer = 3.8 + Math.random() * 5.2;
+              const offset = (Math.random() - 0.5) * (w < 520 ? 34 : 52);
+              let targetX = clampX(b, homeX + offset, w);
               if (Math.abs(targetX - mate.x) < 28) {
-                targetX += targetX >= mate.x ? 26 : -26;
-                targetX = Math.max(30, Math.min(w - 30, targetX));
+                targetX = clampX(b, targetX + (targetX >= mate.x ? 26 : -26), w);
               }
-              b.vx = (targetX - b.x) * 2.0;
-              b.vy = -120;
+              b.vx = (targetX - b.x) * 2.1;
+              b.vy = -115 - Math.random() * 25;
               b.facing = b.vx >= 0 ? 1 : -1;
               b.mode = 'hopping';
             }
@@ -902,28 +1190,28 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
             b.squash = 0.72;
             b.mode = 'perched';
             if (Math.abs(b.y - b.homeY) > 10) {
-              b.returnTimer = 2.0 + i * 0.6;
+              b.returnTimer = 1.6 + i * 0.5;
             }
           }
-          if (b.x < 24) {
-            b.x = 24;
+          if (b.x < safeM) {
+            b.x = safeM;
             b.vx = Math.abs(b.vx) * 0.5;
-          } else if (b.x > w - 24) {
-            b.x = w - 24;
+          } else if (b.x > w - safeM) {
+            b.x = w - safeM;
             b.vx = -Math.abs(b.vx) * 0.5;
           }
         } else if (b.mode === 'falling') {
-          b.vy += 980 * dt;
+          b.vy += 960 * dt;
           b.vx *= Math.pow(0.75, dt);
           b.x += b.vx * dt;
           b.y += b.vy * dt;
 
-          if (b.x < 22) {
-            b.x = 22;
+          if (b.x < safeM) {
+            b.x = safeM;
             b.vx = Math.abs(b.vx) * 0.62;
             b.facing = 1;
-          } else if (b.x > w - 22) {
-            b.x = w - 22;
+          } else if (b.x > w - safeM) {
+            b.x = w - safeM;
             b.vx = -Math.abs(b.vx) * 0.62;
             b.facing = -1;
           }
@@ -939,30 +1227,107 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
               b.vx = 0;
               b.squash = 0.85;
               b.mode = 'perched';
-              b.returnTimer = 2.1 + i * 0.65;
+              b.returnTimer = 1.8 + i * 0.55;
             }
-          } else if (b.y < -52) {
-            b.y = -52;
+          } else if (b.y < viewTop - 60) {
+            b.y = viewTop - 60;
             b.vy = Math.abs(b.vy) * 0.35;
           }
         } else if (b.mode === 'flying') {
-          const dx = homeX - b.x;
+          const targetX = clampX(b, homeX, w);
+          const dx = targetX - b.x;
           const dy = b.homeY - b.y;
           const dist = Math.hypot(dx, dy);
-          if (dist < 5) {
-            b.x = homeX;
+          const speedNow = Math.hypot(b.vx, b.vy);
+
+          if (dist < 4.5 || (dist < 10 && speedNow < 145)) {
+            b.x = targetX;
             b.y = b.homeY;
             b.vx = 0;
             b.vy = 0;
+            b.tiltAngle = 0;
+            b.glideAmt = 0;
+            b.landingFlare = false;
             b.squash = 0.78;
+            b.tailFlick = 0.9;
             b.mode = 'perched';
           } else {
-            const speed = Math.min(255, 110 + dist * 1.35);
-            b.vx = (dx / dist) * speed;
-            b.vy = (dy / dist) * speed - Math.sin(Math.min(1, dist / 220) * Math.PI) * 52;
+            const nx = dx / dist;
+            const ny = dy / dist;
+
+            // Landing flare inside the final approach cone
+            b.landingFlare = dist < 76;
+
+            // Bounding flap-glide rhythm: brisk wingbeats -> brief soaring glide -> wingbeats
+            b.flapCycle += dt * b.flapBurstRate;
+            const climbing = dy < -28 || b.takeoffBoost > 0.25 || b.landingFlare;
+            const glideWindow = Math.sin(b.flapCycle) < -0.22;
+            const targetGlide = !climbing && dist > 65 && glideWindow ? 1 : 0;
+            b.glideAmt += (targetGlide - b.glideAmt) * Math.min(1, dt * 8.5);
+
+            // Airspeed scales gently by screen width & scroll distance
+            const cruiseCap = Math.min(w < 520 ? 320 : 410, 145 + dist * 1.15) + (isScrolling ? 85 : 0);
+            const approachCap = Math.max(85, dist * 3.1);
+            const desiredSpeed = Math.min(cruiseCap, approachCap);
+
+            // Smooth perpendicular swooping arc + multi-sine air turbulence (tapers cleanly on arrival)
+            const px = -ny;
+            const py = nx;
+            const arcEnv = Math.sin(Math.min(1, dist / 260) * Math.PI);
+            const turbFade = Math.min(1, Math.max(0, (dist - 22) / 95));
+            const windX =
+              (Math.sin(nowSec * 2.15 + b.noiseSeed) * 34 +
+                Math.sin(nowSec * 3.85 + b.noiseSeed * 1.7) * 18) *
+              turbFade;
+            const windY =
+              (Math.cos(nowSec * 1.85 + b.noiseSeed * 1.3) * 28 +
+                Math.cos(nowSec * 3.4 + b.noiseSeed * 2.1) * 16) *
+              turbFade;
+
+            // Lift arc lifts birds gracefully above a straight chord while crossing sections
+            const archLift = -arcEnv * (b.id === 'small' ? 54 : 46);
+            // Gentle downward dip during soaring glide + brisk upward impulse per wingbeat
+            const gravityDrop = b.glideAmt * 145;
+            const wingbeatLift = -(1 - b.glideAmt) * (36 + Math.sin(b.wingPhase) * 62) * turbFade;
+
+            const desVx =
+              nx * desiredSpeed + px * b.arcSign * b.wanderAmp * arcEnv * turbFade + windX;
+            const desVy =
+              ny * desiredSpeed +
+              py * b.arcSign * b.wanderAmp * 0.45 * arcEnv * turbFade +
+              archLift +
+              windY;
+
+            // Steering acceleration with true inertia + air drag (curved turns, never instant snaps)
+            const steerRate = b.id === 'small' ? 6.4 : 5.1;
+            const drag = b.landingFlare ? 3.8 : 1.9;
+            b.vx += ((desVx - b.vx) * steerRate - b.vx * drag * 0.14) * dt;
+            b.vy += ((desVy - b.vy) * steerRate + gravityDrop + wingbeatLift - b.vy * drag * 0.14) * dt;
+
+            // Soft inward wall cushion so narrow mobile viewports never clip wingtips
+            if (b.x < safeM + 6 && b.vx < 0) b.vx += 420 * dt;
+            if (b.x > w - safeM - 6 && b.vx > 0) b.vx -= 420 * dt;
+
             b.x += b.vx * dt;
             b.y += b.vy * dt;
-            b.facing = dx >= 0 ? 1 : -1;
+
+            if (b.x < safeM) {
+              b.x = safeM;
+              b.vx = Math.abs(b.vx) * 0.45;
+            } else if (b.x > w - safeM) {
+              b.x = w - safeM;
+              b.vx = -Math.abs(b.vx) * 0.45;
+            }
+
+            // Velocity-driven pitch + nose-up landing flare
+            const rawPitch =
+              Math.atan2(b.vy, Math.max(85, Math.abs(b.vx))) * (180 / Math.PI) * 0.58 +
+              (b.landingFlare ? -7 : 0);
+            b.tiltAngle += (rawPitch - b.tiltAngle) * Math.min(1, dt * 11);
+
+            if (Math.abs(b.vx) > 26) {
+              b.facing = b.vx >= 0 ? 1 : -1;
+            }
           }
         }
       }
@@ -981,7 +1346,10 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       if (rafId) window.cancelAnimationFrame(rafId);
       obs?.disconnect();
       mq.removeEventListener('change', onMotionChange);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pointermove', onPointerMoveWindow);
       window.removeEventListener('pointerup', onPointerUpWindow);
       window.removeEventListener('pointercancel', onPointerUpWindow);
@@ -1167,9 +1535,11 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
         type="button"
         data-cursor="Pick up the bird"
         aria-label="Bird. Drag to pick up and throw, Enter to poke, arrow keys to move."
-        onPointerEnter={() => {
-          statesRef.current[0].hovered = true;
-          wakeLoopRef.current?.();
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') {
+            statesRef.current[0].hovered = true;
+            wakeLoopRef.current?.();
+          }
         }}
         onPointerLeave={() => {
           statesRef.current[0].hovered = false;
@@ -1179,6 +1549,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
         className="pointer-events-auto absolute left-0 top-0 touch-none cursor-grab rounded-[10px] bg-transparent p-0 outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
         style={{ width: 38, height: 38 }}
       >
+        <span aria-hidden="true" className="absolute -inset-1.5 rounded-full" />
         {renderBirdSvg(bigSvgRef, 38, 'big')}
       </button>
 
@@ -1187,9 +1558,11 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
         type="button"
         data-cursor="Pick up the small one"
         aria-label="Small bird. Drag to pick up and throw, Enter to poke, arrow keys to move."
-        onPointerEnter={() => {
-          statesRef.current[1].hovered = true;
-          wakeLoopRef.current?.();
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') {
+            statesRef.current[1].hovered = true;
+            wakeLoopRef.current?.();
+          }
         }}
         onPointerLeave={() => {
           statesRef.current[1].hovered = false;
@@ -1199,6 +1572,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
         className="pointer-events-auto absolute left-0 top-0 touch-none cursor-grab rounded-[10px] bg-transparent p-0 outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
         style={{ width: 27, height: 27 }}
       >
+        <span aria-hidden="true" className="absolute -inset-2.5 rounded-full" />
         {renderBirdSvg(smallSvgRef, 27, 'small')}
       </button>
     </div>

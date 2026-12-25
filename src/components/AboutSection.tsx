@@ -3,7 +3,6 @@ import { ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
 
 interface AboutSectionProps {
   greeting: string;
-  location: string;
   leadParagraphs: string[];
   paragraphs: string[];
   closingLine: string;
@@ -14,7 +13,6 @@ interface AboutSectionProps {
 
 export const AboutSection: React.FC<AboutSectionProps> = ({
   greeting,
-  location,
   leadParagraphs,
   paragraphs,
   closingLine,

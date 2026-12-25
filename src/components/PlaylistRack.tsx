@@ -77,6 +77,9 @@ interface PlaylistRackProps {
 
 export const PlaylistRack: React.FC<PlaylistRackProps> = ({ theme }) => {
   const [activeId, setActiveId] = useState<string>(SPOTIFY_PLAYLISTS[0].id);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [iframeLoadedId, setIframeLoadedId] = useState<string | null>(null);
+  const [embedTheme, setEmbedTheme] = useState<'0' | '1'>(theme === 'dark' ? '0' : '1');
   const playerDockRef = useRef<HTMLDivElement | null>(null);
 
   const totalSongs = useMemo(
@@ -87,8 +90,29 @@ export const PlaylistRack: React.FC<PlaylistRackProps> = ({ theme }) => {
   const activePlaylist =
     SPOTIFY_PLAYLISTS.find((p) => p.id === activeId) ?? SPOTIFY_PLAYLISTS[0];
 
-  const handleSelect = (id: string) => {
+  const isPlayerOpen = playingId === activePlaylist.id;
+  const isIframeLoaded = iframeLoadedId === activePlaylist.id;
+
+  const startPlayback = (id: string) => {
     setActiveId(id);
+    if (playingId !== id) {
+      // Capture theme only when launching the embed so Dark/Light toggles never reload the player
+      setEmbedTheme(theme === 'dark' ? '0' : '1');
+      setIframeLoadedId(null);
+      setPlayingId(id);
+    }
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      window.setTimeout(() => {
+        playerDockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 60);
+    }
+  };
+
+  const handleSelect = (id: string) => {
+    if (id === activeId) return;
+    setActiveId(id);
+    setPlayingId(null);
+    setIframeLoadedId(null);
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       window.setTimeout(() => {
         playerDockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -123,12 +147,13 @@ export const PlaylistRack: React.FC<PlaylistRackProps> = ({ theme }) => {
         </div>
       </div>
 
-      {/* Asymmetric Console: Tracklist Left + Live Spotify Player Right */}
+      {/* Asymmetric Console: Tracklist Left + Instant Facade / On-Demand Spotify Player Right */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,370px)] gap-7 lg:gap-8 items-start">
         {/* Left: Numbered Editorial Playlist Index */}
         <ul className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
           {SPOTIFY_PLAYLISTS.map((pl) => {
             const isActive = activeId === pl.id;
+            const isPlaying = playingId === pl.id;
             return (
               <li
                 key={pl.id}
@@ -145,34 +170,40 @@ export const PlaylistRack: React.FC<PlaylistRackProps> = ({ theme }) => {
                 />
 
                 <div className="flex items-center gap-3 sm:gap-4 px-3 sm:px-3.5 py-3.5">
+                  {/* Cover thumb: clicking plays directly */}
+                  <button
+                    type="button"
+                    onClick={() => startPlayback(pl.id)}
+                    aria-label={`Play ${pl.title}`}
+                    className="relative block size-12 sm:size-13 shrink-0 overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                  >
+                    <img
+                      src={pl.cover}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-0 flex items-center justify-center bg-black/45 transition-opacity duration-200 ${
+                        isPlaying || isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                      }`}
+                    >
+                      <Play
+                        className="size-4 fill-white text-white translate-x-[0.5px]"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </button>
+
+                  {/* Row select: instant preview switch */}
                   <button
                     type="button"
                     onClick={() => handleSelect(pl.id)}
                     aria-pressed={isActive}
-                    className="flex min-w-0 flex-1 items-center gap-3 sm:gap-3.5 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-[6px]"
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-[6px]"
                   >
-                    {/* Cover thumb with play overlay */}
-                    <span className="relative block size-12 sm:size-13 shrink-0 overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
-                      <img
-                        src={pl.cover}
-                        alt={pl.title}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className={`absolute inset-0 flex items-center justify-center bg-black/45 transition-opacity duration-200 ${
-                          isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-                        }`}
-                      >
-                        <Play
-                          className="size-4 fill-white text-white translate-x-[0.5px]"
-                          aria-hidden="true"
-                        />
-                      </span>
-                    </span>
-
                     {/* Title + artist/track preview */}
                     <span className="min-w-0 flex-1 space-y-0.5">
                       <span className="flex items-baseline gap-2 min-w-0">
@@ -233,7 +264,7 @@ export const PlaylistRack: React.FC<PlaylistRackProps> = ({ theme }) => {
           })}
         </ul>
 
-        {/* Right: Sticky Live Spotify Player Dock */}
+        {/* Right: Sticky On-Demand Spotify Player Dock */}
         <div
           ref={playerDockRef}
           className="lg:sticky lg:top-6 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5"
@@ -273,16 +304,98 @@ export const PlaylistRack: React.FC<PlaylistRackProps> = ({ theme }) => {
             </p>
           )}
 
-          <iframe
-            key={`${activePlaylist.id}-${theme}`}
-            title={`Spotify playlist: ${activePlaylist.title}`}
-            src={`https://open.spotify.com/embed/playlist/${activePlaylist.id}?utm_source=generator&theme=${theme === 'dark' ? '0' : '1'}`}
-            width="100%"
-            height="380"
-            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-            loading="lazy"
-            className="block w-full rounded-[8px] border-0"
-          />
+          {/* Fixed-height player stage: zero layout shift, instant facade, smooth iframe fade-in */}
+          <div className="relative h-[380px] w-full overflow-hidden rounded-[8px] bg-[var(--bg-secondary)]">
+            {!isPlayerOpen ? (
+              <button
+                type="button"
+                onClick={() => startPlayback(activePlaylist.id)}
+                className="group/play relative flex h-full w-full flex-col items-center justify-center gap-5 px-6 text-center cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]"
+              >
+                {/* Soft cover art backdrop */}
+                <img
+                  src={activePlaylist.cover}
+                  alt=""
+                  decoding="async"
+                  className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-2xl transition-opacity duration-300 group-hover/play:opacity-40"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--bg-canvas)]/90 via-[var(--bg-surface)]/55 to-[var(--bg-surface)]/45"
+                />
+
+                {/* Crisp square cover + center Play control */}
+                <div className="relative size-36 sm:size-40 overflow-hidden rounded-[10px] border border-[var(--border-strong)]/60 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.45)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/play:scale-[1.03]">
+                  <img
+                    src={activePlaylist.cover}
+                    alt={activePlaylist.title}
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 flex items-center justify-center bg-black/28 transition-colors duration-200 group-hover/play:bg-black/38"
+                  >
+                    <span className="flex size-12 items-center justify-center rounded-full bg-white text-[#141413] shadow-md transition-transform duration-200 group-hover/play:scale-105">
+                      <Play className="size-5 fill-current translate-x-[1px]" aria-hidden="true" />
+                    </span>
+                  </span>
+                </div>
+
+                {/* Minimal info & call-to-action */}
+                <div className="relative space-y-1.5 max-w-[260px]">
+                  <p className="truncate text-[16px] font-medium tracking-[-0.015em] text-[var(--text-primary)]">
+                    {activePlaylist.title}
+                  </p>
+                  <p className="line-clamp-1 text-[12px] text-[var(--text-muted)]">
+                    {activePlaylist.preview}
+                  </p>
+                  <p className="pt-1 font-mono-code text-[10.5px] tabular-nums text-[var(--text-secondary)]">
+                    Play on Spotify · {activePlaylist.songCount} songs
+                  </p>
+                </div>
+              </button>
+            ) : (
+              <>
+                {/* Subtle shimmer backdrop while Spotify embed initializes */}
+                <div
+                  aria-hidden={isIframeLoaded}
+                  className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 transition-opacity duration-300 ${
+                    isIframeLoaded ? 'opacity-0' : 'opacity-100'
+                  }`}
+                >
+                  <img
+                    src={activePlaylist.cover}
+                    alt=""
+                    className="absolute inset-0 h-full w-full scale-110 object-cover opacity-20 blur-2xl"
+                  />
+                  <div className="relative size-14 overflow-hidden rounded-[8px] border border-[var(--border-subtle)] animate-pulse">
+                    <img
+                      src={activePlaylist.cover}
+                      alt=""
+                      className="h-full w-full object-cover opacity-80"
+                    />
+                  </div>
+                  <p className="relative font-mono-code text-[11px] text-[var(--text-muted)]">
+                    Loading Spotify player…
+                  </p>
+                </div>
+
+                <iframe
+                  key={activePlaylist.id}
+                  title={`Spotify playlist: ${activePlaylist.title}`}
+                  src={`https://open.spotify.com/embed/playlist/${activePlaylist.id}?utm_source=generator&theme=${embedTheme}`}
+                  width="100%"
+                  height="380"
+                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                  onLoad={() => setIframeLoadedId(activePlaylist.id)}
+                  className={`relative block h-full w-full rounded-[8px] border-0 transition-opacity duration-300 ${
+                    isIframeLoaded ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+              </>
+            )}
+          </div>
         </div>
       </div>
     </section>

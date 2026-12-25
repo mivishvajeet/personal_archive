@@ -1087,102 +1087,89 @@ export function App() {
         onJumpToSection={jumpToSection}
       />
 
-      {/* Full-Viewport Right-Side Animated Spotlight Stage — direct z-[1] siblings (no isolated wrapper) so mix-blend-screen/multiply merges seamlessly into --bg-canvas */}
-      {/* 1. Wide ambient halo illuminating the entire right half of the viewport */}
+      {/* Full-Viewport Right-Side Unified Spotlight Stage — direct z-[1] siblings so mix-blend-screen/multiply merges seamlessly into --bg-canvas */}
+      {/* 1. Whisper-soft ambient scatter centered behind the fixture (zero hotspot overlap) */}
       <div
         aria-hidden="true"
-        className="hero-halo-pulse pointer-events-none absolute -top-12 sm:-top-24 right-0 z-[1] h-[360px] sm:h-[580px] lg:h-[660px] xl:h-[740px] w-full sm:w-[78%] md:w-[70%] xl:w-[64%] max-w-[1100px] rounded-full"
+        className="hero-halo-pulse pointer-events-none absolute -top-14 sm:-top-24 right-0 z-[1] h-[340px] sm:h-[520px] lg:h-[600px] xl:h-[660px] w-[96%] sm:w-[70%] md:w-[62%] xl:w-[54%] max-w-[900px]"
         style={{
           background:
             theme === 'dark'
-              ? 'radial-gradient(ellipse 68% 64% at 72% 32%, rgba(255, 240, 200, 0.28) 0%, rgba(226, 198, 152, 0.13) 44%, transparent 74%)'
-              : 'radial-gradient(ellipse 70% 66% at 72% 32%, rgba(218, 178, 108, 0.30) 0%, rgba(235, 212, 170, 0.14) 46%, transparent 76%)',
+              ? 'radial-gradient(ellipse 62% 56% at 68% 30%, rgba(255, 240, 204, 0.09) 0%, rgba(226, 198, 152, 0.035) 48%, transparent 76%)'
+              : 'radial-gradient(ellipse 62% 56% at 68% 30%, rgba(214, 174, 108, 0.11) 0%, rgba(232, 208, 166, 0.04) 48%, transparent 76%)',
+          WebkitMaskImage: 'linear-gradient(to left, #000 0%, #000 58%, transparent 100%)',
+          maskImage: 'linear-gradient(to left, #000 0%, #000 58%, transparent 100%)',
         }}
       />
 
-      {/* 2. Suspended spotlight rig photo spanning the right expanse — zero box edges in Dark & Light mode */}
+      {/* 2. Suspended spotlight rig photo — crisp dark/light black-point & white-point crush so only the fixture & soft rays remain */}
       <div
         aria-hidden="true"
-        className={`hero-rig-sway pointer-events-none absolute -top-[20px] sm:-top-[48px] xl:-top-[64px] right-0 z-[1] h-[330px] sm:h-[500px] lg:h-[590px] xl:h-[680px] w-[96%] sm:w-[72%] md:w-[64%] xl:w-[56%] max-w-[920px] origin-[72%_18%] will-change-transform ${
+        className={`hero-rig-sway pointer-events-none absolute -top-[18px] sm:-top-[44px] xl:-top-[58px] right-0 z-[1] h-[310px] sm:h-[470px] lg:h-[550px] xl:h-[630px] w-[96%] sm:w-[70%] md:w-[62%] xl:w-[54%] max-w-[880px] origin-[68%_20%] will-change-transform ${
           theme === 'dark' ? 'mix-blend-screen' : 'mix-blend-multiply'
         }`}
         style={{
           WebkitMaskImage:
-            'radial-gradient(ellipse 68% 64% at 68% 36%, #000 0%, rgba(0,0,0,0.94) 38%, rgba(0,0,0,0.44) 64%, transparent 90%)',
+            'radial-gradient(ellipse 56% 52% at 66% 28%, #000 0%, rgba(0,0,0,0.9) 32%, rgba(0,0,0,0.28) 56%, transparent 78%)',
           maskImage:
-            'radial-gradient(ellipse 68% 64% at 68% 36%, #000 0%, rgba(0,0,0,0.94) 38%, rgba(0,0,0,0.44) 64%, transparent 90%)',
+            'radial-gradient(ellipse 56% 52% at 66% 28%, #000 0%, rgba(0,0,0,0.9) 32%, rgba(0,0,0,0.28) 56%, transparent 78%)',
         }}
       >
         <img
-          src="/assets/aistudio/spotlight_8a915118.PNG"
+          src="/assets/spotlight_8a915118.PNG"
           alt=""
           width={894}
           height={713}
           decoding="async"
           fetchPriority="high"
-          className={`h-full w-full select-none object-cover object-[66%_22%] transition-[filter,opacity] duration-500 ${
+          style={{
+            WebkitMaskImage:
+              'linear-gradient(to bottom, #000 0%, #000 36%, rgba(0,0,0,0.48) 50%, transparent 62%)',
+            maskImage:
+              'linear-gradient(to bottom, #000 0%, #000 36%, rgba(0,0,0,0.48) 50%, transparent 62%)',
+          }}
+          className={`h-full w-full select-none object-cover object-[66%_16%] transition-[filter,opacity] duration-500 ${
             theme === 'dark'
-              ? 'opacity-[0.96] [filter:grayscale(0.35)_contrast(1.65)_brightness(0.98)_sepia(0.18)]'
-              : 'opacity-[0.42] [filter:invert(1)_grayscale(1)_contrast(1.4)_brightness(1.08)_sepia(0.24)]'
+              ? 'opacity-[0.88] [filter:grayscale(0.55)_sepia(0.18)_contrast(2.15)_brightness(0.76)]'
+              : 'opacity-[0.20] [filter:invert(1)_grayscale(1)_contrast(1.75)_brightness(1.22)_sepia(0.16)]'
           }`}
         />
       </div>
 
-      {/* 3. Wide sweeping volumetric light beam reaching down-left toward the hero name */}
+      {/* 3. Single synchronized downward light wash — exact same dimensions & pivot as the rig so light moves as one piece without overlapping the bulbs */}
       <div
         aria-hidden="true"
-        className="hero-beam-sweep pointer-events-none absolute -top-6 sm:-top-10 right-[2%] sm:right-[5%] xl:right-[8%] z-[1] h-[340px] sm:h-[540px] lg:h-[620px] xl:h-[680px] w-[76%] sm:w-[58%] xl:w-[46%] max-w-[780px] origin-[76%_0%] will-change-transform"
+        className="hero-beam-sync pointer-events-none absolute -top-[18px] sm:-top-[44px] xl:-top-[58px] right-0 z-[1] h-[310px] sm:h-[470px] lg:h-[550px] xl:h-[630px] w-[96%] sm:w-[70%] md:w-[62%] xl:w-[54%] max-w-[880px] origin-[68%_20%] will-change-transform"
         style={{
           background:
             theme === 'dark'
-              ? 'radial-gradient(ellipse 46% 78% at 58% 24%, rgba(255,244,214,0.24) 0%, rgba(242,222,184,0.10) 46%, transparent 78%)'
-              : 'radial-gradient(ellipse 46% 78% at 58% 24%, rgba(206,160,82,0.22) 0%, rgba(226,196,144,0.09) 46%, transparent 78%)',
-          filter: 'blur(22px)',
+              ? 'linear-gradient(196deg, transparent 28%, rgba(255,244,214,0.10) 48%, rgba(240,218,176,0.035) 70%, transparent 92%)'
+              : 'linear-gradient(196deg, transparent 28%, rgba(206,162,88,0.08) 48%, rgba(224,194,142,0.025) 70%, transparent 92%)',
+          WebkitMaskImage:
+            'radial-gradient(ellipse 30% 62% at 60% 58%, #000 0%, rgba(0,0,0,0.46) 46%, transparent 76%)',
+          maskImage:
+            'radial-gradient(ellipse 30% 62% at 60% 58%, #000 0%, rgba(0,0,0,0.46) 46%, transparent 76%)',
+          filter: theme === 'dark' ? 'blur(24px)' : 'blur(28px)',
         }}
       />
 
-      {/* 4. Secondary soft atmospheric light wash (smooth gradient, zero harsh stripes) */}
-      <div
-        aria-hidden="true"
-        className="hero-beam-sweep-2 pointer-events-none absolute -top-4 sm:-top-6 right-0 z-[1] h-[320px] sm:h-[520px] xl:h-[660px] w-[68%] sm:w-[54%] xl:w-[44%] max-w-[720px] origin-[82%_0%] will-change-transform"
-        style={{
-          background:
-            theme === 'dark'
-              ? 'radial-gradient(ellipse 52% 68% at 68% 30%, rgba(255,246,220,0.12) 0%, rgba(235,212,170,0.05) 52%, transparent 82%)'
-              : 'radial-gradient(ellipse 52% 68% at 68% 30%, rgba(196,154,84,0.12) 0%, rgba(220,190,136,0.05) 52%, transparent 82%)',
-          filter: 'blur(18px)',
-        }}
-      />
-
-      {/* 5. Drifting dust motes across the right side of the viewport */}
+      {/* 4. Subtle dust motes drifting strictly inside the single light corridor */}
       <span
         aria-hidden="true"
-        className={`hero-mote hero-mote-1 pointer-events-none absolute top-[96px] sm:top-[110px] right-[8%] sm:right-[6%] z-[1] size-[2px] sm:size-[2.5px] rounded-full ${
-          theme === 'dark' ? 'bg-[#fff6de]/78' : 'bg-[#8d6b34]/40'
-        }`}
-      />
-      <span
-        aria-hidden="true"
-        className={`hero-mote hero-mote-2 pointer-events-none absolute top-[156px] sm:top-[210px] right-[20%] sm:right-[16%] z-[1] size-[2px] rounded-full ${
-          theme === 'dark' ? 'bg-[#fff6de]/64' : 'bg-[#8d6b34]/32'
-        }`}
-      />
-      <span
-        aria-hidden="true"
-        className={`hero-mote hero-mote-3 pointer-events-none hidden sm:block absolute top-[300px] right-[26%] z-[1] size-[2.5px] rounded-full ${
+        className={`hero-mote hero-mote-1 pointer-events-none absolute top-[128px] sm:top-[170px] right-[16%] sm:right-[14%] z-[1] size-[2px] rounded-full ${
           theme === 'dark' ? 'bg-[#fff6de]/68' : 'bg-[#8d6b34]/34'
         }`}
       />
       <span
         aria-hidden="true"
-        className={`hero-mote hero-mote-4 pointer-events-none hidden sm:block absolute top-[160px] right-[34%] z-[1] size-[1.5px] rounded-full ${
-          theme === 'dark' ? 'bg-[#fff6de]/56' : 'bg-[#8d6b34]/28'
+        className={`hero-mote hero-mote-2 pointer-events-none absolute top-[186px] sm:top-[260px] right-[24%] sm:right-[20%] z-[1] size-[1.5px] sm:size-[2px] rounded-full ${
+          theme === 'dark' ? 'bg-[#fff6de]/54' : 'bg-[#8d6b34]/26'
         }`}
       />
       <span
         aria-hidden="true"
-        className={`hero-mote hero-mote-1 pointer-events-none hidden sm:block absolute top-[390px] right-[12%] z-[1] size-[2px] rounded-full ${
-          theme === 'dark' ? 'bg-[#fff6de]/54' : 'bg-[#8d6b34]/28'
+        className={`hero-mote hero-mote-3 pointer-events-none hidden sm:block absolute top-[330px] right-[25%] z-[1] size-[2px] rounded-full ${
+          theme === 'dark' ? 'bg-[#fff6de]/52' : 'bg-[#8d6b34]/26'
         }`}
       />
 
@@ -1445,7 +1432,6 @@ export function App() {
              =============================================================== */}
           <AboutSection
             greeting={dynamicGreeting}
-            location={personal.location}
             leadParagraphs={about.leadParagraphs}
             paragraphs={about.paragraphs}
             closingLine={about.closingLine}

@@ -1864,25 +1864,21 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   color: transparent;
 }
 
-/* Living animated spotlight hero stage */
+/* Living animated spotlight hero stage — single synchronized sway */
 .hero-rig-sway {
-  animation: hero-rig-sway 10s ease-in-out infinite;
+  animation: hero-rig-sway 14s ease-in-out infinite;
+}
+
+.hero-beam-sync {
+  animation: hero-rig-sway 14s ease-in-out infinite;
 }
 
 .hero-halo-pulse {
-  animation: hero-halo-pulse 6.8s ease-in-out infinite;
-}
-
-.hero-beam-sweep {
-  animation: hero-beam-sweep 9s ease-in-out infinite;
-}
-
-.hero-beam-sweep-2 {
-  animation: hero-beam-sweep-2 11.5s ease-in-out -2.4s infinite;
+  animation: hero-halo-pulse 8.5s ease-in-out infinite;
 }
 
 .hero-pool-glow {
-  animation: hero-halo-pulse 7.8s ease-in-out -1.8s infinite;
+  animation: hero-halo-pulse 8.5s ease-in-out infinite;
 }
 
 .hero-mote-1 {
@@ -1936,46 +1932,22 @@ footer[data-dreaming='true'] .star-twinkle-anim {
 @keyframes hero-rig-sway {
   0%,
   100% {
-    transform: scale(1.06) rotate(4deg) translate3d(0, 0, 0);
+    transform: scale(1.03) rotate(0deg) translate3d(0, 0, 0);
   }
   50% {
-    transform: scale(1.09) rotate(8deg) translate3d(-6px, 4px, 0);
-  }
-}
-
-@keyframes hero-beam-sweep {
-  0%,
-  100% {
-    transform: rotate(-31deg) scaleX(0.95);
-    opacity: 0.82;
-  }
-  50% {
-    transform: rotate(-37deg) scaleX(1.06);
-    opacity: 1;
-  }
-}
-
-@keyframes hero-beam-sweep-2 {
-  0%,
-  100% {
-    transform: rotate(-38deg) translate3d(6px, 0, 0);
-    opacity: 0.55;
-  }
-  50% {
-    transform: rotate(-29deg) translate3d(-8px, 0, 0);
-    opacity: 0.92;
+    transform: scale(1.05) rotate(2.4deg) translate3d(-4px, 2px, 0);
   }
 }
 
 @keyframes hero-halo-pulse {
   0%,
   100% {
-    opacity: 0.82;
+    opacity: 0.78;
     transform: scale(0.98);
   }
   50% {
     opacity: 1;
-    transform: scale(1.05);
+    transform: scale(1.03);
   }
 }
 
@@ -2071,8 +2043,7 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   .dream-shooting-star,
   .hero-rig-sway,
   .hero-halo-pulse,
-  .hero-beam-sweep,
-  .hero-beam-sweep-2,
+  .hero-beam-sync,
   .hero-pool-glow,
   .hero-mote,
   .hero-name-glint,
