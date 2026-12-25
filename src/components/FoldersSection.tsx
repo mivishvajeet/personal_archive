@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
@@ -17,10 +17,19 @@ import {
 import type { FavoriteAlbum, InterestItem, ReadingShelfItem } from '../data/portfolioData';
 import type { CinemaCaseStudy } from '../data/cinemaCaseStudies';
 import { ReadingRoomShelf } from './ReadingRoomShelf';
-import { VinylCrate } from './VinylCrate';
-import { CinemaRoom } from './CinemaRoom';
-import { CinemaFooter } from './CinemaFooter';
-import { MessiReel } from './MessiReel';
+
+const VinylCrate = lazy(() =>
+  import('./VinylCrate').then((m) => ({ default: m.VinylCrate }))
+);
+const CinemaRoom = lazy(() =>
+  import('./CinemaRoom').then((m) => ({ default: m.CinemaRoom }))
+);
+const CinemaFooter = lazy(() =>
+  import('./CinemaFooter').then((m) => ({ default: m.CinemaFooter }))
+);
+const MessiReel = lazy(() =>
+  import('./MessiReel').then((m) => ({ default: m.MessiReel }))
+);
 
 export type ArchiveRoomId = 'rack' | 'listening' | 'frame' | 'grandstand';
 export type PhotoChapter = 'all' | 'roads' | 'gatherings' | 'quiet';
@@ -1586,12 +1595,20 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                 )}
 
                 <section className={activeAlbumId ? '' : 'pb-6'}>
-                  <VinylCrate
-                    albums={albums}
-                    activeAlbumId={activeAlbumId}
-                    onOpenAlbum={(albumId) => onOpenAlbum(albumId, Boolean(activeAlbumId))}
-                    onCloseAlbum={onStepBack}
-                  />
+                  <Suspense
+                    fallback={
+                      <div className="py-12 text-center font-mono-code text-[11px] text-[var(--text-faint)]">
+                        Loading records…
+                      </div>
+                    }
+                  >
+                    <VinylCrate
+                      albums={albums}
+                      activeAlbumId={activeAlbumId}
+                      onOpenAlbum={(albumId) => onOpenAlbum(albumId, Boolean(activeAlbumId))}
+                      onCloseAlbum={onStepBack}
+                    />
+                  </Suspense>
                 </section>
 
                 {!activeAlbumId && (
@@ -1612,17 +1629,27 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
             >
               <div className="relative z-10 w-full bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] shadow-[0_24px_64px_rgba(0,0,0,0.45)]">
                 <div className="mx-auto max-w-4xl px-5 sm:px-8 pt-6 pb-8 sm:pt-8">
-                  <CinemaRoom
-                    cinemaInterest={cinemaInterest}
-                    letterboxdUrl={letterboxdUrl}
-                    onOpenCaseStudy={(slug) => onOpenCaseStudy(slug, 'frame')}
-                  />
+                  <Suspense
+                    fallback={
+                      <div className="py-12 text-center font-mono-code text-[11px] text-[var(--text-faint)]">
+                        Loading cinema room…
+                      </div>
+                    }
+                  >
+                    <CinemaRoom
+                      cinemaInterest={cinemaInterest}
+                      letterboxdUrl={letterboxdUrl}
+                      onOpenCaseStudy={(slug) => onOpenCaseStudy(slug, 'frame')}
+                    />
+                  </Suspense>
 
                   <RoomPager current="frame" onSelect={(r) => onOpenRoom(r, true)} />
                 </div>
               </div>
 
-              <CinemaFooter theme={theme} name="Vishvajeet Dhawale" initialReel="prestige" />
+              <Suspense fallback={null}>
+                <CinemaFooter theme={theme} name="Vishvajeet Dhawale" initialReel="prestige" />
+              </Suspense>
             </div>
           )}
 
@@ -1655,7 +1682,13 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                 {/* Feature Spread: Lionel Messi Cinema Showcase + Honest Fan Notes */}
                 <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.85fr)] gap-9 lg:gap-12 items-start border-b border-[var(--border-subtle)] pb-14">
                   <div className="w-full">
-                    <MessiReel soundEnabled={soundEnabled} />
+                    <Suspense
+                      fallback={
+                        <div className="aspect-[16/10] w-full rounded-[10px] bg-[var(--bg-secondary)]" />
+                      }
+                    >
+                      <MessiReel soundEnabled={soundEnabled} />
+                    </Suspense>
                   </div>
 
                   <div className="flex flex-col justify-center space-y-6 lg:pt-2">

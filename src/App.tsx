@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   ArrowUpRight,
@@ -18,17 +18,27 @@ import {
 import { BOLLYWOOD_CASE_STUDY } from './data/cinemaCaseStudies';
 import { AkoderNavbar, AkoderNavItem } from './components/AkoderNavbar';
 import { FrameGutters } from './components/FrameGutters';
-import { CommandItem, CommandPalette } from './components/CommandPalette';
+import type { CommandItem } from './components/CommandPalette';
 import { GitHubContributions } from './components/GitHubContributions';
 import { StackIcon } from './components/StackIcon';
 import { EditorialFooter } from './components/EditorialFooter';
 import { AboutSection } from './components/AboutSection';
 import { WritingSection } from './components/WritingSection';
-import { WritingPage } from './components/WritingPage';
 import { ContactSection } from './components/ContactSection';
 import { WorkSection } from './components/WorkSection';
-import { ProjectBlogPage } from './components/ProjectBlogPage';
-import { CinemaCaseStudyPage } from './components/CinemaCaseStudyPage';
+
+const CommandPalette = lazy(() =>
+  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }))
+);
+const WritingPage = lazy(() =>
+  import('./components/WritingPage').then((m) => ({ default: m.WritingPage }))
+);
+const ProjectBlogPage = lazy(() =>
+  import('./components/ProjectBlogPage').then((m) => ({ default: m.ProjectBlogPage }))
+);
+const CinemaCaseStudyPage = lazy(() =>
+  import('./components/CinemaCaseStudyPage').then((m) => ({ default: m.CinemaCaseStudyPage }))
+);
 import { DotPillNotch } from './components/DotPillNotch';
 import { CursorLabel } from './components/CursorLabel';
 import { PerchingBirds } from './components/PerchingBirds';
@@ -675,6 +685,16 @@ export function App() {
     runFallbackFade();
   }, []);
 
+  // Clean up any pending theme transition timer on unmount
+  useEffect(() => {
+    return () => {
+      if (themeTimerRef.current !== null) {
+        window.clearTimeout(themeTimerRef.current);
+        themeTimerRef.current = null;
+      }
+    };
+  }, []);
+
   // Refresh time-of-day greeting every minute so it stays accurate
   useEffect(() => {
     const id = window.setInterval(() => setDynamicGreeting(getDynamicTimeGreeting()), 60_000);
@@ -940,25 +960,29 @@ export function App() {
 
   if (activeWritingPage) {
     return (
-      <WritingPage
-        initialEssayId={activeEssayId}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onBack={closeWritingPage}
-        onOpenCaseStudy={() => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug)}
-      />
+      <Suspense fallback={<div className="min-h-screen bg-[var(--bg-canvas)]" />}>
+        <WritingPage
+          initialEssayId={activeEssayId}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onBack={closeWritingPage}
+          onOpenCaseStudy={() => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug)}
+        />
+      </Suspense>
     );
   }
 
   if (activeCaseStudySlug === BOLLYWOOD_CASE_STUDY.slug) {
     return (
-      <CinemaCaseStudyPage
-        study={BOLLYWOOD_CASE_STUDY}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onBack={closeCaseStudy}
-        personal={personal}
-      />
+      <Suspense fallback={<div className="min-h-screen bg-[var(--bg-canvas)]" />}>
+        <CinemaCaseStudyPage
+          study={BOLLYWOOD_CASE_STUDY}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onBack={closeCaseStudy}
+          personal={personal}
+        />
+      </Suspense>
     );
   }
 
@@ -968,15 +992,17 @@ export function App() {
       const project = TOP_PROJECTS[currentIdx];
       const nextProject = TOP_PROJECTS[(currentIdx + 1) % TOP_PROJECTS.length];
       return (
-        <ProjectBlogPage
-          project={project}
-          liveRepo={liveRepos[project.slug]}
-          nextProject={nextProject}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onBack={closeProjectPage}
-          onOpenProject={openProjectPage}
-        />
+        <Suspense fallback={<div className="min-h-screen bg-[var(--bg-canvas)]" />}>
+          <ProjectBlogPage
+            project={project}
+            liveRepo={liveRepos[project.slug]}
+            nextProject={nextProject}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onBack={closeProjectPage}
+            onOpenProject={openProjectPage}
+          />
+        </Suspense>
       );
     }
   }
@@ -1479,13 +1505,17 @@ export function App() {
         <EditorialFooter personal={personal} theme={theme} />
       </div>
 
-      {/* Command Palette */}
-      <CommandPalette
-        isOpen={commandOpen}
-        onClose={() => setCommandOpen(false)}
-        items={commandItems}
-        theme={theme}
-      />
+      {/* Command Palette — fetched and mounted only when opened */}
+      {commandOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            isOpen={commandOpen}
+            onClose={() => setCommandOpen(false)}
+            items={commandItems}
+            theme={theme}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
