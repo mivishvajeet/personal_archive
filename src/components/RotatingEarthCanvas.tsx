@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 
 interface RotatingEarthCanvasProps {
   theme: 'dark' | 'light';
+  paused?: boolean;
 }
 
 // 4x4 Ordered Bayer dithering matrix for the pixelated Earth horizon
@@ -160,8 +161,15 @@ function packPalette(): Uint32Array {
   );
 }
 
-export const RotatingEarthCanvas: React.FC<RotatingEarthCanvasProps> = () => {
+export const RotatingEarthCanvas: React.FC<RotatingEarthCanvasProps> = ({ paused = false }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+  const syncPlaybackRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    syncPlaybackRef.current?.();
+  }, [paused]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -339,7 +347,7 @@ export const RotatingEarthCanvas: React.FC<RotatingEarthCanvasProps> = () => {
     };
 
     const tick = (now: number) => {
-      if (!isVisible || document.hidden || reducedMotionQuery.matches) {
+      if (!isVisible || pausedRef.current || document.hidden || reducedMotionQuery.matches) {
         rafId = 0;
         lastTimestamp = 0;
         return;
@@ -361,22 +369,25 @@ export const RotatingEarthCanvas: React.FC<RotatingEarthCanvasProps> = () => {
       }
       lastTimestamp = 0;
       if (!initialized) return;
-      if (!isVisible || document.hidden || reducedMotionQuery.matches) {
-        render();
+      if (!isVisible || pausedRef.current || document.hidden || reducedMotionQuery.matches) {
+        if (!pausedRef.current) render();
       } else {
         rafId = window.requestAnimationFrame(tick);
       }
     };
+    syncPlaybackRef.current = syncPlayback;
 
     const io = new IntersectionObserver(
       ([entry]) => {
         isVisible = entry.isIntersecting;
-        if (isVisible) ensureInitialized();
+        if (isVisible && !pausedRef.current) ensureInitialized();
         syncPlayback();
       },
       { rootMargin: '360px 0px' }
     );
-    const ro = new ResizeObserver(syncSize);
+    const ro = new ResizeObserver(() => {
+      if (!pausedRef.current) syncSize();
+    });
 
     io.observe(canvas);
     ro.observe(canvas);
@@ -384,6 +395,7 @@ export const RotatingEarthCanvas: React.FC<RotatingEarthCanvasProps> = () => {
     document.addEventListener('visibilitychange', syncPlayback);
 
     return () => {
+      syncPlaybackRef.current = null;
       if (rafId) window.cancelAnimationFrame(rafId);
       io.disconnect();
       ro.disconnect();

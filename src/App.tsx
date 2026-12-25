@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   ArrowUpRight,
@@ -232,6 +232,7 @@ export function App() {
   }, [route]);
 
   const savedPortfolioScrollRef = useRef<number | null>(null);
+  const pendingRestoreFallbackRef = useRef<string | undefined>(undefined);
   const caseStudyFromRoomRef = useRef<ArchiveRoomId | null>(null);
 
   const activeRoom = route.room;
@@ -241,6 +242,24 @@ export function App() {
   const activeProjectSlug = route.projectSlug;
   const activeWritingPage = route.writingPage;
   const activeEssayId = route.essayId;
+
+  const activeProject = useMemo(
+    () => (activeProjectSlug ? TOP_PROJECTS.find((p) => p.slug === activeProjectSlug) : undefined),
+    [activeProjectSlug]
+  );
+  const activeNextProject = useMemo(() => {
+    if (!activeProject) return undefined;
+    const idx = TOP_PROJECTS.findIndex((p) => p.slug === activeProject.slug);
+    return TOP_PROJECTS[(idx + 1) % TOP_PROJECTS.length];
+  }, [activeProject]);
+
+  const isSubpage = Boolean(
+    activeWritingPage ||
+      activeCaseStudySlug === BOLLYWOOD_CASE_STUDY.slug ||
+      activeProject
+  );
+  const [homeEverMounted, setHomeEverMounted] = useState(() => !isSubpage);
+  const wasSubpageRef = useRef(isSubpage);
 
   // Live GitHub metadata & README map for the 4 featured Work projects
   const [liveRepos, setLiveRepos] = useState<Record<string, GithubRepoSnapshot>>({});
@@ -262,36 +281,37 @@ export function App() {
   // Stack level filter
   const [stackFilter, setStackFilter] = useState<StackFilter>('all');
 
-  const runViewTransition = useCallback((update: () => void) => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const doc = document as Document & {
-      startViewTransition?: (cb: () => void) => void;
-    };
-    if (!reduced && typeof doc.startViewTransition === 'function') {
-      doc.startViewTransition(update);
-    } else {
-      update();
-    }
-  }, []);
-
   const restorePortfolioScroll = useCallback((fallbackId?: string) => {
     const y = savedPortfolioScrollRef.current;
     savedPortfolioScrollRef.current = null;
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        if (y !== null) {
-          window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
-        } else if (fallbackId) {
-          document.getElementById(fallbackId)?.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' });
-        } else {
-          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-        }
+    pendingRestoreFallbackRef.current = undefined;
+    if (y !== null) {
+      window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
+    } else if (fallbackId) {
+      document.getElementById(fallbackId)?.scrollIntoView({
+        behavior: 'instant' as ScrollBehavior,
+        block: 'start',
       });
-    });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
   }, []);
 
+  useLayoutEffect(() => {
+    if (!isSubpage && !homeEverMounted) {
+      setHomeEverMounted(true);
+    }
+    const wasSubpage = wasSubpageRef.current;
+    wasSubpageRef.current = isSubpage;
+
+    if (wasSubpage && !isSubpage) {
+      document.title = 'Vishvajeet';
+      restorePortfolioScroll(pendingRestoreFallbackRef.current);
+    }
+  }, [homeEverMounted, isSubpage, restorePortfolioScroll]);
+
   const applyRoute = useCallback(
-    (next: AppRoute, options?: { replace?: boolean; withTransition?: boolean }) => {
+    (next: AppRoute, options?: { replace?: boolean }) => {
       const prev = routeRef.current;
       const replace = options?.replace ?? false;
       const enteringFromRoot =
@@ -306,6 +326,8 @@ export function App() {
         !next.caseStudySlug &&
         !next.projectSlug &&
         !next.writingPage;
+      const prevWasSubpage = Boolean(prev.writingPage || prev.caseStudySlug || prev.projectSlug);
+      const nextIsSubpage = Boolean(next.writingPage || next.caseStudySlug || next.projectSlug);
 
       if (enteringFromRoot) {
         savedPortfolioScrollRef.current = window.scrollY;
@@ -340,18 +362,20 @@ export function App() {
         );
       }
 
-      if (options?.withTransition) {
-        runViewTransition(() => setRoute(next));
-      } else {
-        setRoute(next);
+      if (returningToRoot) {
+        const fallbackId = prev.projectSlug ? 'work' : prev.writingPage ? 'writing' : undefined;
+        pendingRestoreFallbackRef.current = fallbackId;
       }
 
-      if (returningToRoot) {
-        const fallbackId = prev.projectSlug ? 'work' : undefined;
-        restorePortfolioScroll(fallbackId);
+      setRoute(next);
+
+      // Folder overlay close (already on Home DOM, no subpage transition)
+      if (returningToRoot && !prevWasSubpage && !nextIsSubpage) {
+        const fallbackId = pendingRestoreFallbackRef.current;
+        window.requestAnimationFrame(() => restorePortfolioScroll(fallbackId));
       }
     },
-    [restorePortfolioScroll, runViewTransition]
+    [restorePortfolioScroll]
   );
 
   const openRoom = useCallback(
@@ -423,10 +447,7 @@ export function App() {
       setMobileMenuOpen(false);
       setCommandOpen(false);
       setGameOpen(false);
-      applyRoute(
-        { ...EMPTY_ROUTE, caseStudySlug: slug },
-        { withTransition: true }
-      );
+      applyRoute({ ...EMPTY_ROUTE, caseStudySlug: slug });
     },
     [applyRoute]
   );
@@ -435,12 +456,9 @@ export function App() {
     const fromRoom = caseStudyFromRoomRef.current;
     caseStudyFromRoomRef.current = null;
     if (fromRoom) {
-      applyRoute(
-        { ...EMPTY_ROUTE, room: fromRoom },
-        { replace: true, withTransition: true }
-      );
+      applyRoute({ ...EMPTY_ROUTE, room: fromRoom }, { replace: true });
     } else {
-      applyRoute(EMPTY_ROUTE, { replace: true, withTransition: true });
+      applyRoute(EMPTY_ROUTE, { replace: true });
     }
   }, [applyRoute]);
 
@@ -449,16 +467,13 @@ export function App() {
       setMobileMenuOpen(false);
       setCommandOpen(false);
       setGameOpen(false);
-      applyRoute(
-        { ...EMPTY_ROUTE, projectSlug: slug },
-        { withTransition: true }
-      );
+      applyRoute({ ...EMPTY_ROUTE, projectSlug: slug });
     },
     [applyRoute]
   );
 
   const closeProjectPage = useCallback(() => {
-    applyRoute(EMPTY_ROUTE, { replace: true, withTransition: true });
+    applyRoute(EMPTY_ROUTE, { replace: true });
   }, [applyRoute]);
 
   const openWritingPage = useCallback(
@@ -466,16 +481,13 @@ export function App() {
       setMobileMenuOpen(false);
       setCommandOpen(false);
       setGameOpen(false);
-      applyRoute(
-        { ...EMPTY_ROUTE, writingPage: true, essayId: essayId ?? null },
-        { withTransition: true }
-      );
+      applyRoute({ ...EMPTY_ROUTE, writingPage: true, essayId: essayId ?? null });
     },
     [applyRoute]
   );
 
   const closeWritingPage = useCallback(() => {
-    applyRoute(EMPTY_ROUTE, { replace: true, withTransition: true });
+    applyRoute(EMPTY_ROUTE, { replace: true });
   }, [applyRoute]);
 
   // Fetch live metadata & README markdown for the 4 featured GitHub repos
@@ -498,26 +510,28 @@ export function App() {
     const onHashOrPop = () => {
       const prev = routeRef.current;
       const next = parseAppRoute(window.location.hash);
-      const pageChanged =
-        prev.caseStudySlug !== next.caseStudySlug ||
-        prev.projectSlug !== next.projectSlug ||
-        prev.writingPage !== next.writingPage;
       const returningToRoot =
         Boolean(prev.room || prev.caseStudySlug || prev.projectSlug || prev.writingPage) &&
         !next.room &&
         !next.caseStudySlug &&
         !next.projectSlug &&
         !next.writingPage;
-
-      if (pageChanged) {
-        runViewTransition(() => setRoute(next));
-      } else {
-        setRoute(next);
-      }
+      const prevWasSubpage = Boolean(prev.writingPage || prev.caseStudySlug || prev.projectSlug);
+      const nextIsSubpage = Boolean(next.writingPage || next.caseStudySlug || next.projectSlug);
 
       if (returningToRoot) {
-        const fallbackId = prev.projectSlug ? 'work' : prev.writingPage ? 'writing' : undefined;
-        restorePortfolioScroll(fallbackId);
+        pendingRestoreFallbackRef.current = prev.projectSlug
+          ? 'work'
+          : prev.writingPage
+            ? 'writing'
+            : undefined;
+      }
+
+      setRoute(next);
+
+      if (returningToRoot && !prevWasSubpage && !nextIsSubpage) {
+        const fallbackId = pendingRestoreFallbackRef.current;
+        window.requestAnimationFrame(() => restorePortfolioScroll(fallbackId));
       }
     };
     window.addEventListener('hashchange', onHashOrPop);
@@ -526,7 +540,7 @@ export function App() {
       window.removeEventListener('hashchange', onHashOrPop);
       window.removeEventListener('popstate', onHashOrPop);
     };
-  }, [restorePortfolioScroll, runViewTransition]);
+  }, [restorePortfolioScroll]);
 
   // Initialize non-blocking visitor analytics and record SPA route hits
   useEffect(() => {
@@ -725,15 +739,16 @@ export function App() {
     };
   }, []);
 
-  // Refresh time-of-day greeting every minute so it stays accurate
+  // Refresh time-of-day greeting every minute while home is active
   useEffect(() => {
+    if (isSubpage) return;
     const id = window.setInterval(() => setDynamicGreeting(getDynamicTimeGreeting()), 60_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [isSubpage]);
 
   // Zero-jank rAF scroll spy for active navbar tab
   useEffect(() => {
-    if (activeCaseStudySlug || activeProjectSlug || activeWritingPage) return;
+    if (isSubpage || !homeEverMounted) return;
     let rafId = 0;
 
     const updateOnFrame = () => {
@@ -764,7 +779,7 @@ export function App() {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [activeCaseStudySlug, activeProjectSlug, activeWritingPage]);
+  }, [homeEverMounted, isSubpage]);
 
   // Global Cmd/Ctrl + K shortcut for Command Palette
   useEffect(() => {
@@ -780,8 +795,10 @@ export function App() {
 
   // Scroll-reveal observer for sections (eager rootMargin so scrolling never waits)
   useEffect(() => {
-    if (activeCaseStudySlug || activeProjectSlug || activeWritingPage) return;
-    const sections = Array.from(document.querySelectorAll<HTMLElement>('.reveal-section'));
+    if (isSubpage || !homeEverMounted) return;
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('.reveal-section')).filter(
+      (s) => !s.classList.contains('is-visible')
+    );
     if (sections.length === 0) return;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -816,13 +833,13 @@ export function App() {
 
     pending.forEach((s) => observer.observe(s));
     const safetyTimer = window.setTimeout(() => {
-      sections.forEach((s) => s.classList.add('is-visible'));
+      pending.forEach((s) => s.classList.add('is-visible'));
     }, 900);
     return () => {
       window.clearTimeout(safetyTimer);
       observer.disconnect();
     };
-  }, [activeCaseStudySlug, activeProjectSlug, activeWritingPage]);
+  }, [homeEverMounted, isSubpage]);
 
   const handleCopyEmail = useCallback(() => {
     navigator.clipboard.writeText(personal.email);
@@ -988,93 +1005,87 @@ export function App() {
     return <Bookmark className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden="true" />;
   };
 
-  if (activeWritingPage) {
-    return (
-      <WritingPage
-        initialEssayId={activeEssayId}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onBack={closeWritingPage}
-        onSelectEssay={openWritingPage}
-        onOpenCaseStudy={() => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug)}
-      />
-    );
-  }
+  return (
+    <>
+      {/* Floating [data-cursor] Hover Label */}
+      <CursorLabel />
 
-  if (activeCaseStudySlug === BOLLYWOOD_CASE_STUDY.slug) {
-    return (
-      <CinemaCaseStudyPage
-        study={BOLLYWOOD_CASE_STUDY}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onBack={closeCaseStudy}
-        personal={personal}
-      />
-    );
-  }
-
-  if (activeProjectSlug) {
-    const currentIdx = TOP_PROJECTS.findIndex((p) => p.slug === activeProjectSlug);
-    if (currentIdx !== -1) {
-      const project = TOP_PROJECTS[currentIdx];
-      const nextProject = TOP_PROJECTS[(currentIdx + 1) % TOP_PROJECTS.length];
-      return (
+      {activeWritingPage ? (
+        <WritingPage
+          initialEssayId={activeEssayId}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onBack={closeWritingPage}
+          onSelectEssay={openWritingPage}
+          onOpenCaseStudy={() => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug)}
+        />
+      ) : activeCaseStudySlug === BOLLYWOOD_CASE_STUDY.slug ? (
+        <CinemaCaseStudyPage
+          study={BOLLYWOOD_CASE_STUDY}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onBack={closeCaseStudy}
+          personal={personal}
+        />
+      ) : activeProject && activeNextProject ? (
         <ProjectBlogPage
-          project={project}
-          liveRepo={liveRepos[project.slug]}
-          nextProject={nextProject}
+          project={activeProject}
+          liveRepo={liveRepos[activeProject.slug]}
+          nextProject={activeNextProject}
           theme={theme}
           onToggleTheme={toggleTheme}
           onBack={closeProjectPage}
           onOpenProject={openProjectPage}
         />
-      );
-    }
-  }
+      ) : null}
 
-  return (
-    <div className="relative min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
-      {/* Skip to content link */}
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-[6px] focus:bg-[var(--accent)] focus:text-[var(--accent-ink)] focus:text-xs focus:font-mono-code"
-      >
-        Skip to content
-      </a>
+      {homeEverMounted && (
+        <div
+          hidden={isSubpage}
+          aria-hidden={isSubpage}
+          style={isSubpage ? { display: 'none' } : undefined}
+          className="relative min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]"
+        >
+          {/* Skip to content link */}
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-[6px] focus:bg-[var(--accent)] focus:text-[var(--accent-ink)] focus:text-xs focus:font-mono-code"
+          >
+            Skip to content
+          </a>
 
-      {/* XL Outer Dotted Gutters with Pointer Spotlight */}
-      <FrameGutters />
+          {/* XL Outer Dotted Gutters with Pointer Spotlight */}
+          <FrameGutters paused={isSubpage} />
 
-      {/* Floating [data-cursor] Hover Label */}
-      <CursorLabel />
+          {/* Matte-Black Top-Center Dynamic-Island Dot Display Pill */}
+          <DotPillNotch
+            isOpen={gameOpen}
+            soundEnabled={soundEnabled}
+            paused={isSubpage}
+            onToggleOpen={() => setGameOpen((prev) => !prev)}
+            onClose={() => setGameOpen(false)}
+            onToggleSound={() => setSoundEnabled((prev) => !prev)}
+          />
 
-      {/* Matte-Black Top-Center Dynamic-Island Dot Display Pill */}
-      <DotPillNotch
-        isOpen={gameOpen}
-        soundEnabled={soundEnabled}
-        onToggleOpen={() => setGameOpen((prev) => !prev)}
-        onClose={() => setGameOpen(false)}
-        onToggleSound={() => setSoundEnabled((prev) => !prev)}
-      />
-
-      {/* Minimal Left Sidebar Rail (xl+) + Top-Right Utility Icons + Calm Mobile Header */}
-      <SiteNavbar
-        brandName={personal.shortName}
-        items={NAV_ITEMS}
-        activeSection={activeSection}
-        theme={theme}
-        soundEnabled={soundEnabled}
-        mobileMenuOpen={mobileMenuOpen}
-        email={personal.email}
-        githubUrl={personal.github}
-        linkedinUrl={personal.linkedin}
-        onToggleSound={() => setSoundEnabled((prev) => !prev)}
-        onToggleMobileMenu={() => setMobileMenuOpen((prev) => !prev)}
-        onCloseMobileMenu={() => setMobileMenuOpen(false)}
-        onOpenCommand={() => setCommandOpen(true)}
-        onToggleTheme={toggleTheme}
-        onJumpToSection={jumpToSection}
-      />
+          {/* Minimal Left Sidebar Rail (xl+) + Top-Right Utility Icons + Calm Mobile Header */}
+          <SiteNavbar
+            brandName={personal.shortName}
+            items={NAV_ITEMS}
+            activeSection={activeSection}
+            theme={theme}
+            soundEnabled={soundEnabled}
+            mobileMenuOpen={mobileMenuOpen}
+            email={personal.email}
+            githubUrl={personal.github}
+            linkedinUrl={personal.linkedin}
+            paused={isSubpage}
+            onToggleSound={() => setSoundEnabled((prev) => !prev)}
+            onToggleMobileMenu={() => setMobileMenuOpen((prev) => !prev)}
+            onCloseMobileMenu={() => setMobileMenuOpen(false)}
+            onOpenCommand={() => setCommandOpen(true)}
+            onToggleTheme={toggleTheme}
+            onJumpToSection={jumpToSection}
+          />
 
       {/* Full-Viewport Right-Side Unified Spotlight Stage — direct z-[1] siblings so mix-blend-screen/multiply merges seamlessly into --bg-canvas */}
       {/* 1. Whisper-soft ambient scatter centered behind the fixture (zero hotspot overlap) */}
@@ -1178,9 +1189,10 @@ export function App() {
           letterRef={aboutLetterRef}
           rescueTrigger={birdRescueTrigger}
           soundEnabled={soundEnabled}
+          paused={isSubpage}
         />
 
-        <main id="main-content">
+        <main id={isSubpage ? undefined : 'main-content'}>
           {/* ===============================================================
               1. HERO — Vishvajeet Dhawale (lit by the full-viewport right stage)
              =============================================================== */}
@@ -1415,7 +1427,7 @@ export function App() {
             </div>
 
             <div className="overflow-hidden px-4 sm:px-6 pt-5 pb-6">
-              <ReadingRoomShelf books={readingRoom.books} />
+              <ReadingRoomShelf books={readingRoom.books} paused={isSubpage} />
             </div>
           </section>
 
@@ -1521,7 +1533,7 @@ export function App() {
         </main>
 
         {/* Centered Blur-Reveal Quote + Chai Colophon + Rising Nocturne Horizon Footer */}
-        <EditorialFooter personal={personal} theme={theme} />
+        <EditorialFooter personal={personal} theme={theme} paused={isSubpage} />
       </div>
 
       {/* Command Palette — fetched and mounted only when opened */}
@@ -1536,6 +1548,8 @@ export function App() {
         </Suspense>
       )}
     </div>
+      )}
+    </>
   );
 }
 

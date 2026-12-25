@@ -23,6 +23,7 @@ interface SiteNavbarProps {
   onOpenCommand: () => void;
   onToggleTheme: (origin?: { x: number; y: number }) => void;
   onJumpToSection: (id: string) => void;
+  paused?: boolean;
 }
 
 /** Soft mechanical switch click (respects global sound toggle) */
@@ -129,6 +130,7 @@ export const SiteNavbar: React.FC<SiteNavbarProps> = ({
   onOpenCommand,
   onToggleTheme,
   onJumpToSection,
+  paused = false,
 }) => {
   const [localTime, setLocalTime] = useState<string>(getShortIstTime);
   const [scrolled, setScrolled] = useState(false);
@@ -136,28 +138,30 @@ export const SiteNavbar: React.FC<SiteNavbarProps> = ({
 
   // Refresh clock once every 30s (lightweight, calm)
   useEffect(() => {
+    if (paused) return;
     setLocalTime(getShortIstTime());
     const id = window.setInterval(() => setLocalTime(getShortIstTime()), 30_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [paused]);
 
   // Track scroll so mobile header stays transparent over the hero spotlight and softly frosted when scrolling
   useEffect(() => {
+    if (paused) return;
     const onScroll = () => setScrolled(window.scrollY > 12);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [paused]);
 
   // Close mobile menu on Escape
   useEffect(() => {
-    if (!mobileMenuOpen) return;
+    if (!mobileMenuOpen || paused) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCloseMobileMenu();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mobileMenuOpen, onCloseMobileMenu]);
+  }, [mobileMenuOpen, onCloseMobileMenu, paused]);
 
   const handleThemeClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     playSwitchTick(soundEnabled);

@@ -9,6 +9,8 @@ interface PerchingBirdsProps {
   rescueTrigger?: number;
   /** Respects global navbar sound switch for synthesized birdsong chirps. */
   soundEnabled?: boolean;
+  /** Pause simulation & listeners when home column is hidden behind a subpage. */
+  paused?: boolean;
 }
 
 // Singleton shared AudioContext for zero-latency acoustic birdsong synthesis
@@ -147,6 +149,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
   letterRef,
   rescueTrigger = 0,
   soundEnabled = true,
+  paused = false,
 }) => {
   const bigBtnRef = useRef<HTMLButtonElement | null>(null);
   const smallBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -156,6 +159,9 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
   const smallShadowRef = useRef<HTMLSpanElement | null>(null);
   const soundRef = useRef(soundEnabled);
   soundRef.current = soundEnabled;
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+  const onPauseChangeRef = useRef<((isPaused: boolean) => void) | null>(null);
 
   const statesRef = useRef<[BirdState, BirdState]>([
     {
@@ -266,6 +272,10 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
   const startRescueRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
+    onPauseChangeRef.current?.(paused);
+  }, [paused]);
+
+  useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
@@ -276,34 +286,15 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
 
     const getViewportH = () => window.visualViewport?.height ?? window.innerHeight;
 
-    const getBounds = () => ({
+    const layoutCache = {
       w: Math.max(240, container.clientWidth),
       h: Math.max(180, container.clientHeight),
-    });
-
-    const getSafeMargin = (b: BirdState, w: number) =>
-      Math.min(w * 0.22, Math.max(20, b.size * 0.56 + 6));
-
-    const clampX = (b: BirdState, rawX: number, w: number) => {
-      const m = getSafeMargin(b, w);
-      return Math.max(m, Math.min(w - m, rawX));
+      docTop: container.getBoundingClientRect().top + window.scrollY,
+      docLeft: container.getBoundingClientRect().left + window.scrollX,
+      ys: [0] as number[],
     };
 
-    const applyLetterTransform = () => {
-      const el = letterRef?.current;
-      if (!el) return;
-      el.style.transform = `translate3d(${rescue.lx.toFixed(1)}px, ${rescue.ly.toFixed(
-        1
-      )}px, 0) rotate(${rescue.lrot.toFixed(1)}deg)`;
-    };
-
-    /**
-     * Collect real 1px horizontal seams (section tops/bottoms, plus internal list dividers
-     * when sections are tall on mobile/tablet) so birds always have an authentic line to land on.
-     */
-    const getPerchYs = (cRect?: DOMRect): number[] => {
-      const rect = cRect ?? container.getBoundingClientRect();
-      const maxH = Math.max(200, container.clientHeight - 36);
+    const computePerchYs = (rect: DOMRect, maxH: number): number[] => {
       const primaryEls = Array.from(container.querySelectorAll<HTMLElement>('[data-bird-perch]'));
       if (primaryEls.length === 0) return [0];
 
@@ -340,25 +331,57 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       return deduped.length > 0 ? deduped : [Math.min(260, maxH)];
     };
 
-    const getVisibleBand = (w: number, cRect?: DOMRect) => {
-      const rect = cRect ?? container.getBoundingClientRect();
+    const refreshLayoutCache = () => {
+      if (pausedRef.current) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w === 0 && h === 0) return;
+      const rect = container.getBoundingClientRect();
+      layoutCache.w = Math.max(240, w);
+      layoutCache.h = Math.max(180, h);
+      layoutCache.docTop = rect.top + window.scrollY;
+      layoutCache.docLeft = rect.left + window.scrollX;
+      layoutCache.ys = computePerchYs(rect, Math.max(200, layoutCache.h - 36));
+    };
+
+    const getBounds = () => ({ w: layoutCache.w, h: layoutCache.h });
+    const getContainerViewportTop = () => layoutCache.docTop - window.scrollY;
+    const getPerchYs = (): number[] => layoutCache.ys;
+
+    const getSafeMargin = (b: BirdState, w: number) =>
+      Math.min(w * 0.22, Math.max(20, b.size * 0.56 + 6));
+
+    const clampX = (b: BirdState, rawX: number, w: number) => {
+      const m = getSafeMargin(b, w);
+      return Math.max(m, Math.min(w - m, rawX));
+    };
+
+    const applyLetterTransform = () => {
+      const el = letterRef?.current;
+      if (!el) return;
+      el.style.transform = `translate3d(${rescue.lx.toFixed(1)}px, ${rescue.ly.toFixed(
+        1
+      )}px, 0) rotate(${rescue.lrot.toFixed(1)}deg)`;
+    };
+
+    const getVisibleBand = (w: number, cTop?: number) => {
+      const top = cTop ?? getContainerViewportTop();
       const vpH = getViewportH();
       const topInset = w < 640 ? 58 : 34; // Clear fixed top bar on mobile/tablet
       const botInset = w < 640 ? 30 : 34;
-      const viewTop = Math.max(36, -rect.top + topInset);
-      const viewBot = Math.min(container.clientHeight - 24, -rect.top + vpH - botInset);
-      return { viewTop, viewBot: Math.max(viewTop + 40, viewBot), vpH, rect };
+      const viewTop = Math.max(36, -top + topInset);
+      const viewBot = Math.min(layoutCache.h - 24, -top + vpH - botInset);
+      return { viewTop, viewBot: Math.max(viewTop + 40, viewBot), vpH };
     };
 
     const pickVisiblePerchY = (
       currentY?: number,
       scrollDir: -1 | 0 | 1 = 0,
-      cRect?: DOMRect
+      cTop?: number
     ): number => {
       const { w } = getBounds();
-      const rect = cRect ?? container.getBoundingClientRect();
-      const ys = getPerchYs(rect);
-      const { viewTop, viewBot } = getVisibleBand(w, rect);
+      const ys = getPerchYs();
+      const { viewTop, viewBot } = getVisibleBand(w, cTop);
 
       const inView = ys.filter((y) => y >= viewTop && y <= viewBot);
       const wideInView =
@@ -662,6 +685,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       ensureLoop();
     };
 
+    refreshLayoutCache();
     syncHomes(true);
     renderAll();
 
@@ -679,12 +703,48 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
     };
 
     const ensureLoop = () => {
-      if (rafId || reducedMotion || !inViewport || document.hidden) return;
+      if (rafId || pausedRef.current || reducedMotion || !inViewport || document.hidden) return;
       lastNow = performance.now();
       rafId = window.requestAnimationFrame(step);
     };
 
+    onPauseChangeRef.current = (isPaused: boolean) => {
+      if (isPaused) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        return;
+      }
+      refreshLayoutCache();
+      const now = performance.now();
+      scrollState.lastY = window.scrollY;
+      scrollState.lastT = now;
+      scrollState.vel = 0;
+      scrollState.dir = 0;
+      scrollState.lastMoveT = 0;
+
+      // Gently re-settle perched birds inside visible band after returning from a subpage
+      const { w } = getBounds();
+      const cTop = getContainerViewportTop();
+      const { viewTop, viewBot } = getVisibleBand(w, cTop);
+      for (const b of states) {
+        if (b.y < viewTop || b.y > viewBot) {
+          const seamY = pickVisiblePerchY(b.y, 0, cTop);
+          b.y = seamY;
+          b.homeY = seamY;
+          b.vx = 0;
+          b.vy = 0;
+          b.mode = 'perched';
+          b.scrollDelay = -1;
+        }
+      }
+      renderAll();
+      if (!reducedMotion) ensureLoop();
+    };
+
     wakeLoopRef.current = () => {
+      if (pausedRef.current) return;
       if (reducedMotion) {
         renderAll();
         return;
@@ -695,6 +755,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
     startRescueRef.current = beginRescue;
 
     const onScroll = () => {
+      if (pausedRef.current) return;
       const now = performance.now();
       const sy = window.scrollY;
       const dy = sy - scrollState.lastY;
@@ -714,6 +775,8 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
     };
 
     const onResize = () => {
+      if (pausedRef.current) return;
+      refreshLayoutCache();
       syncHomes(false);
       const { w } = getBounds();
       for (const b of states) {
@@ -725,7 +788,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
     };
 
     const onVisibility = () => {
-      if (document.hidden) {
+      if (document.hidden || pausedRef.current) {
         if (rafId) {
           window.cancelAnimationFrame(rafId);
           rafId = 0;
@@ -734,6 +797,20 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
         ensureLoop();
       }
     };
+
+    let roTimer = 0;
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            if (pausedRef.current) return;
+            if (roTimer) window.cancelAnimationFrame(roTimer);
+            roTimer = window.requestAnimationFrame(() => {
+              roTimer = 0;
+              refreshLayoutCache();
+            });
+          })
+        : null;
+    ro?.observe(container);
 
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
@@ -776,9 +853,11 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
     obs?.observe(container);
 
     const onPointerMoveWindow = (e: PointerEvent) => {
-      const rect = container.getBoundingClientRect();
-      pointerRef.current.x = e.clientX - rect.left;
-      pointerRef.current.y = e.clientY - rect.top;
+      if (pausedRef.current) return;
+      const cTop = getContainerViewportTop();
+      const cLeft = layoutCache.docLeft - window.scrollX;
+      pointerRef.current.x = e.clientX - cLeft;
+      pointerRef.current.y = e.clientY - cTop;
       // Only treat desktop mouse pointers as passive gaze targets so mobile taps stay natural
       if (e.pointerType === 'mouse') {
         pointerRef.current.active = true;
@@ -1008,7 +1087,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
 
     const step = (now: number) => {
       rafId = 0;
-      if (reducedMotion || !inViewport || document.hidden) return;
+      if (pausedRef.current || reducedMotion || !inViewport || document.hidden) return;
 
       const dt = Math.min(0.036, Math.max(0.001, (now - lastNow) / 1000));
       const nowSec = now * 0.001;
@@ -1016,8 +1095,8 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
 
       const { w, h } = getBounds();
       const floorY = h - 1;
-      const cRect = container.getBoundingClientRect();
-      const { viewTop, viewBot, vpH } = getVisibleBand(w, cRect);
+      const cTop = getContainerViewportTop();
+      const { viewTop, viewBot, vpH } = getVisibleBand(w, cTop);
 
       // Decay smoothed scroll velocity softly after user releases touch/trackpad
       scrollState.vel *= Math.pow(0.04, dt);
@@ -1098,7 +1177,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
                 b.y = viewBot + 24;
                 b.x = clampX(b, Math.random() * w, w);
               }
-              const targetY = pickVisiblePerchY(b.y, scrollState.dir, cRect);
+              const targetY = pickVisiblePerchY(b.y, scrollState.dir, cTop);
               const mateTargetX = mate.mode === 'flying' ? mate.homeRatioX * w : mate.x;
               const ratioX = pickSpreadRatioX(mateTargetX, w);
               launchFlight(b, targetY, ratioX, scrollState.vel);
@@ -1117,7 +1196,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
             } else if (b.y > viewBot + vpH * 0.85) {
               b.y = viewBot + 22;
             }
-            b.homeY = pickVisiblePerchY(b.y, scrollState.dir, cRect);
+            b.homeY = pickVisiblePerchY(b.y, scrollState.dir, cTop);
             const mateTargetX = mate.homeRatioX * w;
             b.homeRatioX = pickSpreadRatioX(mateTargetX, w);
           }
@@ -1133,7 +1212,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
               const targetY =
                 b.homeY >= viewTop - 20 && b.homeY <= viewBot + 20
                   ? b.homeY
-                  : pickVisiblePerchY(b.y, scrollState.dir, cRect);
+                  : pickVisiblePerchY(b.y, scrollState.dir, cTop);
               launchFlight(b, targetY, b.homeRatioX);
               continue;
             }
@@ -1149,7 +1228,7 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
             b.roamTimer -= dt;
             if (b.roamTimer <= 0) {
               b.roamTimer = 7.5 + Math.random() * 8.5;
-              const nextY = pickVisiblePerchY(b.homeY, 0, cRect);
+              const nextY = pickVisiblePerchY(b.homeY, 0, cTop);
               const nextRatio = pickSpreadRatioX(mate.x, w);
               if (Math.abs(nextY - b.homeY) > 40 || Math.abs(nextRatio * w - b.x) > 85) {
                 launchFlight(b, nextY, nextRatio);
@@ -1336,14 +1415,17 @@ export const PerchingBirds: React.FC<PerchingBirdsProps> = ({
       rafId = window.requestAnimationFrame(step);
     };
 
-    if (!reducedMotion) {
+    if (!reducedMotion && !pausedRef.current) {
       ensureLoop();
     }
 
     return () => {
+      onPauseChangeRef.current = null;
       wakeLoopRef.current = null;
       startRescueRef.current = null;
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (roTimer) window.cancelAnimationFrame(roTimer);
+      ro?.disconnect();
       obs?.disconnect();
       mq.removeEventListener('change', onMotionChange);
       window.removeEventListener('scroll', onScroll);

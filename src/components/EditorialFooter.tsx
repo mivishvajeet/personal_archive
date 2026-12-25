@@ -13,6 +13,7 @@ interface EditorialFooterProps {
   };
   theme: 'dark' | 'light';
   minimal?: boolean;
+  paused?: boolean;
 }
 
 interface FooterStar {
@@ -77,6 +78,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   personal,
   theme,
   minimal = false,
+  paused = false,
 }) => {
   const footerRef = useRef<HTMLElement | null>(null);
   const orbitSvgRef = useRef<SVGSVGElement | null>(null);
@@ -95,7 +97,8 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   const burstTriggerRef = useRef<(() => void) | null>(null);
 
   const [isVisible, setIsVisible] = useState(false);
-  const [inViewport, setInViewport] = useState(true);
+  const [inViewport, setInViewport] = useState(false);
+  const [ytRequested, setYtRequested] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [satHovered, setSatHovered] = useState(false);
   const [satIndex, setSatIndex] = useState(0);
@@ -229,8 +232,17 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
     return () => window.removeEventListener('portfolio:audio-play', onOtherAudioPlay);
   }, [resetToClipStart]);
 
-  // Eagerly initialize YouTube player for Am I Dreaming (0:16 -> 1:50)
+  // Pause active audio cleanly when user opens a full-screen subpage
   useEffect(() => {
+    if (paused && isPlayingRef.current && playerRef.current) {
+      resetToClipStart(playerRef.current);
+    }
+  }, [paused, resetToClipStart]);
+
+  // Lazy-initialize YouTube player only when footer nears viewport or user clicks Play
+  useEffect(() => {
+    if (!ytRequested || paused) return;
+    if (playerRef.current) return;
     let cancelled = false;
 
     loadYouTubeIframeApi()
@@ -381,13 +393,17 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       }
       playerReadyRef.current = false;
     };
-  }, [clearAudioTimers, fadeVolume, resetToClipStart, startDreamClip]);
+  }, [clearAudioTimers, fadeVolume, paused, resetToClipStart, startDreamClip, ytRequested]);
 
   const handleToggleDreamingSong = () => {
     try {
       navigator.vibrate?.(10);
     } catch {
       // Ignore unsupported haptics
+    }
+
+    if (!ytRequested) {
+      setYtRequested(true);
     }
 
     const player = playerRef.current;
@@ -406,11 +422,14 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   };
 
   useEffect(() => {
+    if (paused) return;
     setReducedMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     const el = footerRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
       setIsVisible(true);
+      setInViewport(true);
+      setYtRequested(true);
       return;
     }
 
@@ -426,8 +445,13 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
     revealObs.observe(el);
 
     const activeObs = new IntersectionObserver(
-      ([entry]) => setInViewport(entry.isIntersecting),
-      { rootMargin: '160px 0px' }
+      ([entry]) => {
+        setInViewport(entry.isIntersecting);
+        if (entry.isIntersecting) {
+          setYtRequested(true);
+        }
+      },
+      { rootMargin: '420px 0px' }
     );
     activeObs.observe(el);
 
@@ -435,13 +459,13 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       revealObs.disconnect();
       activeObs.disconnect();
     };
-  }, []);
+  }, [paused]);
 
   // Interactive cursor sparkles (desktop) + autonomous well-behaved collapsing stars (mobile & idle)
   useEffect(() => {
     const canvas = sparkleCanvasRef.current;
     const footerEl = footerRef.current;
-    if (!canvas || !footerEl || !isPlayingSong || !inViewport || reducedMotion) {
+    if (!canvas || !footerEl || !isPlayingSong || !inViewport || paused || reducedMotion) {
       burstTriggerRef.current = null;
       if (canvas) {
         const ctx = canvas.getContext('2d');
@@ -1354,7 +1378,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
               'translate3d(var(--earth-x, 0px), var(--earth-y, 0px), 0) rotate(var(--earth-r, 0deg))',
           }}
         >
-          <RotatingEarthCanvas theme={theme} />
+          <RotatingEarthCanvas theme={theme} paused={paused} />
         </div>
       </div>
     </footer>

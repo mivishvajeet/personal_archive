@@ -5,6 +5,7 @@ import { BookShelfGroup, ReadingShelfItem } from '../data/portfolioData';
 
 interface ReadingRoomShelfProps {
   books: ReadingShelfItem[];
+  paused?: boolean;
 }
 
 type ShelfFilter = 'All' | BookShelfGroup;
@@ -30,7 +31,9 @@ interface BookRefs {
   visible: boolean;
 }
 
-export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => {
+export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, paused = false }) => {
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
   const [filter, setFilter] = useState<ShelfFilter>('All');
   const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({});
   const [loadedCovers, setLoadedCovers] = useState<Record<string, boolean>>({});
@@ -307,17 +310,41 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
 
   const wakeLoop = useCallback(() => {
     const p = physRef.current;
-    if (p.rafId || !p.inView) return;
+    if (p.rafId || !p.inView || pausedRef.current) return;
     p.lastTime = 0;
     const loop = (now: number) => {
       p.rafId = 0;
+      if (pausedRef.current) return;
       const keepGoing = stepPhysics(now);
-      if (keepGoing && p.inView) {
+      if (keepGoing && p.inView && !pausedRef.current) {
         p.rafId = window.requestAnimationFrame(loop);
       }
     };
     p.rafId = window.requestAnimationFrame(loop);
   }, [stepPhysics]);
+
+  useEffect(() => {
+    const p = physRef.current;
+    if (paused) {
+      if (p.rafId) {
+        window.cancelAnimationFrame(p.rafId);
+        p.rafId = 0;
+      }
+      return;
+    }
+    const shelf = shelfRef.current;
+    if (shelf) {
+      const rect = shelf.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        p.shelfCenterX = rect.left + rect.width / 2;
+        p.shelfCenterY = rect.top + rect.height / 2;
+        p.halfCullW = rect.width / 2 + dimsRef.current.coverW * 1.6;
+      }
+    }
+    if (p.inView) {
+      wakeLoop();
+    }
+  }, [paused, wakeLoop]);
 
   // Measure shelf geometry without forced layout reads during frames
   useEffect(() => {
@@ -325,7 +352,9 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
     if (!shelf) return;
 
     const measure = () => {
+      if (pausedRef.current) return;
       const rect = shelf.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return;
       physRef.current.shelfCenterX = rect.left + rect.width / 2;
       physRef.current.shelfCenterY = rect.top + rect.height / 2;
       physRef.current.halfCullW = rect.width / 2 + dimsRef.current.coverW * 1.6;
@@ -340,7 +369,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
     const io = new IntersectionObserver(
       ([entry]) => {
         physRef.current.inView = entry.isIntersecting;
-        if (entry.isIntersecting) {
+        if (entry.isIntersecting && !pausedRef.current) {
           measure();
           wakeLoop();
         }
@@ -401,6 +430,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
     };
 
     const onWindowPointerMove = (e: PointerEvent) => {
+      if (pausedRef.current) return;
       const p = physRef.current;
       p.mouseX = e.clientX;
       p.mouseY = e.clientY;

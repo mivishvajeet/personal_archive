@@ -7,6 +7,7 @@ interface DotPillNotchProps {
   onToggleOpen: () => void;
   onClose: () => void;
   onToggleSound: () => void;
+  paused?: boolean;
 }
 
 type SceneId = 'horse' | 'sailboat' | 'rocket' | 'fireworks';
@@ -835,6 +836,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
   soundEnabled,
   onToggleOpen,
   onClose,
+  paused = false,
 }) => {
   const shellRef = useRef<HTMLDivElement | null>(null);
   const idleCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -900,10 +902,11 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
 
   // Update Nanded IST clock & time-of-day band every 30s
   useEffect(() => {
+    if (paused) return;
     setClockInfo(getTimeBandAndClock());
     const id = window.setInterval(() => setClockInfo(getTimeBandAndClock()), 30_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [paused]);
 
   const resetSim = useCallback(() => {
     const s = simRef.current;
@@ -1015,8 +1018,8 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
 
   // Close on outside click or Escape + Space/Arrow controls
   useEffect(() => {
-    if (!isOpen) {
-      setPhase('VIEW');
+    if (!isOpen || paused) {
+      if (!isOpen) setPhase('VIEW');
       return;
     }
 
@@ -1075,11 +1078,11 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [handleActionDown, isOpen, onClose, resetSim]);
+  }, [handleActionDown, isOpen, onClose, paused, resetSim]);
 
   // Idle miniature dot-matrix scene cycling inside the collapsed black pill
   useEffect(() => {
-    if (isOpen) return;
+    if (isOpen || paused) return;
     const canvas = idleCanvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -1169,11 +1172,11 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
 
     rafId = window.requestAnimationFrame(drawFrame);
     return () => window.cancelAnimationFrame(rafId);
-  }, [isOpen]);
+  }, [isOpen, paused]);
 
   // Expanded high-density 112×54 dot-matrix diorama & ultra-fast batched game engine
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || paused) return;
     const canvas = liveCanvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -1424,7 +1427,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [isOpen, launchFirework]);
+  }, [isOpen, launchFirework, paused]);
 
   /* Tiny 112x54 monochrome OLED theater hiding four playable distractions in plain sight. */
   return (

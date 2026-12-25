@@ -1,10 +1,15 @@
 import React, { useEffect, useRef } from 'react';
 
-export const FrameGutters: React.FC = () => {
+interface FrameGuttersProps {
+  paused?: boolean;
+}
+
+export const FrameGutters: React.FC<FrameGuttersProps> = ({ paused = false }) => {
   const leftLitRef = useRef<HTMLDivElement | null>(null);
   const rightLitRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (paused) return;
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!finePointer || reducedMotion) return;
@@ -75,7 +80,7 @@ export const FrameGutters: React.FC = () => {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
     };
-  }, []);
+  }, [paused]);
 
   return (
     <div
