@@ -44,7 +44,7 @@ interface ServerContributionPayload {
   contributions?: ContributionDay[];
 }
 
-const STORAGE_PREFIX = 'vd_gh_contrib_v1';
+const STORAGE_PREFIX = 'vd_gh_contrib_v2';
 
 function readStoredSnapshot(
   username: string,
@@ -103,6 +103,8 @@ async function fetchJsonWithTimeout(url: string, timeoutMs: number): Promise<unk
   }
 }
 
+const MEM_CACHE_TTL_MS = 30 * 1000;
+
 export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
   username,
   profileUrl,
@@ -115,7 +117,11 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hoveredDay, setHoveredDay] = useState<ContributionDay | null>(null);
-  const cacheRef = useRef<Record<string, { days: ContributionDay[]; total: number }>>({});
+  const cacheRef = useRef<
+    Record<string, { days: ContributionDay[]; total: number; fetchedAt: number }>
+  >({});
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const requestSeqRef = useRef(0);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -127,18 +133,25 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
 
   const fetchContributions = useCallback(
     async (yearParam: string, manualRefresh = false) => {
+      const seq = ++requestSeqRef.current;
+      const now = Date.now();
       const memCached = !manualRefresh ? cacheRef.current[yearParam] : undefined;
-      if (memCached) {
+      if (memCached && now - memCached.fetchedAt < MEM_CACHE_TTL_MS) {
         setDays(memCached.days);
         setTotalCount(memCached.total);
         setHoveredDay(null);
         setStatus('ready');
+        setIsRefreshing(false);
         return;
       }
 
       const stored = readStoredSnapshot(username, yearParam);
-      if (stored && !manualRefresh) {
-        cacheRef.current[yearParam] = { days: stored.days, total: stored.total };
+      if (memCached) {
+        setDays(memCached.days);
+        setTotalCount(memCached.total);
+        setStatus('ready');
+        setIsRefreshing(true);
+      } else if (stored) {
         setDays(stored.days);
         setTotalCount(stored.total);
         if (stored.availableYears && stored.availableYears.length > 0) {
@@ -157,8 +170,8 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
         total: number,
         years?: string[]
       ) => {
-        if (!mountedRef.current) return;
-        cacheRef.current[yearParam] = { days: list, total };
+        if (!mountedRef.current || seq !== requestSeqRef.current) return;
+        cacheRef.current[yearParam] = { days: list, total, fetchedAt: Date.now() };
         if (years && years.length > 0) {
           setAvailableYears(years);
         }
@@ -175,13 +188,13 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
 
       try {
         try {
-          // 1. Primary resilient server endpoint (GitHub official calendar + cache)
+          // 1. Primary resilient server endpoint (GitHub official calendar + short live cache)
           const serverUrl = `/api/github-contributions?y=${encodeURIComponent(yearParam)}${
-            manualRefresh ? '&refresh=1' : ''
+            manualRefresh ? `&refresh=1&_=${Date.now()}` : ''
           }`;
           const serverData = (await fetchJsonWithTimeout(
             serverUrl,
-            9000
+            8000
           )) as ServerContributionPayload;
           const list = Array.isArray(serverData.contributions) ? serverData.contributions : [];
           if (list.length > 0) {
@@ -196,42 +209,48 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
           // Fall through to client fallback (handles static hosting or transient proxy issue)
         }
 
-        // 2. Fallback direct client fetch (with 1 automatic retry)
-        for (let attempt = 0; attempt < 2; attempt += 1) {
-          try {
-            const res = (await fetchJsonWithTimeout(
-              `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=${encodeURIComponent(yearParam)}`,
-              7000
-            )) as ContributionResponse;
-            const list = Array.isArray(res.contributions) ? res.contributions : [];
-            if (list.length > 0) {
-              const key = yearParam === 'last' ? 'lastYear' : yearParam;
-              const total =
-                typeof res.total?.[key] === 'number'
-                  ? res.total[key]
-                  : list.reduce((sum, d) => sum + (d.count || 0), 0);
-              const inferredYears = Array.from(
-                new Set(
-                  list
-                    .filter((d) => d.count > 0 && /^\d{4}-/.test(d.date))
-                    .map((d) => d.date.slice(0, 4))
-                )
-              ).sort((a, b) => Number(b) - Number(a));
-              applyData(list, total, inferredYears);
-              return;
-            }
-          } catch {
-            if (attempt === 0) {
-              await new Promise((r) => window.setTimeout(r, 600));
-            }
+        if (!mountedRef.current || seq !== requestSeqRef.current) return;
+
+        // 2. Single fast direct client fallback (e.g. static GitHub Pages deploy)
+        try {
+          const res = (await fetchJsonWithTimeout(
+            `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=${encodeURIComponent(yearParam)}`,
+            4500
+          )) as ContributionResponse;
+          const list = Array.isArray(res.contributions) ? res.contributions : [];
+          if (list.length > 0) {
+            const key = yearParam === 'last' ? 'lastYear' : yearParam;
+            const total =
+              typeof res.total?.[key] === 'number'
+                ? res.total[key]
+                : list.reduce((sum, d) => sum + (d.count || 0), 0);
+            const inferredYears = Array.from(
+              new Set(
+                list
+                  .filter((d) => d.count > 0 && /^\d{4}-/.test(d.date))
+                  .map((d) => d.date.slice(0, 4))
+              )
+            ).sort((a, b) => Number(b) - Number(a));
+            applyData(list, total, inferredYears);
+            return;
           }
+        } catch {
+          // Handled below if no cached snapshot exists
         }
 
-        if (mountedRef.current && !stored && Object.keys(cacheRef.current).length === 0) {
+        if (
+          mountedRef.current &&
+          seq === requestSeqRef.current &&
+          !stored &&
+          !memCached &&
+          Object.keys(cacheRef.current).length === 0
+        ) {
           setStatus('error');
         }
       } finally {
-        if (mountedRef.current) setIsRefreshing(false);
+        if (mountedRef.current && seq === requestSeqRef.current) {
+          setIsRefreshing(false);
+        }
       }
     },
     [username]
@@ -310,6 +329,14 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
       bestDay: topDay,
     };
   }, [days]);
+
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el || weeks.length === 0) return;
+    if (el.scrollWidth > el.clientWidth + 4) {
+      el.scrollLeft = el.scrollWidth;
+    }
+  }, [weeks.length, selectedYear]);
 
   const palette = LEVEL_COLORS[theme];
 
@@ -396,12 +423,12 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
           </div>
         </div>
       ) : (
-        <div
-          className={`space-y-3 transition-opacity duration-200 ${
-            isRefreshing ? 'opacity-60' : 'opacity-100'
-          }`}
-        >
-          <div className="overflow-x-auto overscroll-x-contain pb-1" style={{ scrollbarWidth: 'thin' }}>
+        <div className="space-y-3">
+          <div
+            ref={scrollContainerRef}
+            className="overflow-x-auto overscroll-x-contain pb-1"
+            style={{ scrollbarWidth: 'thin' }}
+          >
             <div className="inline-block min-w-full">
               {/* Month labels */}
               <div

@@ -2,8 +2,22 @@ import { GithubRepoSnapshot, TOP_PROJECTS, TopProject } from '../data/topProject
 import { cleanReadmeMarkdown } from './readmeSanitizer';
 
 const GITHUB_OWNER = 'mivishvajeet';
-const CLIENT_CACHE_KEY = 'vvd_github_projects_v3';
-const CLIENT_CACHE_TTL_MS = 20 * 60 * 1000;
+const CLIENT_CACHE_KEY = 'vvd_github_projects_v4';
+const CLIENT_CACHE_TTL_MS = 60 * 1000;
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
 
 function safeHttpsUrl(raw: unknown): string {
   if (typeof raw !== 'string' || !raw.trim()) return '';
@@ -17,126 +31,127 @@ function safeHttpsUrl(raw: unknown): string {
   }
 }
 
-function normalizeLanguagePercentages(
-  rawEntries: Array<[string, number]>
-): Array<{ name: string; bytes: number; percent: number }> {
-  const sorted = rawEntries
-    .filter(([k, v]) => typeof k === 'string' && typeof v === 'number' && v > 0)
-    .sort((a, b) => b[1] - a[1]);
-  const grandTotal = sorted.reduce((sum, [, v]) => sum + v, 0);
-  if (grandTotal <= 0) return [];
-
-  let picked = sorted.filter(([, v]) => (v / grandTotal) * 100 >= 0.5).slice(0, 6);
-  if (picked.length === 0) picked = sorted.slice(0, 1);
-
-  const pickedTotal = picked.reduce((sum, [, v]) => sum + v, 0);
-  const exact = picked.map(([name, bytes]) => {
-    const pct = (bytes / pickedTotal) * 100;
-    const floored = Math.floor(pct);
-    return { name: name.slice(0, 32), bytes, floored, frac: pct - floored };
-  });
-  let remainder = 100 - exact.reduce((sum, e) => sum + e.floored, 0);
-  const byFrac = [...exact].sort((a, b) => b.frac - a.frac);
-  for (let i = 0; i < byFrac.length && remainder > 0; i += 1) {
-    byFrac[i].floored += 1;
-    remainder -= 1;
-  }
-
-  return exact.map((e) => ({
-    name: e.name,
-    bytes: e.bytes,
-    percent: e.floored,
-  }));
+interface PublicGithubRepoItem {
+  name?: string;
+  full_name?: string;
+  html_url?: string;
+  homepage?: string | null;
+  description?: string | null;
+  language?: string | null;
+  topics?: string[];
+  stargazers_count?: number;
+  forks_count?: number;
+  default_branch?: string;
+  created_at?: string;
+  pushed_at?: string;
 }
 
-async function fetchRepoFromPublicGitHub(project: TopProject): Promise<GithubRepoSnapshot | null> {
-  const headers = { Accept: 'application/vnd.github+json' };
-  const baseUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${project.repo}`;
+async function fetchPublicRawReadme(repo: string, branch: string): Promise<string> {
+  try {
+    const res = await fetchWithTimeout(
+      `https://raw.githubusercontent.com/${GITHUB_OWNER}/${repo}/${branch}/README.md`,
+      {},
+      5000
+    );
+    if (res.ok) return cleanReadmeMarkdown(await res.text());
+  } catch {
+    // Ignore transient network errors
+  }
+  return '';
+}
+
+async function loadFromPublicGitHubFallback(): Promise<Record<string, GithubRepoSnapshot>> {
+  let repoByName = new Map<string, PublicGithubRepoItem>();
 
   try {
-    const [metaRes, langRes, readmeRes] = await Promise.all([
-      fetch(baseUrl, { headers }),
-      fetch(`${baseUrl}/languages`, { headers }),
-      fetch(`${baseUrl}/readme`, { headers: { Accept: 'application/vnd.github.raw+json' } }),
-    ]);
+    const listRes = await fetchWithTimeout(
+      `https://api.github.com/users/${GITHUB_OWNER}/repos?per_page=100&sort=pushed`,
+      { headers: { Accept: 'application/vnd.github+json' } },
+      6000
+    );
+    if (listRes.ok) {
+      const listJson = (await listRes.json()) as PublicGithubRepoItem[];
+      if (Array.isArray(listJson)) {
+        repoByName = new Map(
+          listJson
+            .filter((r) => typeof r?.name === 'string')
+            .map((r) => [String(r.name).toLowerCase(), r])
+        );
+      }
+    }
+  } catch {
+    // Continue to raw.githubusercontent.com README fallback
+  }
 
-    if (!metaRes.ok) {
-      const rawFallbackRes = await fetch(
-        `https://raw.githubusercontent.com/${GITHUB_OWNER}/${project.repo}/main/README.md`
-      ).catch(() => null);
-      if (!rawFallbackRes || !rawFallbackRes.ok) return null;
+  const settled = await Promise.all(
+    TOP_PROJECTS.map(async (project): Promise<GithubRepoSnapshot | null> => {
+      const meta = repoByName.get(project.repo.toLowerCase());
+      const branch =
+        meta && typeof meta.default_branch === 'string' && meta.default_branch
+          ? meta.default_branch
+          : 'main';
+      const readme = await fetchPublicRawReadme(project.repo, branch);
+      if (!meta && !readme) return null;
+
       return {
         slug: project.slug,
         repo: project.repo,
-        fullName: `${GITHUB_OWNER}/${project.repo}`,
-        htmlUrl: project.githubUrl,
-        homepage: safeHttpsUrl(project.liveUrl),
-        description: project.summary,
-        language: project.primaryLanguage,
+        fullName:
+          meta && typeof meta.full_name === 'string'
+            ? meta.full_name
+            : `${GITHUB_OWNER}/${project.repo}`,
+        htmlUrl: (meta && safeHttpsUrl(meta.html_url)) || project.githubUrl,
+        homepage:
+          (meta && safeHttpsUrl(meta.homepage)) || safeHttpsUrl(project.liveUrl),
+        description:
+          meta && typeof meta.description === 'string' && meta.description.trim()
+            ? meta.description.slice(0, 400)
+            : project.summary,
+        language:
+          (meta && typeof meta.language === 'string' && meta.language) ||
+          project.primaryLanguage,
         languages: project.fallbackLanguages,
-        topics: [],
-        stars: project.stars,
-        forks: project.forks,
-        defaultBranch: 'main',
-        createdAt: '',
-        pushedAt: project.pushedAt,
-        readme: cleanReadmeMarkdown(await rawFallbackRes.text()),
+        topics:
+          meta && Array.isArray(meta.topics)
+            ? meta.topics.filter((t): t is string => typeof t === 'string').slice(0, 8)
+            : [],
+        stars:
+          meta && typeof meta.stargazers_count === 'number'
+            ? meta.stargazers_count
+            : project.stars,
+        forks:
+          meta && typeof meta.forks_count === 'number'
+            ? meta.forks_count
+            : project.forks,
+        defaultBranch: branch,
+        createdAt: meta && typeof meta.created_at === 'string' ? meta.created_at : '',
+        pushedAt:
+          meta && typeof meta.pushed_at === 'string'
+            ? meta.pushed_at
+            : project.pushedAt,
+        readme,
       };
-    }
-    const meta = (await metaRes.json()) as {
-      full_name?: string;
-      html_url?: string;
-      homepage?: string | null;
-      description?: string | null;
-      language?: string | null;
-      topics?: string[];
-      stargazers_count?: number;
-      forks_count?: number;
-      default_branch?: string;
-      created_at?: string;
-      pushed_at?: string;
-    };
+    })
+  );
 
-    let languages: Array<{ name: string; bytes: number; percent: number }> = [];
-    if (langRes.ok) {
-      const langJson = (await langRes.json()) as Record<string, number>;
-      languages = normalizeLanguagePercentages(Object.entries(langJson));
-    }
-
-    const readme = readmeRes.ok ? cleanReadmeMarkdown(await readmeRes.text()) : '';
-
-    return {
-      slug: project.slug,
-      repo: project.repo,
-      fullName: typeof meta.full_name === 'string' ? meta.full_name : `${GITHUB_OWNER}/${project.repo}`,
-      htmlUrl: safeHttpsUrl(meta.html_url) || project.githubUrl,
-      homepage: safeHttpsUrl(meta.homepage),
-      description: typeof meta.description === 'string' ? meta.description.slice(0, 400) : '',
-      language: typeof meta.language === 'string' ? meta.language : languages[0]?.name || project.primaryLanguage,
-      languages,
-      topics: Array.isArray(meta.topics)
-        ? meta.topics.filter((t): t is string => typeof t === 'string').slice(0, 8)
-        : [],
-      stars: typeof meta.stargazers_count === 'number' ? meta.stargazers_count : project.stars,
-      forks: typeof meta.forks_count === 'number' ? meta.forks_count : project.forks,
-      defaultBranch: typeof meta.default_branch === 'string' ? meta.default_branch : 'main',
-      createdAt: typeof meta.created_at === 'string' ? meta.created_at : '',
-      pushedAt: typeof meta.pushed_at === 'string' ? meta.pushed_at : project.pushedAt,
-      readme,
-    };
-  } catch {
-    return null;
+  const map: Record<string, GithubRepoSnapshot> = {};
+  for (const item of settled) {
+    if (item) map[item.slug] = item;
   }
+  return map;
 }
 
-/*
- * Cache telemetry confession: yes, sessionStorage caches 4 GitHub repo JSON objects.
- * Yes, it uses a single network fallback. No, there is no tracking pixel hiding inside.
- */
 export async function loadLiveGithubProjects(): Promise<Record<string, GithubRepoSnapshot> | null> {
   // 1. Try server-side proxy first (active in dev/Express hosting)
   try {
-    const res = await fetch('/api/github-projects', { headers: { Accept: 'application/json' } });
+    const res = await fetchWithTimeout(
+      '/api/github-projects',
+      {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+      },
+      6500
+    );
     const ct = res.headers.get('content-type') || '';
     if (res.ok && ct.includes('application/json')) {
       const data = (await res.json()) as { projects?: GithubRepoSnapshot[] };
@@ -171,7 +186,7 @@ export async function loadLiveGithubProjects(): Promise<Record<string, GithubRep
     // Expected on static hosts like GitHub Pages — fall back to direct public GitHub API
   }
 
-  // 2. Check short session cache so navigating or reloading on GitHub Pages doesn't burn API rate limits
+  // 2. Short 2-minute session cache for static GitHub Pages hosts
   try {
     const cachedRaw = window.sessionStorage.getItem(CLIENT_CACHE_KEY);
     if (cachedRaw) {
@@ -201,15 +216,8 @@ export async function loadLiveGithubProjects(): Promise<Record<string, GithubRep
     // Ignore storage access errors
   }
 
-  // 3. Direct public GitHub REST API fallback (works on static GitHub Pages)
-  const settled = await Promise.allSettled(TOP_PROJECTS.map((p) => fetchRepoFromPublicGitHub(p)));
-  const map: Record<string, GithubRepoSnapshot> = {};
-  for (const result of settled) {
-    if (result.status === 'fulfilled' && result.value) {
-      map[result.value.slug] = result.value;
-    }
-  }
-
+  // 3. Single-call public GitHub REST API fallback (works on static GitHub Pages)
+  const map = await loadFromPublicGitHubFallback();
   if (Object.keys(map).length === 0) return null;
 
   try {

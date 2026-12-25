@@ -740,10 +740,39 @@ export async function createApp(options?: { attachVite?: boolean }) {
     readme: string;
   }
 
+  interface GithubApiRepoItem {
+    name?: string;
+    full_name?: string;
+    html_url?: string;
+    homepage?: string | null;
+    description?: string | null;
+    language?: string | null;
+    topics?: string[];
+    stargazers_count?: number;
+    forks_count?: number;
+    default_branch?: string;
+    created_at?: string;
+    pushed_at?: string;
+  }
+
+  const GITHUB_PROJECTS_TTL_MS = 60 * 1000;
+  const GITHUB_ASSET_TTL_MS = 30 * 60 * 1000;
+
   let githubProjectsCache: {
     data: { source: 'live'; updatedAt: string; projects: GithubProjectPayload[] };
     expiresAt: number;
   } | null = null;
+  let githubProjectsInflight: Promise<{
+    source: 'live';
+    updatedAt: string;
+    projects: GithubProjectPayload[];
+  } | null> | null = null;
+
+  const repoLanguagesCache = new Map<
+    string,
+    { languages: Array<{ name: string; bytes: number; percent: number }>; expiresAt: number }
+  >();
+  const repoReadmeCache = new Map<string, { readme: string; expiresAt: number }>();
 
   function safeHttpsUrl(raw: unknown): string {
     if (typeof raw !== 'string' || !raw.trim()) return '';
@@ -789,117 +818,217 @@ export async function createApp(options?: { attachVite?: boolean }) {
     }));
   }
 
-  async function fetchSingleGithubRepo(entry: {
-    slug: string;
-    repo: string;
-  }): Promise<GithubProjectPayload | null> {
-    const baseHeaders: Record<string, string> = {
+  function buildGithubHeaders(accept = 'application/vnd.github+json'): Record<string, string> {
+    const headers: Record<string, string> = {
       'User-Agent': 'vishvajeet-portfolio-server',
-      Accept: 'application/vnd.github+json',
+      Accept: accept,
     };
     const token = process.env.GITHUB_TOKEN;
     if (token) {
-      baseHeaders.Authorization = `Bearer ${token}`;
+      headers.Authorization = `Bearer ${token}`;
     }
-
-    const baseUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${entry.repo}`;
-    const [metaRes, langRes, readmeRes] = await Promise.all([
-      fetch(baseUrl, { headers: baseHeaders, signal: AbortSignal.timeout(7000) }),
-      fetch(`${baseUrl}/languages`, { headers: baseHeaders, signal: AbortSignal.timeout(7000) }),
-      fetch(`${baseUrl}/readme`, {
-        headers: { ...baseHeaders, Accept: 'application/vnd.github.raw+json' },
-        signal: AbortSignal.timeout(7000),
-      }),
-    ]);
-
-    if (!metaRes.ok) {
-      const rawFallbackRes = await fetch(
-        `https://raw.githubusercontent.com/${GITHUB_OWNER}/${entry.repo}/main/README.md`,
-        { signal: AbortSignal.timeout(7000) }
-      ).catch(() => null);
-      if (!rawFallbackRes || !rawFallbackRes.ok) return null;
-      return {
-        slug: entry.slug,
-        repo: entry.repo,
-        fullName: `${GITHUB_OWNER}/${entry.repo}`,
-        htmlUrl: `https://github.com/${GITHUB_OWNER}/${entry.repo}`,
-        homepage: '',
-        description: '',
-        language: '',
-        languages: [],
-        topics: [],
-        stars: 0,
-        forks: 0,
-        defaultBranch: 'main',
-        createdAt: '',
-        pushedAt: '',
-        readme: cleanReadmeMarkdown(await rawFallbackRes.text()),
-      };
-    }
-
-    const meta = (await metaRes.json()) as {
-      full_name?: string;
-      html_url?: string;
-      homepage?: string | null;
-      description?: string | null;
-      language?: string | null;
-      topics?: string[];
-      stargazers_count?: number;
-      forks_count?: number;
-      default_branch?: string;
-      created_at?: string;
-      pushed_at?: string;
-    };
-
-    let languages: Array<{ name: string; bytes: number; percent: number }> = [];
-    if (langRes.ok) {
-      const langJson = (await langRes.json()) as Record<string, number>;
-      languages = normalizeLanguagePercentages(Object.entries(langJson));
-    }
-
-    const readme = readmeRes.ok ? cleanReadmeMarkdown(await readmeRes.text()) : '';
-
-    return {
-      slug: entry.slug,
-      repo: entry.repo,
-      fullName: typeof meta.full_name === 'string' ? meta.full_name : `${GITHUB_OWNER}/${entry.repo}`,
-      htmlUrl:
-        safeHttpsUrl(meta.html_url) || `https://github.com/${GITHUB_OWNER}/${entry.repo}`,
-      homepage: safeHttpsUrl(meta.homepage),
-      description: typeof meta.description === 'string' ? meta.description.slice(0, 400) : '',
-      language: typeof meta.language === 'string' ? meta.language : languages[0]?.name || '',
-      languages,
-      topics: Array.isArray(meta.topics)
-        ? meta.topics.filter((t): t is string => typeof t === 'string').slice(0, 8)
-        : [],
-      stars: typeof meta.stargazers_count === 'number' ? meta.stargazers_count : 0,
-      forks: typeof meta.forks_count === 'number' ? meta.forks_count : 0,
-      defaultBranch: typeof meta.default_branch === 'string' ? meta.default_branch : 'main',
-      createdAt: typeof meta.created_at === 'string' ? meta.created_at : '',
-      pushedAt: typeof meta.pushed_at === 'string' ? meta.pushed_at : '',
-      readme,
-    };
+    return headers;
   }
 
-  app.get('/api/github-projects', async (_req, res) => {
+  async function fetchRawReadme(repo: string, branch: string): Promise<string> {
     const now = Date.now();
-    if (githubProjectsCache && githubProjectsCache.expiresAt > now) {
-      res.setHeader('Cache-Control', 'public, max-age=300');
+    const cacheKey = `${repo}:${branch}`;
+    const cached = repoReadmeCache.get(cacheKey);
+    if (cached && cached.expiresAt > now) {
+      return cached.readme;
+    }
+
+    const candidates = [
+      `https://raw.githubusercontent.com/${GITHUB_OWNER}/${repo}/${branch}/README.md`,
+      `https://raw.githubusercontent.com/${GITHUB_OWNER}/${repo}/${branch}/readme.md`,
+    ];
+    for (const url of candidates) {
+      try {
+        const res = await fetch(url, {
+          headers: { 'User-Agent': 'vishvajeet-portfolio-server' },
+          signal: AbortSignal.timeout(4500),
+        });
+        if (res.ok) {
+          const readme = cleanReadmeMarkdown(await res.text());
+          repoReadmeCache.set(cacheKey, { readme, expiresAt: now + GITHUB_ASSET_TTL_MS });
+          return readme;
+        }
+      } catch {
+        // Try next candidate
+      }
+    }
+
+    return cached?.readme ?? '';
+  }
+
+  async function fetchRepoLanguagesCached(
+    repo: string,
+    allowApiCall: boolean
+  ): Promise<Array<{ name: string; bytes: number; percent: number }>> {
+    const now = Date.now();
+    const cached = repoLanguagesCache.get(repo);
+    if (cached && cached.expiresAt > now) {
+      return cached.languages;
+    }
+    if (!allowApiCall) {
+      return cached?.languages ?? [];
+    }
+
+    try {
+      const res = await fetch(
+        `https://api.github.com/repos/${GITHUB_OWNER}/${repo}/languages`,
+        { headers: buildGithubHeaders(), signal: AbortSignal.timeout(4500) }
+      );
+      if (res.ok) {
+        const langJson = (await res.json()) as Record<string, number>;
+        const languages = normalizeLanguagePercentages(Object.entries(langJson));
+        if (languages.length > 0) {
+          repoLanguagesCache.set(repo, { languages, expiresAt: now + GITHUB_ASSET_TTL_MS });
+          return languages;
+        }
+      }
+    } catch {
+      // Fall back to cached languages if available
+    }
+    return cached?.languages ?? [];
+  }
+
+  async function loadLiveGithubProjectsPayload(): Promise<{
+    source: 'live';
+    updatedAt: string;
+    projects: GithubProjectPayload[];
+  } | null> {
+    if (githubProjectsInflight) return githubProjectsInflight;
+
+    const job = (async () => {
+      try {
+        const headers = buildGithubHeaders();
+        // Single GitHub API call for all repo metadata (12x lighter on rate limit)
+        let repoByName = new Map<string, GithubApiRepoItem>();
+        let rateRemaining = 60;
+
+        try {
+          const listRes = await fetch(
+            `https://api.github.com/users/${GITHUB_OWNER}/repos?per_page=100&sort=pushed`,
+            { headers, signal: AbortSignal.timeout(5000) }
+          );
+          const remHeader = Number(listRes.headers.get('x-ratelimit-remaining'));
+          if (Number.isFinite(remHeader)) rateRemaining = remHeader;
+
+          if (listRes.ok) {
+            const listJson = (await listRes.json()) as GithubApiRepoItem[];
+            if (Array.isArray(listJson)) {
+              repoByName = new Map(
+                listJson
+                  .filter((r) => typeof r?.name === 'string')
+                  .map((r) => [String(r.name).toLowerCase(), r])
+              );
+            }
+          }
+        } catch {
+          // Will fall back to raw.githubusercontent.com + stale cache below
+        }
+
+        const allowLangCalls = rateRemaining > 8;
+
+        const projects = await Promise.all(
+          TOP_GITHUB_REPOS.map(async (entry): Promise<GithubProjectPayload | null> => {
+            const meta = repoByName.get(entry.repo.toLowerCase());
+            const branch =
+              meta && typeof meta.default_branch === 'string' && meta.default_branch
+                ? meta.default_branch
+                : 'main';
+
+            const [readme, languages] = await Promise.all([
+              fetchRawReadme(entry.repo, branch),
+              fetchRepoLanguagesCached(entry.repo, allowLangCalls),
+            ]);
+
+            if (!meta && !readme) return null;
+
+            const prevCached = githubProjectsCache?.data.projects.find(
+              (p) => p.slug === entry.slug
+            );
+
+            return {
+              slug: entry.slug,
+              repo: entry.repo,
+              fullName:
+                meta && typeof meta.full_name === 'string'
+                  ? meta.full_name
+                  : prevCached?.fullName || `${GITHUB_OWNER}/${entry.repo}`,
+              htmlUrl:
+                (meta && safeHttpsUrl(meta.html_url)) ||
+                prevCached?.htmlUrl ||
+                `https://github.com/${GITHUB_OWNER}/${entry.repo}`,
+              homepage: (meta && safeHttpsUrl(meta.homepage)) || prevCached?.homepage || '',
+              description:
+                meta && typeof meta.description === 'string'
+                  ? meta.description.slice(0, 400)
+                  : prevCached?.description || '',
+              language:
+                (meta && typeof meta.language === 'string' && meta.language) ||
+                languages[0]?.name ||
+                prevCached?.language ||
+                '',
+              languages: languages.length > 0 ? languages : prevCached?.languages || [],
+              topics:
+                meta && Array.isArray(meta.topics)
+                  ? meta.topics.filter((t): t is string => typeof t === 'string').slice(0, 8)
+                  : prevCached?.topics || [],
+              stars:
+                meta && typeof meta.stargazers_count === 'number'
+                  ? meta.stargazers_count
+                  : prevCached?.stars ?? 0,
+              forks:
+                meta && typeof meta.forks_count === 'number'
+                  ? meta.forks_count
+                  : prevCached?.forks ?? 0,
+              defaultBranch: branch,
+              createdAt:
+                meta && typeof meta.created_at === 'string'
+                  ? meta.created_at
+                  : prevCached?.createdAt || '',
+              pushedAt:
+                meta && typeof meta.pushed_at === 'string'
+                  ? meta.pushed_at
+                  : prevCached?.pushedAt || '',
+              readme: readme || prevCached?.readme || '',
+            };
+          })
+        );
+
+        const valid = projects.filter((p): p is GithubProjectPayload => p !== null);
+        if (valid.length === 0) return null;
+
+        return {
+          source: 'live' as const,
+          updatedAt: new Date().toISOString(),
+          projects: valid,
+        };
+      } finally {
+        githubProjectsInflight = null;
+      }
+    })();
+
+    githubProjectsInflight = job;
+    return job;
+  }
+
+  app.get('/api/github-projects', async (req, res) => {
+    const now = Date.now();
+    const forceRefresh = req.query.refresh === '1';
+    if (!forceRefresh && githubProjectsCache && githubProjectsCache.expiresAt > now) {
+      res.setHeader('Cache-Control', 'no-store');
       res.json(githubProjectsCache.data);
       return;
     }
 
     try {
-      const settled = await Promise.allSettled(
-        TOP_GITHUB_REPOS.map((entry) => fetchSingleGithubRepo(entry))
-      );
-      const projects = settled
-        .map((r) => (r.status === 'fulfilled' ? r.value : null))
-        .filter((p): p is GithubProjectPayload => p !== null);
-
-      if (projects.length === 0) {
+      const payload = await loadLiveGithubProjectsPayload();
+      if (!payload) {
         if (githubProjectsCache) {
-          res.setHeader('Cache-Control', 'public, max-age=60');
+          res.setHeader('Cache-Control', 'no-store');
           res.json(githubProjectsCache.data);
           return;
         }
@@ -907,21 +1036,16 @@ export async function createApp(options?: { attachVite?: boolean }) {
         return;
       }
 
-      const payload = {
-        source: 'live' as const,
-        updatedAt: new Date(now).toISOString(),
-        projects,
-      };
       githubProjectsCache = {
         data: payload,
-        expiresAt: now + CACHE_TTL_MS,
+        expiresAt: now + GITHUB_PROJECTS_TTL_MS,
       };
 
-      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.setHeader('Cache-Control', 'no-store');
       res.json(payload);
     } catch {
       if (githubProjectsCache) {
-        res.setHeader('Cache-Control', 'public, max-age=60');
+        res.setHeader('Cache-Control', 'no-store');
         res.json(githubProjectsCache.data);
         return;
       }
@@ -929,7 +1053,7 @@ export async function createApp(options?: { attachVite?: boolean }) {
     }
   });
 
-  // Resilient GitHub Contributions endpoint (GitHub official calendar + jogruber fallback + stale cache)
+  // Resilient GitHub Contributions endpoint (GitHub official calendar + parallel year discovery + short live TTL)
   interface GithubContribDay {
     date: string;
     count: number;
@@ -944,7 +1068,8 @@ export async function createApp(options?: { attachVite?: boolean }) {
     contributions: GithubContribDay[];
   }
 
-  const CONTRIB_CACHE_TTL_MS = 15 * 60 * 1000;
+  const CONTRIB_CACHE_TTL_MS = 30 * 1000;
+  const YEARS_CACHE_TTL_MS = 30 * 60 * 1000;
   const githubContribCache = new Map<string, { data: GithubContribPayload; expiresAt: number }>();
   const githubContribInflight = new Map<string, Promise<GithubContribPayload | null>>();
   let cachedAvailableYears: { years: string[]; expiresAt: number } | null = null;
@@ -954,26 +1079,30 @@ export async function createApp(options?: { attachVite?: boolean }) {
     return m ? (m[1] ?? m[2] ?? '') : '';
   }
 
-  async function discoverGithubYears(daysHint: GithubContribDay[]): Promise<string[]> {
+  function getIstRollingRange(): { from: string; to: string } {
+    // Align rolling 365-day window to IST (UTC+5:30) so late-evening/early-morning commits show same day
+    const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const to = istNow.toISOString().slice(0, 10);
+    const fromDate = new Date(istNow.getTime() - 364 * 24 * 60 * 60 * 1000);
+    const from = fromDate.toISOString().slice(0, 10);
+    return { from, to };
+  }
+
+  async function discoverGithubYears(
+    daysHint: GithubContribDay[] = [],
+    forceRefresh = false
+  ): Promise<string[]> {
     const now = Date.now();
-    if (cachedAvailableYears && cachedAvailableYears.expiresAt > now) {
+    if (!forceRefresh && cachedAvailableYears && cachedAvailableYears.expiresAt > now) {
       return cachedAvailableYears.years;
     }
-
-    const fromDays = Array.from(
-      new Set(
-        daysHint
-          .filter((d) => d.count > 0 && /^\d{4}-/.test(d.date))
-          .map((d) => d.date.slice(0, 4))
-      )
-    );
 
     try {
       const res = await fetch(
         `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(GITHUB_OWNER)}`,
         {
           headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' },
-          signal: AbortSignal.timeout(4500),
+          signal: AbortSignal.timeout(2000),
         }
       );
       if (res.ok) {
@@ -985,39 +1114,57 @@ export async function createApp(options?: { attachVite?: boolean }) {
             .sort((a, b) => Number(b) - Number(a))
             .slice(0, 4);
           if (years.length > 0) {
-            cachedAvailableYears = { years, expiresAt: now + CACHE_TTL_MS };
+            cachedAvailableYears = { years, expiresAt: now + YEARS_CACHE_TTL_MS };
             return years;
           }
         }
       }
     } catch {
-      // Fall back to years inferred from recent contributions
+      // Fall back to cached years or years inferred from recent contributions
     }
 
-    const merged = fromDays.sort((a, b) => Number(b) - Number(a)).slice(0, 4);
-    if (merged.length > 0) {
-      cachedAvailableYears = { years: merged, expiresAt: now + CONTRIB_CACHE_TTL_MS };
+    if (cachedAvailableYears && cachedAvailableYears.years.length > 0) {
+      return cachedAvailableYears.years;
     }
-    return merged;
+
+    const fromDays = Array.from(
+      new Set(
+        daysHint
+          .filter((d) => d.count > 0 && /^\d{4}-/.test(d.date))
+          .map((d) => d.date.slice(0, 4))
+      )
+    )
+      .sort((a, b) => Number(b) - Number(a))
+      .slice(0, 4);
+
+    return fromDays;
   }
 
   async function fetchFromOfficialGithubCalendar(
     yearParam: string
-  ): Promise<{ total: number; contributions: GithubContribDay[] } | null> {
-    const url =
-      yearParam === 'last'
-        ? `https://github.com/users/${encodeURIComponent(GITHUB_OWNER)}/contributions`
-        : `https://github.com/users/${encodeURIComponent(GITHUB_OWNER)}/contributions?from=${yearParam}-01-01&to=${yearParam}-12-31`;
+  ): Promise<{ total: number; contributions: GithubContribDay[]; htmlYears: string[] } | null> {
+    const rolling = yearParam === 'last' ? getIstRollingRange() : null;
+    const url = rolling
+      ? `https://github.com/users/${encodeURIComponent(GITHUB_OWNER)}/contributions?from=${rolling.from}&to=${rolling.to}`
+      : `https://github.com/users/${encodeURIComponent(GITHUB_OWNER)}/contributions?from=${yearParam}-01-01&to=${yearParam}-12-31`;
 
     const res = await fetch(url, {
       headers: {
         'User-Agent': BROWSER_UA,
         Accept: 'text/html,application/xhtml+xml',
       },
-      signal: AbortSignal.timeout(7000),
+      signal: AbortSignal.timeout(5500),
     });
     if (!res.ok) return null;
     const html = await res.text();
+
+    const htmlYears = Array.from(
+      new Set(
+        Array.from(html.matchAll(/year-link-(\d{4})/g), (m) => m[1]).filter(
+          (yr) => Number(yr) >= 2018
+        )
+      )
+    ).sort((a, b) => Number(b) - Number(a));
 
     const tooltipCounts = new Map<string, number>();
     const tipRe = /<tool-tip\b[^>]*\bfor="([^"]+)"[^>]*>([\s\S]*?)<\/tool-tip>/gi;
@@ -1049,23 +1196,31 @@ export async function createApp(options?: { attachVite?: boolean }) {
 
     if (contributions.length === 0) return null;
     contributions.sort((a, b) => a.date.localeCompare(b.date));
+    const filtered = rolling
+      ? contributions.filter((d) => d.date <= rolling.to)
+      : contributions;
+    if (filtered.length === 0) return null;
 
-    const sumCount = contributions.reduce((sum, d) => sum + d.count, 0);
+    const sumCount = filtered.reduce((sum, d) => sum + d.count, 0);
     const h2Match = html.match(
       /<h2\b[^>]*id="js-contribution-activity-description"[^>]*>([\s\S]*?)<\/h2>/i
     );
     const h2NumMatch = h2Match?.[1]?.match(/([\d,]+)\s+contribution/i);
-    const total = h2NumMatch ? Number(h2NumMatch[1].replace(/,/g, '')) : sumCount;
+    const h2Total = h2NumMatch ? Number(h2NumMatch[1].replace(/,/g, '')) : 0;
+    const total = yearParam === 'last' ? (sumCount || h2Total) : (h2Total || sumCount);
 
-    return { total, contributions };
+    return { total, contributions: filtered, htmlYears };
   }
 
-  async function fetchFromJogruber(yearParam: string): Promise<GithubContribPayload | null> {
+  async function fetchFromJogruber(
+    yearParam: string,
+    yearsPromise: Promise<string[]>
+  ): Promise<GithubContribPayload | null> {
     const res = await fetch(
       `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(GITHUB_OWNER)}?y=${encodeURIComponent(yearParam)}`,
       {
         headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' },
-        signal: AbortSignal.timeout(6500),
+        signal: AbortSignal.timeout(4500),
       }
     );
     if (!res.ok) return null;
@@ -1080,7 +1235,9 @@ export async function createApp(options?: { attachVite?: boolean }) {
       typeof data.total?.[key] === 'number'
         ? data.total[key]
         : list.reduce((sum, d) => sum + (d.count || 0), 0);
-    const availableYears = await discoverGithubYears(list);
+    const discovered = await yearsPromise;
+    const availableYears =
+      discovered.length > 0 ? discovered : await discoverGithubYears(list, false);
     return {
       source: 'jogruber',
       year: yearParam,
@@ -1090,30 +1247,42 @@ export async function createApp(options?: { attachVite?: boolean }) {
     };
   }
 
-  async function loadGithubContributions(yearParam: string): Promise<GithubContribPayload | null> {
-    const existing = githubContribInflight.get(yearParam);
+  async function loadGithubContributions(
+    yearParam: string,
+    forceRefresh = false
+  ): Promise<GithubContribPayload | null> {
+    const inflightKey = `${yearParam}:${forceRefresh ? 'r' : 'n'}`;
+    const existing = githubContribInflight.get(inflightKey);
     if (existing) return existing;
 
     const job = (async (): Promise<GithubContribPayload | null> => {
       try {
+        // Run calendar HTML fetch and year discovery in parallel so slow year lookup never stacks latency
+        const yearsPromise = discoverGithubYears([], forceRefresh).catch(() => [] as string[]);
         const official = await fetchFromOfficialGithubCalendar(yearParam).catch(() => null);
         if (official) {
-          const availableYears = await discoverGithubYears(official.contributions);
+          const discovered = await yearsPromise;
+          const mergedYears = Array.from(new Set([...discovered, ...official.htmlYears]))
+            .sort((a, b) => Number(b) - Number(a))
+            .slice(0, 4);
           return {
             source: 'github',
             year: yearParam,
-            availableYears,
+            availableYears:
+              mergedYears.length > 0
+                ? mergedYears
+                : await discoverGithubYears(official.contributions, false),
             total: official.total,
             contributions: official.contributions,
           };
         }
-        return await fetchFromJogruber(yearParam).catch(() => null);
+        return await fetchFromJogruber(yearParam, yearsPromise).catch(() => null);
       } finally {
-        githubContribInflight.delete(yearParam);
+        githubContribInflight.delete(inflightKey);
       }
     })();
 
-    githubContribInflight.set(yearParam, job);
+    githubContribInflight.set(inflightKey, job);
     return job;
   }
 
@@ -1128,24 +1297,24 @@ export async function createApp(options?: { attachVite?: boolean }) {
     const now = Date.now();
     const cached = githubContribCache.get(yearParam);
     if (!forceRefresh && cached && cached.expiresAt > now) {
-      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.setHeader('Cache-Control', 'no-store');
       res.json(cached.data);
       return;
     }
 
-    const payload = await loadGithubContributions(yearParam);
+    const payload = await loadGithubContributions(yearParam, forceRefresh);
     if (payload) {
       githubContribCache.set(yearParam, {
         data: payload,
         expiresAt: now + CONTRIB_CACHE_TTL_MS,
       });
-      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.setHeader('Cache-Control', 'no-store');
       res.json(payload);
       return;
     }
 
     if (cached) {
-      res.setHeader('Cache-Control', 'public, max-age=60');
+      res.setHeader('Cache-Control', 'no-store');
       res.json(cached.data);
       return;
     }
