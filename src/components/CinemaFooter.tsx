@@ -66,9 +66,9 @@ export const CinemaFooter: React.FC<CinemaFooterProps> = () => {
     <footer
       ref={footerRef}
       aria-label="Cinema footer"
-      className="sticky bottom-0 z-0 w-full overflow-hidden bg-[#000000] select-none"
+      className="relative md:sticky md:bottom-0 z-0 w-full overflow-hidden bg-[#000000] select-none"
       style={{
-        height: 'min(calc(100vw * 1038 / 1920), 82vh)',
+        height: 'min(calc(100vw * 1038 / 1920), 82svh)',
         minHeight: '260px',
       }}
     >

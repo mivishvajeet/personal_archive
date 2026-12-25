@@ -135,9 +135,14 @@
     color: var(--text-primary);
     scroll-padding-top: 96px;
     letter-spacing: -0.011em;
+    overscroll-behavior-x: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+
+  body {
+    overscroll-behavior-x: none;
   }
 
   h1,
@@ -696,16 +701,14 @@ footer[data-visible='true'] .vd-horizon-stage {
 @keyframes vd-page-enter {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 
 .vd-page-enter {
-  animation: vd-page-enter 320ms var(--motion-ease) both;
+  animation: vd-page-enter 160ms ease-out backwards;
 }
 
 @keyframes readme-beacon-ring {

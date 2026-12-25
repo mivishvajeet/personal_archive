@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -615,8 +615,8 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
     return preferred?.id || parsedDoc.chapters[0]?.id || '';
   }, [parsedDoc.chapters, project.slug]);
 
-  // Reset scroll cleanly when switching between projects
-  useEffect(() => {
+  // Reset scroll cleanly BEFORE first paint when opening or switching projects
+  useLayoutEffect(() => {
     setTocOpen(false);
     const firstId = parsedDoc.chapters[0]?.id || '';
     activeChapterRef.current = firstId;
@@ -624,7 +624,7 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
     if (progressBarRef.current) {
       progressBarRef.current.style.transform = 'scaleX(0)';
     }
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    window.scrollTo(0, 0);
   }, [project.slug, parsedDoc.chapters]);
 
   // Escape closes TOC dropdown first, otherwise navigates back cleanly
@@ -729,8 +729,8 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
     <div className="vd-page-enter relative min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
       <FrameGutters />
 
-      {/* Calm single-row sticky header (opaque on mobile to prevent backdrop-blur scroll stutter) */}
-      <header className="sticky top-0 z-40 bg-[var(--bg-canvas)]/96 md:bg-[var(--bg-canvas)]/88 md:backdrop-blur-md border-b border-[var(--border-subtle)]/75 [transform:translateZ(0)]">
+      {/* Fixed single-row header (viewport-locked so mobile touch scrolling never shakes) */}
+      <header className="fixed top-0 inset-x-0 z-40 bg-[var(--bg-canvas)] md:bg-[var(--bg-canvas)]/92 md:backdrop-blur-md border-b border-[var(--border-subtle)]/75">
         <div className="relative mx-auto flex h-14 max-w-[48rem] items-center justify-between gap-2 px-4 sm:px-6">
           <button
             type="button"
@@ -829,7 +829,7 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-[48rem] px-4 sm:px-6 pt-8 sm:pt-10 pb-20">
+      <main className="relative z-10 mx-auto max-w-[48rem] px-4 sm:px-6 pt-22 sm:pt-24 pb-20">
         <article>
           {/* Editorial Masthead */}
           <header className="space-y-4 pb-7 border-b border-[var(--border-subtle)]">

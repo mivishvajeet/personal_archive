@@ -30,15 +30,9 @@ import { WorkSection } from './components/WorkSection';
 const CommandPalette = lazy(() =>
   import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }))
 );
-const WritingPage = lazy(() =>
-  import('./components/WritingPage').then((m) => ({ default: m.WritingPage }))
-);
-const ProjectBlogPage = lazy(() =>
-  import('./components/ProjectBlogPage').then((m) => ({ default: m.ProjectBlogPage }))
-);
-const CinemaCaseStudyPage = lazy(() =>
-  import('./components/CinemaCaseStudyPage').then((m) => ({ default: m.CinemaCaseStudyPage }))
-);
+import { WritingPage } from './components/WritingPage';
+import { ProjectBlogPage } from './components/ProjectBlogPage';
+import { CinemaCaseStudyPage } from './components/CinemaCaseStudyPage';
 import { DotPillNotch } from './components/DotPillNotch';
 import { CursorLabel } from './components/CursorLabel';
 import { PerchingBirds } from './components/PerchingBirds';
@@ -996,30 +990,26 @@ export function App() {
 
   if (activeWritingPage) {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-[var(--bg-canvas)]" />}>
-        <WritingPage
-          initialEssayId={activeEssayId}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onBack={closeWritingPage}
-          onSelectEssay={openWritingPage}
-          onOpenCaseStudy={() => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug)}
-        />
-      </Suspense>
+      <WritingPage
+        initialEssayId={activeEssayId}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onBack={closeWritingPage}
+        onSelectEssay={openWritingPage}
+        onOpenCaseStudy={() => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug)}
+      />
     );
   }
 
   if (activeCaseStudySlug === BOLLYWOOD_CASE_STUDY.slug) {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-[var(--bg-canvas)]" />}>
-        <CinemaCaseStudyPage
-          study={BOLLYWOOD_CASE_STUDY}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onBack={closeCaseStudy}
-          personal={personal}
-        />
-      </Suspense>
+      <CinemaCaseStudyPage
+        study={BOLLYWOOD_CASE_STUDY}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onBack={closeCaseStudy}
+        personal={personal}
+      />
     );
   }
 
@@ -1029,17 +1019,15 @@ export function App() {
       const project = TOP_PROJECTS[currentIdx];
       const nextProject = TOP_PROJECTS[(currentIdx + 1) % TOP_PROJECTS.length];
       return (
-        <Suspense fallback={<div className="min-h-screen bg-[var(--bg-canvas)]" />}>
-          <ProjectBlogPage
-            project={project}
-            liveRepo={liveRepos[project.slug]}
-            nextProject={nextProject}
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onBack={closeProjectPage}
-            onOpenProject={openProjectPage}
-          />
-        </Suspense>
+        <ProjectBlogPage
+          project={project}
+          liveRepo={liveRepos[project.slug]}
+          nextProject={nextProject}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onBack={closeProjectPage}
+          onOpenProject={openProjectPage}
+        />
       );
     }
   }

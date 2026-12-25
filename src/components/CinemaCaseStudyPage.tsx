@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUp,
@@ -43,10 +43,10 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [referencesOpen, setReferencesOpen] = useState(false);
 
-  // Start cleanly at top while keeping browser tab title strictly as Vishvajeet
-  useEffect(() => {
+  // Start cleanly at top BEFORE paint while keeping browser tab title strictly as Vishvajeet
+  useLayoutEffect(() => {
     document.title = 'Vishvajeet';
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    window.scrollTo(0, 0);
   }, []);
 
   // Escape key returns smoothly to portfolio
@@ -139,8 +139,8 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
       {/* Matching XL Outer Dotted Gutters */}
       <FrameGutters />
 
-      {/* Sticky Minimal Article Header with Live Reading Progress */}
-      <header className="sticky top-0 z-30 w-full bg-[var(--bg-canvas)]/96 md:bg-[var(--bg-canvas)]/88 md:backdrop-blur-md border-b border-[var(--border-subtle)]/75 [transform:translateZ(0)] no-print">
+      {/* Fixed Minimal Article Header with Live Reading Progress */}
+      <header className="fixed top-0 inset-x-0 z-30 w-full bg-[var(--bg-canvas)] md:bg-[var(--bg-canvas)]/92 md:backdrop-blur-md border-b border-[var(--border-subtle)]/75 no-print">
         <div className="relative mx-auto flex h-13 w-full max-w-[48rem] items-center justify-between gap-3 px-5 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -207,8 +207,8 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
         </div>
       </header>
 
-      {/* Main Framed Editorial Article Column (curtain scrolling over sticky CinemaFooter) */}
-      <main id="main-content" className="relative z-10 w-full bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] shadow-[0_24px_64px_rgba(0,0,0,0.42)]">
+      {/* Main Framed Editorial Article Column (curtain scrolling over CinemaFooter) */}
+      <main id="main-content" className="relative z-10 w-full pt-13 bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] shadow-[0_24px_64px_rgba(0,0,0,0.42)]">
         <div className="mx-auto w-full max-w-[48rem] bg-[var(--bg-canvas)]">
           <article className="pb-16">
           {/* Masthead */}

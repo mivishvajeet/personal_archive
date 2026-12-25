@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Moon, Sun } from 'lucide-react';
 import {
   WRITING_CATEGORIES,
@@ -157,8 +157,8 @@ export const WritingPage: React.FC<WritingPageProps> = ({
     }
   }, [initialEssayId]);
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'auto' });
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
   }, [activeEssay?.id]);
 
   // Escape steps back from an article page to the Writing index, then home
@@ -217,7 +217,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
 
     return (
       <div className="vd-page-enter min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
-        <header className="sticky top-0 z-40 bg-[var(--bg-canvas)]/96 md:bg-[var(--bg-canvas)]/88 md:backdrop-blur-md border-b border-[var(--border-subtle)]/75 [transform:translateZ(0)]">
+        <header className="fixed top-0 inset-x-0 z-40 bg-[var(--bg-canvas)] md:bg-[var(--bg-canvas)]/92 md:backdrop-blur-md border-b border-[var(--border-subtle)]/75">
           <div className="mx-auto flex h-14 max-w-[46rem] items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -253,7 +253,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
           </div>
         </header>
 
-        <article className="mx-auto max-w-[46rem] px-4 sm:px-6 pt-10 sm:pt-16 pb-20 sm:pb-24">
+        <article className="mx-auto max-w-[46rem] px-4 sm:px-6 pt-24 sm:pt-30 pb-20 sm:pb-24">
           <header className="space-y-4 pb-8 sm:pb-10 border-b border-[var(--border-subtle)]">
             <p className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
               {activeEssay.number} · {activeEssay.categoryLabel} · {activeEssay.year} ·{' '}
@@ -338,8 +338,8 @@ export const WritingPage: React.FC<WritingPageProps> = ({
 
   return (
     <div className="vd-page-enter min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
-      {/* Sticky Minimal Top Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-[var(--bg-canvas)]/96 md:bg-[var(--bg-canvas)]/88 md:backdrop-blur-md border-b border-[var(--border-subtle)]/75 [transform:translateZ(0)]">
+      {/* Fixed Minimal Top Navigation Bar */}
+      <header className="fixed top-0 inset-x-0 z-40 bg-[var(--bg-canvas)] md:bg-[var(--bg-canvas)]/92 md:backdrop-blur-md border-b border-[var(--border-subtle)]/75">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-4 px-4 sm:px-8">
           <button
             type="button"
@@ -371,7 +371,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
 
       <main className="mx-auto max-w-4xl px-4 sm:px-8 pb-24">
         {/* Editorial Opening Header */}
-        <section className="pt-12 sm:pt-20 pb-10 sm:pb-12 border-b border-[var(--border-subtle)]">
+        <section className="pt-26 sm:pt-34 pb-10 sm:pb-12 border-b border-[var(--border-subtle)]">
           <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
             Personal essays &amp; notes · {WRITING_ESSAYS.length} pieces
           </p>
