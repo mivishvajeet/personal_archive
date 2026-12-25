@@ -279,20 +279,27 @@
   background: var(--accent);
 }
 
-/* Theme Cross-Fade */
+/* Smooth Circular View Transition Theme Reveal + Silky Cross-Fade Fallback */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 280ms;
-  animation-timing-function: var(--motion-ease);
+  animation: none;
   mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
 }
 
 html.theme-transitioning,
 html.theme-transitioning *,
 html.theme-transitioning *::before,
 html.theme-transitioning *::after {
-  transition-property: background-color, border-color, color, fill, stroke, opacity !important;
-  transition-duration: 260ms !important;
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow, filter, opacity !important;
+  transition-duration: 620ms !important;
   transition-timing-function: var(--motion-ease) !important;
 }
 

@@ -21,7 +21,7 @@ interface AkoderNavbarProps {
   onToggleMobileMenu: () => void;
   onCloseMobileMenu: () => void;
   onOpenCommand: () => void;
-  onToggleTheme: () => void;
+  onToggleTheme: (origin?: { x: number; y: number }) => void;
   onJumpToSection: (id: string) => void;
 }
 
@@ -159,9 +159,13 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileMenuOpen, onCloseMobileMenu]);
 
-  const handleThemeClick = () => {
+  const handleThemeClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     playSwitchTick(soundEnabled);
-    onToggleTheme();
+    const rect = e.currentTarget.getBoundingClientRect();
+    onToggleTheme({
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    });
   };
 
   const handleSoundClick = () => {

@@ -21,7 +21,6 @@ import { VinylCrate } from './VinylCrate';
 import { CinemaRoom } from './CinemaRoom';
 import { CinemaFooter } from './CinemaFooter';
 import { MessiReel } from './MessiReel';
-import { FcbSchedule } from './FcbSchedule';
 
 export type ArchiveRoomId = 'rack' | 'listening' | 'frame' | 'grandstand';
 export type PhotoChapter = 'all' | 'roads' | 'gatherings' | 'quiet';
@@ -1682,9 +1681,6 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                     </div>
                   </div>
                 </section>
-
-                {/* FC Barcelona — Minimal Artistic Matchday Schedule */}
-                <FcbSchedule />
 
                 {/* Philosophy I Follow — and Why I Follow It */}
                 <section className="border-b border-[var(--border-subtle)] py-14 space-y-9">

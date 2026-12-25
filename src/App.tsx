@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   ArrowUpRight,
   Bookmark,
@@ -583,36 +584,95 @@ export function App() {
     return () => mq.removeListener(handleChange);
   }, []);
 
-  // Reliable instant theme toggle with smooth CSS cross-fade (avoids startViewTransition iframe issues)
-  const toggleTheme = useCallback(() => {
+  // Silky circular View Transition reveal from the clicked theme button (with smooth CSS cross-fade fallback)
+  const toggleTheme = useCallback((origin?: { x: number; y: number }) => {
     hasManualThemeRef.current = true;
     const next: 'light' | 'dark' = themeRef.current === 'dark' ? 'light' : 'dark';
     themeRef.current = next;
+
+    const applyThemeNow = () => {
+      document.documentElement.classList.toggle('dark', next === 'dark');
+      document.documentElement.style.colorScheme = next;
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage errors
+      }
+      setTheme(next);
+    };
+
+    const runFallbackFade = () => {
+      document.documentElement.classList.add('theme-transitioning');
+      if (themeTimerRef.current !== null) {
+        window.clearTimeout(themeTimerRef.current);
+      }
+      applyThemeNow();
+      themeTimerRef.current = window.setTimeout(() => {
+        document.documentElement.classList.remove('theme-transitioning');
+        themeTimerRef.current = null;
+      }, 650);
+    };
 
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (!reduced) {
-      document.documentElement.classList.add('theme-transitioning');
-      if (themeTimerRef.current !== null) {
-        window.clearTimeout(themeTimerRef.current);
-      }
-      themeTimerRef.current = window.setTimeout(() => {
-        document.documentElement.classList.remove('theme-transitioning');
-        themeTimerRef.current = null;
-      }, 280);
+    if (reduced) {
+      applyThemeNow();
+      return;
     }
 
-    document.documentElement.classList.toggle('dark', next === 'dark');
-    document.documentElement.style.colorScheme = next;
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      // Ignore storage errors
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => {
+        ready: Promise<void>;
+        finished: Promise<void>;
+      };
+    };
+
+    if (typeof doc.startViewTransition === 'function') {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const x = typeof origin?.x === 'number' ? origin.x : vw - 40;
+      const y = typeof origin?.y === 'number' ? origin.y : 32;
+      const endRadius = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y));
+
+      try {
+        const transition = doc.startViewTransition(() => {
+          flushSync(() => {
+            applyThemeNow();
+          });
+        });
+
+        transition.ready
+          .then(() => {
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  `circle(0px at ${x}px ${y}px)`,
+                  `circle(${endRadius}px at ${x}px ${y}px)`,
+                ],
+              },
+              {
+                duration: 720,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                pseudoElement: '::view-transition-new(root)',
+              }
+            );
+          })
+          .catch(() => {
+            // Transition skipped or aborted; theme class/state is already applied
+          });
+
+        transition.finished.catch(() => {});
+        return;
+      } catch {
+        runFallbackFade();
+        return;
+      }
     }
-    setTheme(next);
+
+    runFallbackFade();
   }, []);
 
   // Refresh time-of-day greeting every minute so it stays accurate
