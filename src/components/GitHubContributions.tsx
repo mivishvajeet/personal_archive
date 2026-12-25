@@ -37,6 +37,72 @@ function formatDateLabel(isoDate: string): string {
   });
 }
 
+interface ServerContributionPayload {
+  year?: string;
+  availableYears?: string[];
+  total?: number | Record<string, number>;
+  contributions?: ContributionDay[];
+}
+
+const STORAGE_PREFIX = 'vd_gh_contrib_v1';
+
+function readStoredSnapshot(
+  username: string,
+  yearParam: string
+): { days: ContributionDay[]; total: number; availableYears?: string[] } | null {
+  try {
+    const raw = window.localStorage.getItem(`${STORAGE_PREFIX}:${username}:${yearParam}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as {
+      days?: ContributionDay[];
+      total?: number;
+      availableYears?: string[];
+    };
+    if (!Array.isArray(parsed.days) || parsed.days.length === 0) return null;
+    return {
+      days: parsed.days,
+      total: typeof parsed.total === 'number' ? parsed.total : 0,
+      availableYears: Array.isArray(parsed.availableYears) ? parsed.availableYears : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredSnapshot(
+  username: string,
+  yearParam: string,
+  snapshot: { days: ContributionDay[]; total: number; availableYears?: string[] }
+): void {
+  try {
+    window.localStorage.setItem(
+      `${STORAGE_PREFIX}:${username}:${yearParam}`,
+      JSON.stringify(snapshot)
+    );
+  } catch {
+    // Ignore quota/storage errors
+  }
+}
+
+async function fetchJsonWithTimeout(url: string, timeoutMs: number): Promise<unknown> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      throw new Error('Non-JSON response');
+    }
+    return await res.json();
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
   username,
   profileUrl,
@@ -50,74 +116,122 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hoveredDay, setHoveredDay] = useState<ContributionDay | null>(null);
   const cacheRef = useRef<Record<string, { days: ContributionDay[]; total: number }>>({});
+  const mountedRef = useRef(true);
 
-  // Discover available active contribution years dynamically from live GitHub API
   useEffect(() => {
-    let active = true;
-    fetch(`https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}`, {
-      cache: 'no-store',
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: ContributionResponse | null) => {
-        if (!active || !data?.total) return;
-        const yearsWithActivity = Object.entries(data.total)
-          .filter(([yr, count]) => /^\d{4}$/.test(yr) && Number(yr) >= 2018 && count > 0)
-          .map(([yr]) => yr)
-          .sort((a, b) => Number(b) - Number(a))
-          .slice(0, 4);
-        setAvailableYears(yearsWithActivity);
-      })
-      .catch(() => {
-        // Fallback silently to Last Year view
-      });
+    mountedRef.current = true;
     return () => {
-      active = false;
+      mountedRef.current = false;
     };
-  }, [username]);
+  }, []);
 
   const fetchContributions = useCallback(
     async (yearParam: string, manualRefresh = false) => {
-      const cached = !manualRefresh ? cacheRef.current[yearParam] : undefined;
-      if (cached) {
-        setDays(cached.days);
-        setTotalCount(cached.total);
+      const memCached = !manualRefresh ? cacheRef.current[yearParam] : undefined;
+      if (memCached) {
+        setDays(memCached.days);
+        setTotalCount(memCached.total);
         setHoveredDay(null);
         setStatus('ready');
         return;
       }
 
-      if (manualRefresh || Object.keys(cacheRef.current).length > 0) {
+      const stored = readStoredSnapshot(username, yearParam);
+      if (stored && !manualRefresh) {
+        cacheRef.current[yearParam] = { days: stored.days, total: stored.total };
+        setDays(stored.days);
+        setTotalCount(stored.total);
+        if (stored.availableYears && stored.availableYears.length > 0) {
+          setAvailableYears(stored.availableYears);
+        }
+        setStatus('ready');
+        setIsRefreshing(true);
+      } else if (manualRefresh || Object.keys(cacheRef.current).length > 0) {
         setIsRefreshing(true);
       } else {
         setStatus('loading');
       }
 
-      try {
-        const res = await fetch(
-          `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=${encodeURIComponent(yearParam)}`,
-          { cache: 'no-store' }
-        );
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data: ContributionResponse = await res.json();
-
-        const list = Array.isArray(data.contributions) ? data.contributions : [];
-        const key = yearParam === 'last' ? 'lastYear' : yearParam;
-        const total =
-          typeof data.total?.[key] === 'number'
-            ? data.total[key]
-            : list.reduce((sum, d) => sum + (d.count || 0), 0);
-
+      const applyData = (
+        list: ContributionDay[],
+        total: number,
+        years?: string[]
+      ) => {
+        if (!mountedRef.current) return;
         cacheRef.current[yearParam] = { days: list, total };
+        if (years && years.length > 0) {
+          setAvailableYears(years);
+        }
+        writeStoredSnapshot(username, yearParam, {
+          days: list,
+          total,
+          availableYears: years,
+        });
         setDays(list);
         setTotalCount(total);
         setHoveredDay(null);
         setStatus('ready');
-      } catch {
-        if (Object.keys(cacheRef.current).length === 0) {
+      };
+
+      try {
+        try {
+          // 1. Primary resilient server endpoint (GitHub official calendar + cache)
+          const serverUrl = `/api/github-contributions?y=${encodeURIComponent(yearParam)}${
+            manualRefresh ? '&refresh=1' : ''
+          }`;
+          const serverData = (await fetchJsonWithTimeout(
+            serverUrl,
+            9000
+          )) as ServerContributionPayload;
+          const list = Array.isArray(serverData.contributions) ? serverData.contributions : [];
+          if (list.length > 0) {
+            const total =
+              typeof serverData.total === 'number'
+                ? serverData.total
+                : list.reduce((sum, d) => sum + (d.count || 0), 0);
+            applyData(list, total, serverData.availableYears);
+            return;
+          }
+        } catch {
+          // Fall through to client fallback (handles static hosting or transient proxy issue)
+        }
+
+        // 2. Fallback direct client fetch (with 1 automatic retry)
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            const res = (await fetchJsonWithTimeout(
+              `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=${encodeURIComponent(yearParam)}`,
+              7000
+            )) as ContributionResponse;
+            const list = Array.isArray(res.contributions) ? res.contributions : [];
+            if (list.length > 0) {
+              const key = yearParam === 'last' ? 'lastYear' : yearParam;
+              const total =
+                typeof res.total?.[key] === 'number'
+                  ? res.total[key]
+                  : list.reduce((sum, d) => sum + (d.count || 0), 0);
+              const inferredYears = Array.from(
+                new Set(
+                  list
+                    .filter((d) => d.count > 0 && /^\d{4}-/.test(d.date))
+                    .map((d) => d.date.slice(0, 4))
+                )
+              ).sort((a, b) => Number(b) - Number(a));
+              applyData(list, total, inferredYears);
+              return;
+            }
+          } catch {
+            if (attempt === 0) {
+              await new Promise((r) => window.setTimeout(r, 600));
+            }
+          }
+        }
+
+        if (mountedRef.current && !stored && Object.keys(cacheRef.current).length === 0) {
           setStatus('error');
         }
       } finally {
-        setIsRefreshing(false);
+        if (mountedRef.current) setIsRefreshing(false);
       }
     },
     [username]
@@ -126,6 +240,10 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
   useEffect(() => {
     fetchContributions(selectedYear);
   }, [selectedYear, fetchContributions]);
+
+  const handleManualSync = () => {
+    fetchContributions(selectedYear, true);
+  };
 
   const { weeks, monthLabels, activeDaysCount, longestStreak, bestDay } = useMemo(() => {
     if (days.length === 0) {
@@ -233,7 +351,7 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
 
         <button
           type="button"
-          onClick={() => fetchContributions(selectedYear, true)}
+          onClick={handleManualSync}
           disabled={isRefreshing}
           title="Refresh live GitHub data"
           className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono-code text-[10px] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer disabled:opacity-60"
@@ -255,17 +373,27 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
           </div>
         </div>
       ) : status === 'error' || weeks.length === 0 ? (
-        <div className="flex items-center justify-between gap-3 rounded-[6px] border border-[var(--border-subtle)] px-4 py-3 font-mono-code text-xs text-[var(--text-muted)]">
-          <span>GitHub contribution graph unavailable right now.</span>
-          <a
-            href={profileUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline shrink-0"
-          >
-            <span>View @{username}</span>
-            <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-          </a>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--border-subtle)] px-4 py-3 font-mono-code text-xs text-[var(--text-muted)]">
+          <span>Unable to reach GitHub right now.</span>
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={handleManualSync}
+              className="inline-flex items-center gap-1 text-[var(--text-primary)] hover:underline cursor-pointer"
+            >
+              <RefreshCw className="w-3 h-3" aria-hidden="true" />
+              <span>Retry</span>
+            </button>
+            <a
+              href={profileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline shrink-0"
+            >
+              <span>View @{username}</span>
+              <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+            </a>
+          </div>
         </div>
       ) : (
         <div

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { TopProjectSlug } from '../data/topProjects';
 
 interface ProjectDiagramProps {
@@ -21,9 +21,38 @@ function BharatMargDiagram() {
 
   return (
     <div className="space-y-4">
+      {/* Crisp mobile cards so text stays 12px+ and readable without zooming */}
+      <div className="sm:hidden space-y-3">
+        <div className="grid grid-cols-3 gap-1.5 font-mono-code text-[11px] text-[var(--text-secondary)]">
+          {modes.map((m) => (
+            <div
+              key={m}
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1.5 text-center truncate"
+            >
+              {m}
+            </div>
+          ))}
+        </div>
+        <div className="text-center font-mono-code text-[11px] text-[var(--text-faint)]">↓</div>
+        <div className="rounded-lg border border-[var(--text-primary)]/40 bg-[var(--bg-canvas)] px-3.5 py-2.5 text-center space-y-0.5">
+          <p className="text-[13px] font-medium text-[var(--text-primary)]">Source Registry</p>
+          <p className="font-mono-code text-[11px] text-[var(--text-muted)]">
+            PostgreSQL + PostGIS · FastAPI
+          </p>
+        </div>
+        <div className="text-center font-mono-code text-[11px] text-[var(--text-faint)]">↓</div>
+        <div className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2.5 space-y-1">
+          <p className="text-[13px] font-medium text-[var(--text-primary)]">Evidence-Aware Atlas</p>
+          <p className="font-mono-code text-[11px] text-[var(--text-secondary)]">
+            Verified · Source-imported · Estimated
+          </p>
+        </div>
+      </div>
+
+      {/* Desktop / Tablet SVG */}
       <svg
         viewBox="0 0 640 200"
-        className="w-full h-auto block"
+        className="hidden sm:block w-full h-auto"
         role="img"
         aria-label="BharatMarg architecture diagram connecting six transport modes through PostGIS and FastAPI into an evidence-aware MapLibre atlas"
       >
@@ -35,7 +64,6 @@ function BharatMargDiagram() {
 
         <rect x="0" y="0" width="640" height="200" fill="url(#bm-dot-grid)" className="text-[var(--text-primary)]" />
 
-        {/* Left column: 6 Transport modes */}
         {modes.map((label, idx) => {
           const y = 24 + idx * 29;
           return (
@@ -54,7 +82,7 @@ function BharatMargDiagram() {
                 x="30"
                 y={y + 3.5}
                 fill="var(--text-secondary)"
-                fontSize="10"
+                fontSize="10.5"
                 fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
               >
                 {label}
@@ -71,7 +99,6 @@ function BharatMargDiagram() {
           );
         })}
 
-        {/* Middle node: Registry & PostGIS */}
         <rect
           x="224"
           y="58"
@@ -87,7 +114,7 @@ function BharatMargDiagram() {
           y="83"
           textAnchor="middle"
           fill="var(--text-primary)"
-          fontSize="11.5"
+          fontSize="12"
           fontWeight="500"
           fontFamily="ui-sans-serif, system-ui, sans-serif"
         >
@@ -99,7 +126,7 @@ function BharatMargDiagram() {
           y="112"
           textAnchor="middle"
           fill="var(--text-muted)"
-          fontSize="10"
+          fontSize="10.5"
           fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
         >
           PostgreSQL + PostGIS
@@ -109,17 +136,15 @@ function BharatMargDiagram() {
           y="128"
           textAnchor="middle"
           fill="var(--text-faint)"
-          fontSize="9.5"
+          fontSize="10"
           fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
         >
           FastAPI viewport queries
         </text>
 
-        {/* Connector to Atlas */}
         <path d="M398 100 L446 100" fill="none" stroke="var(--text-primary)" strokeWidth="1.1" />
         <path d="M441 96 L447 100 L441 104" fill="none" stroke="var(--text-primary)" strokeWidth="1.1" />
 
-        {/* Right node: Atlas layers */}
         <rect
           x="450"
           y="46"
@@ -134,7 +159,7 @@ function BharatMargDiagram() {
           x="468"
           y="70"
           fill="var(--text-primary)"
-          fontSize="11.5"
+          fontSize="12"
           fontWeight="500"
           fontFamily="ui-sans-serif, system-ui, sans-serif"
         >
@@ -158,7 +183,7 @@ function BharatMargDiagram() {
               x="484"
               y={item.y}
               fill="var(--text-secondary)"
-              fontSize="10"
+              fontSize="10.5"
               fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
             >
               {item.tag}
@@ -172,33 +197,29 @@ function BharatMargDiagram() {
 
 function NandedHealthDiagram() {
   return (
-    <div className="space-y-5">
-      {/* Compact reconciliation pipeline */}
-      <div className="flex flex-wrap items-center gap-2 font-mono-code text-[10.5px] text-[var(--text-muted)]">
-        <span className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[var(--text-primary)]">
-          114 sources · 24 datasets
-        </span>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2 font-mono-code text-[11px] text-[var(--text-muted)]">
+        <span>114 sources · 24 datasets</span>
         <span aria-hidden="true" className="text-[var(--text-faint)]">→</span>
-        <span className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1">
-          Audit · 116 repaired · 85 quarantined
-        </span>
+        <span>116 repaired · 85 quarantined</span>
         <span aria-hidden="true" className="text-[var(--text-faint)]">→</span>
-        <span className="rounded-[4px] border border-[var(--text-primary)]/40 bg-[var(--bg-canvas)] px-2.5 py-1 text-[var(--text-primary)]">
-          6,386 core + 432 ext. atlas
-        </span>
+        <span className="text-[var(--text-primary)] font-medium">6,386 core + 432 ext.</span>
       </div>
 
-      {/* Minimal proportional horizontal bars */}
       <div className="space-y-2.5 pt-1">
         {NANDED_COMPOSITION.map((row, idx) => (
-          <div key={row.label} className="grid grid-cols-[126px_1fr_48px] sm:grid-cols-[164px_1fr_60px] items-center gap-2.5 sm:gap-3">
+          <div
+            key={row.label}
+            className="grid grid-cols-[120px_1fr_44px] sm:grid-cols-[164px_1fr_56px] items-center gap-2.5 sm:gap-3"
+          >
             <span className="text-[12px] text-[var(--text-secondary)] truncate">{row.label}</span>
             <div className="h-[6px] w-full rounded-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] overflow-hidden">
               <div
-                className="h-full rounded-full transition-all"
+                className="h-full rounded-full"
                 style={{
                   width: `${Math.max(row.share, 1.5)}%`,
-                  backgroundColor: idx === 0 ? 'var(--text-primary)' : idx === 2 ? 'var(--accent)' : 'var(--text-muted)',
+                  backgroundColor:
+                    idx === 0 ? 'var(--text-primary)' : idx === 2 ? 'var(--accent)' : 'var(--text-muted)',
                   opacity: idx === 0 ? 0.9 : idx === 1 ? 0.65 : idx === 2 ? 0.95 : 0.45,
                 }}
               />
@@ -220,7 +241,7 @@ function AirlyticsDiagram() {
     { step: '03', title: 'Kafka', sub: 'KRaft buffer' },
     { step: '04', title: 'PySpark', sub: 'Bronze → Silver' },
     { step: '05', title: 'dbt + DuckDB', sub: 'Marts & tests' },
-    { step: '06', title: 'Streamlit', sub: 'Analytics UI' },
+    { step: '06', title: 'Portal UI', sub: 'Live Map + ECharts' },
   ];
 
   return (
@@ -228,14 +249,14 @@ function AirlyticsDiagram() {
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
         {stages.map((stage, idx) => (
           <div key={stage.step} className="relative flex items-center">
-            <div className="w-full rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-3 space-y-1">
-              <span className="block font-mono-code text-[9.5px] tabular-nums text-[var(--text-faint)]">
+            <div className="w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 space-y-1">
+              <span className="block font-mono-code text-[10px] tabular-nums text-[var(--text-faint)]">
                 {stage.step}
               </span>
-              <span className="block text-[12px] font-medium text-[var(--text-primary)] leading-tight">
+              <span className="block text-[12.5px] font-medium text-[var(--text-primary)] leading-tight">
                 {stage.title}
               </span>
-              <span className="block font-mono-code text-[9.5px] text-[var(--text-muted)] leading-tight">
+              <span className="block font-mono-code text-[10px] text-[var(--text-muted)] leading-tight">
                 {stage.sub}
               </span>
             </div>
@@ -251,7 +272,7 @@ function AirlyticsDiagram() {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-dashed border-[var(--border-subtle)] font-mono-code text-[10px] text-[var(--text-faint)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-dashed border-[var(--border-subtle)] font-mono-code text-[10.5px] text-[var(--text-faint)]">
         <span>Dead-letter validation + consecutive-miss guard on stage 02</span>
         <span className="text-[var(--text-muted)]">Docker Compose · $0 local</span>
       </div>
@@ -260,114 +281,142 @@ function AirlyticsDiagram() {
 }
 
 function AkathDiagram() {
+  const nodes = [
+    { title: 'Author Portal', sub1: 'Manuscript intake', sub2: 'Resubmissions' },
+    { title: 'Editorial CMS', sub1: 'Books & excerpts', sub2: 'Orders & audit logs' },
+    { title: 'Storefront', sub1: 'Server-quoted cart', sub2: 'Checkout & tracking' },
+    { title: 'Vachankatta', sub1: 'Essays & lists', sub2: 'Reader library' },
+  ];
+
   return (
-    <svg
-      viewBox="0 0 640 168"
-      className="w-full h-auto block"
-      role="img"
-      aria-label="Akath Publications publishing workflow connecting Author Workspace, CMS, dual runtime, and reader storefront"
-    >
-      {/* Top horizontal flow */}
-      {[
-        { x: 14, y: 26, w: 140, h: 68, title: 'Author Portal', sub1: 'Manuscript intake', sub2: 'Resubmissions' },
-        { x: 186, y: 26, w: 140, h: 68, title: 'Editorial CMS', sub1: 'Books & excerpts', sub2: 'Orders & audit logs' },
-        { x: 358, y: 26, w: 132, h: 68, title: 'Storefront', sub1: 'Server-quoted cart', sub2: 'Checkout & tracking' },
-        { x: 522, y: 26, w: 104, h: 68, title: 'Vachankatta', sub1: 'Essays & lists', sub2: 'Reader library' },
-      ].map((box, idx, arr) => (
-        <g key={box.title}>
-          <rect
-            x={box.x}
-            y={box.y}
-            width={box.w}
-            height={box.h}
-            rx="6"
-            fill="var(--bg-canvas)"
-            stroke={idx === 1 ? 'var(--text-primary)' : 'var(--border-strong)'}
-            strokeWidth={idx === 1 ? '1.2' : '1'}
-          />
-          <text
-            x={box.x + 12}
-            y={box.y + 24}
-            fill="var(--text-primary)"
-            fontSize="11.5"
-            fontWeight="500"
-            fontFamily="ui-sans-serif, system-ui, sans-serif"
-          >
-            {box.title}
-          </text>
-          <text
-            x={box.x + 12}
-            y={box.y + 42}
-            fill="var(--text-muted)"
-            fontSize="9.5"
-            fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-          >
-            {box.sub1}
-          </text>
-          <text
-            x={box.x + 12}
-            y={box.y + 56}
-            fill="var(--text-faint)"
-            fontSize="9.5"
-            fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-          >
-            {box.sub2}
-          </text>
-          {idx < arr.length - 1 && (
-            <g>
-              <line
-                x1={box.x + box.w}
-                y1={box.y + box.h / 2}
-                x2={arr[idx + 1].x - 2}
-                y2={box.y + box.h / 2}
-                stroke="var(--border-strong)"
-                strokeWidth="1.1"
-              />
-              <path
-                d={`M${arr[idx + 1].x - 7} ${box.y + box.h / 2 - 3.5} L${arr[idx + 1].x - 1} ${box.y + box.h / 2} L${arr[idx + 1].x - 7} ${box.y + box.h / 2 + 3.5}`}
-                fill="none"
-                stroke="var(--border-strong)"
-                strokeWidth="1.1"
-              />
-            </g>
-          )}
-        </g>
-      ))}
+    <div>
+      {/* Crisp mobile grid so text is never tiny */}
+      <div className="sm:hidden space-y-2.5">
+        <div className="grid grid-cols-2 gap-2">
+          {nodes.map((node, idx) => (
+            <div
+              key={node.title}
+              className={`rounded-lg border bg-[var(--bg-canvas)] p-2.5 space-y-0.5 ${
+                idx === 1 ? 'border-[var(--text-primary)]/45' : 'border-[var(--border-subtle)]'
+              }`}
+            >
+              <p className="text-[12.5px] font-medium text-[var(--text-primary)]">{node.title}</p>
+              <p className="font-mono-code text-[10.5px] text-[var(--text-muted)]">{node.sub1}</p>
+            </div>
+          ))}
+        </div>
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-center font-mono-code text-[11px] text-[var(--text-muted)]">
+          Express API (snapshot + Firebase) · Static GitHub Pages adapter
+        </div>
+      </div>
 
-      {/* Bottom dual runtime rail */}
-      <line x1="84" y1="94" x2="84" y2="118" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="3 3" />
-      <line x1="256" y1="94" x2="256" y2="118" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="3 3" />
-      <line x1="424" y1="94" x2="424" y2="118" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="3 3" />
-      <line x1="574" y1="94" x2="574" y2="118" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="3 3" />
-
-      <rect
-        x="14"
-        y="118"
-        width="612"
-        height="34"
-        rx="5"
-        fill="var(--bg-canvas)"
-        stroke="var(--border-subtle)"
-        strokeWidth="1"
-      />
-      <text
-        x="320"
-        y="139"
-        textAnchor="middle"
-        fill="var(--text-muted)"
-        fontSize="10"
-        fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+      {/* Desktop SVG */}
+      <svg
+        viewBox="0 0 640 168"
+        className="hidden sm:block w-full h-auto"
+        role="img"
+        aria-label="Akath Publications publishing workflow connecting Author Workspace, CMS, dual runtime, and reader storefront"
       >
-        Express API (snapshot + Firebase)  ·  Static GitHub Pages adapter
-      </text>
-    </svg>
+        {[
+          { x: 14, y: 26, w: 140, h: 68, ...nodes[0] },
+          { x: 186, y: 26, w: 140, h: 68, ...nodes[1] },
+          { x: 358, y: 26, w: 132, h: 68, ...nodes[2] },
+          { x: 522, y: 26, w: 104, h: 68, ...nodes[3] },
+        ].map((box, idx, arr) => (
+          <g key={box.title}>
+            <rect
+              x={box.x}
+              y={box.y}
+              width={box.w}
+              height={box.h}
+              rx="6"
+              fill="var(--bg-canvas)"
+              stroke={idx === 1 ? 'var(--text-primary)' : 'var(--border-strong)'}
+              strokeWidth={idx === 1 ? '1.2' : '1'}
+            />
+            <text
+              x={box.x + 12}
+              y={box.y + 24}
+              fill="var(--text-primary)"
+              fontSize="11.5"
+              fontWeight="500"
+              fontFamily="ui-sans-serif, system-ui, sans-serif"
+            >
+              {box.title}
+            </text>
+            <text
+              x={box.x + 12}
+              y={box.y + 42}
+              fill="var(--text-muted)"
+              fontSize="9.5"
+              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+            >
+              {box.sub1}
+            </text>
+            <text
+              x={box.x + 12}
+              y={box.y + 56}
+              fill="var(--text-faint)"
+              fontSize="9.5"
+              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+            >
+              {box.sub2}
+            </text>
+            {idx < arr.length - 1 && (
+              <g>
+                <line
+                  x1={box.x + box.w}
+                  y1={box.y + box.h / 2}
+                  x2={arr[idx + 1].x - 2}
+                  y2={box.y + box.h / 2}
+                  stroke="var(--border-strong)"
+                  strokeWidth="1.1"
+                />
+                <path
+                  d={`M${arr[idx + 1].x - 7} ${box.y + box.h / 2 - 3.5} L${arr[idx + 1].x - 1} ${box.y + box.h / 2} L${arr[idx + 1].x - 7} ${box.y + box.h / 2 + 3.5}`}
+                  fill="none"
+                  stroke="var(--border-strong)"
+                  strokeWidth="1.1"
+                />
+              </g>
+            )}
+          </g>
+        ))}
+
+        <line x1="84" y1="94" x2="84" y2="118" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="3 3" />
+        <line x1="256" y1="94" x2="256" y2="118" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="3 3" />
+        <line x1="424" y1="94" x2="424" y2="118" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="3 3" />
+        <line x1="574" y1="94" x2="574" y2="118" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="3 3" />
+
+        <rect
+          x="14"
+          y="118"
+          width="612"
+          height="34"
+          rx="5"
+          fill="var(--bg-canvas)"
+          stroke="var(--border-subtle)"
+          strokeWidth="1"
+        />
+        <text
+          x="320"
+          y="139"
+          textAnchor="middle"
+          fill="var(--text-muted)"
+          fontSize="10"
+          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+        >
+          Express API (snapshot + Firebase)  ·  Static GitHub Pages adapter
+        </text>
+      </svg>
+    </div>
   );
 }
 
-export const ProjectDiagram: React.FC<ProjectDiagramProps> = ({ slug, caption }) => {
+export const ProjectDiagram: React.FC<ProjectDiagramProps> = memo(({ slug, caption }) => {
   return (
-    <figure className="space-y-2.5">
-      <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5 overflow-hidden">
+    <figure className="space-y-2">
+      <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 sm:p-5 overflow-hidden">
         {slug === 'bharatmarg' && <BharatMargDiagram />}
         {slug === 'nanded-health' && <NandedHealthDiagram />}
         {slug === 'airlytics' && <AirlyticsDiagram />}
@@ -378,4 +427,6 @@ export const ProjectDiagram: React.FC<ProjectDiagramProps> = ({ slug, caption })
       </figcaption>
     </figure>
   );
-};
+});
+
+ProjectDiagram.displayName = 'ProjectDiagram';

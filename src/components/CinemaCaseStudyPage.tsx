@@ -140,7 +140,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
       <FrameGutters />
 
       {/* Sticky Minimal Article Header with Live Reading Progress */}
-      <header className="sticky top-0 z-30 w-full bg-[var(--bg-canvas)]/88 backdrop-blur-md no-print">
+      <header className="sticky top-0 z-30 w-full bg-[var(--bg-canvas)]/96 md:bg-[var(--bg-canvas)]/88 md:backdrop-blur-md border-b border-[var(--border-subtle)]/75 [transform:translateZ(0)] no-print">
         <div className="relative mx-auto flex h-13 w-full max-w-[48rem] items-center justify-between gap-3 px-5 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <button

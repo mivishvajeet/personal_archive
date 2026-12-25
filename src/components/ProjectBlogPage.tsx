@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -7,18 +7,10 @@ import {
   Check,
   ChevronDown,
   Copy,
-  FileText,
   FolderTree,
-  GitFork,
   Github,
-  Layers,
-  ListChecks,
   Moon,
-  Search,
-  Sparkles,
-  Star,
   Sun,
-  X,
 } from 'lucide-react';
 import {
   GithubRepoSnapshot,
@@ -48,8 +40,6 @@ interface ProjectBlogPageProps {
   onBack: () => void;
   onOpenProject: (slug: TopProject['slug']) => void;
 }
-
-type ChapterFocusMode = 'all' | 'visuals' | 'specs';
 
 function renderInlineMarkdown(
   text: string,
@@ -183,11 +173,11 @@ function renderInlineMarkdown(
   return nodes;
 }
 
-const InteractiveCodeBlock: React.FC<{
+const CodeBlockView: React.FC<{
   lang: string;
   code: string;
   isTree: boolean;
-}> = ({ lang, code, isTree }) => {
+}> = memo(({ lang, code, isTree }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
@@ -197,16 +187,16 @@ const InteractiveCodeBlock: React.FC<{
   };
 
   return (
-    <div className="my-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/45 overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-3.5 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)]/65">
-        <div className="flex items-center gap-2 font-mono-code text-[10.5px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+    <div className="my-4 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/40 overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-3.5 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)]/60">
+        <div className="flex items-center gap-2 font-mono-code text-[11px] text-[var(--text-muted)]">
           {isTree && <FolderTree className="w-3.5 h-3.5" aria-hidden="true" />}
-          <span>{isTree ? 'Repository Structure' : lang || 'code'}</span>
+          <span>{isTree ? 'Structure' : lang || 'code'}</span>
         </div>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 font-mono-code text-[10.5px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1 font-mono-code text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer touch-manipulation"
         >
           {copied ? (
             <>
@@ -221,213 +211,76 @@ const InteractiveCodeBlock: React.FC<{
           )}
         </button>
       </div>
-      <pre className="overflow-x-auto px-4 py-3.5 font-mono-code text-[12px] leading-[1.65] text-[var(--text-primary)]">
+      <pre className="overflow-x-auto px-3.5 sm:px-4 py-3 font-mono-code text-[11.5px] sm:text-[12px] leading-[1.65] text-[var(--text-primary)]">
         <code>{code}</code>
       </pre>
     </div>
   );
-};
+});
 
-const InteractiveChecklistBlock: React.FC<{
-  items: Array<{ checked: boolean; text: string }>;
-  githubUrl: string;
-  branch: string;
-  keyPrefix: string;
-  onJumpAnchor: (anchor: string) => void;
-}> = ({ items, githubUrl, branch, keyPrefix, onJumpAnchor }) => {
-  const [filter, setFilter] = useState<'all' | 'done' | 'open'>('all');
-  const completed = items.filter((i) => i.checked).length;
-  const pct = items.length > 0 ? Math.round((completed / items.length) * 100) : 0;
+CodeBlockView.displayName = 'CodeBlockView';
 
-  const visibleItems = items.filter((item) => {
-    if (filter === 'done') return item.checked;
-    if (filter === 'open') return !item.checked;
-    return true;
-  });
-
-  return (
-    <div className="my-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)]/40">
-        <div className="flex items-center gap-3">
-          <ListChecks className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
-          <div className="space-y-1">
-            <div className="flex items-baseline gap-2 font-mono-code text-[11px] tabular-nums">
-              <span className="font-medium text-[var(--text-primary)]">
-                {completed} / {items.length} shipped
-              </span>
-              <span className="text-[var(--text-faint)]">({pct}%)</span>
-            </div>
-            <div className="h-[3px] w-40 rounded-full bg-[var(--bg-secondary)] overflow-hidden">
-              <div
-                className="h-full bg-[var(--text-primary)] transition-all duration-500"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 font-mono-code text-[11px]">
-          {(['all', 'done', 'open'] as const).map((tab) => {
-            const active = filter === tab;
-            const label = tab === 'all' ? 'All' : tab === 'done' ? 'Completed' : 'Planned';
-            return (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setFilter(tab)}
-                className={`pb-0.5 cursor-pointer transition-colors ${
-                  active
-                    ? 'text-[var(--text-primary)] underline underline-offset-4'
-                    : 'text-[var(--text-faint)] hover:text-[var(--text-secondary)]'
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <ul className="divide-y divide-[var(--border-subtle)]/70">
-        {visibleItems.map((item, idx) => (
-          <li
-            key={`${keyPrefix}-chk-${idx}`}
-            className="flex items-start gap-3 px-4 py-2.5 text-[14px] leading-[1.6]"
-          >
-            <span
-              className={`mt-1 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border ${
-                item.checked
-                  ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-canvas)]'
-                  : 'border-[var(--border-strong)] text-transparent'
-              }`}
-              aria-hidden="true"
-            >
-              <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
-            </span>
-            <span className={item.checked ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}>
-              {renderInlineMarkdown(
-                item.text,
-                githubUrl,
-                branch,
-                `${keyPrefix}-chk-${idx}`,
-                onJumpAnchor
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-};
-
-const InteractiveTableBlock: React.FC<{
+const TableBlockView: React.FC<{
   headers: string[];
   rows: string[][];
   githubUrl: string;
   branch: string;
   keyPrefix: string;
   onJumpAnchor: (anchor: string) => void;
-}> = ({ headers, rows, githubUrl, branch, keyPrefix, onJumpAnchor }) => {
-  const [query, setQuery] = useState('');
-  const searchable = rows.length >= 6;
-
-  const filteredRows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((row) => row.some((cell) => cell.toLowerCase().includes(q)));
-  }, [query, rows]);
-
-  return (
-    <div className="my-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
-      {searchable && (
-        <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)]/35">
-          <div className="flex flex-1 items-center gap-2">
-            <Search className="w-3.5 h-3.5 text-[var(--text-faint)] shrink-0" aria-hidden="true" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Filter ${rows.length} rows…`}
-              className="w-full bg-transparent font-mono-code text-[11.5px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none"
-            />
-          </div>
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery('')}
-              aria-label="Clear table filter"
-              className="text-[var(--text-faint)] hover:text-[var(--text-primary)] cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      )}
-
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left text-[13.5px]">
-          <thead>
-            <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)]/45">
-              {headers.map((header, hi) => (
-                <th
-                  key={`${keyPrefix}-th-${hi}`}
-                  className="px-3.5 py-2.5 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--text-muted)] whitespace-nowrap"
+}> = memo(({ headers, rows, githubUrl, branch, keyPrefix, onJumpAnchor }) => (
+  <div className="my-4 w-full min-w-0 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
+    <div className="w-full overflow-x-auto [-webkit-overflow-scrolling:touch]">
+      <table className="w-full min-w-[440px] border-collapse text-left text-[13px] sm:text-[13.5px]">
+        <thead>
+          <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)]/45">
+            {headers.map((header, hi) => (
+              <th
+                key={`${keyPrefix}-th-${hi}`}
+                className="px-3 sm:px-3.5 py-2.5 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)] whitespace-nowrap"
+              >
+                {renderInlineMarkdown(
+                  header,
+                  githubUrl,
+                  branch,
+                  `${keyPrefix}-th-${hi}`,
+                  onJumpAnchor
+                )}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[var(--border-subtle)]/75">
+          {rows.map((row, ri) => (
+            <tr key={`${keyPrefix}-tr-${ri}`}>
+              {headers.map((_, ci) => (
+                <td
+                  key={`${keyPrefix}-td-${ri}-${ci}`}
+                  className={`px-3 sm:px-3.5 py-2.5 align-top leading-[1.55] break-words ${
+                    ci === 0
+                      ? 'font-medium text-[var(--text-primary)] whitespace-nowrap sm:whitespace-normal'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
                 >
                   {renderInlineMarkdown(
-                    header,
+                    row[ci] ?? '',
                     githubUrl,
                     branch,
-                    `${keyPrefix}-th-${hi}`,
+                    `${keyPrefix}-td-${ri}-${ci}`,
                     onJumpAnchor
                   )}
-                </th>
+                </td>
               ))}
             </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border-subtle)]/75">
-            {filteredRows.map((row, ri) => (
-              <tr
-                key={`${keyPrefix}-tr-${ri}`}
-                className="transition-colors hover:bg-[var(--bg-secondary)]/30"
-              >
-                {headers.map((_, ci) => (
-                  <td
-                    key={`${keyPrefix}-td-${ri}-${ci}`}
-                    className={`px-3.5 py-2.5 align-top leading-[1.55] ${
-                      ci === 0
-                        ? 'font-medium text-[var(--text-primary)]'
-                        : 'text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    {renderInlineMarkdown(
-                      row[ci] ?? '',
-                      githubUrl,
-                      branch,
-                      `${keyPrefix}-td-${ri}-${ci}`,
-                      onJumpAnchor
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
-            {filteredRows.length === 0 && (
-              <tr>
-                <td
-                  colSpan={Math.max(1, headers.length)}
-                  className="px-3.5 py-4 text-center font-mono-code text-[11.5px] text-[var(--text-faint)]"
-                >
-                  No rows match “{query}”
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
     </div>
-  );
-};
+  </div>
+));
 
-const InteractiveDetailsBlock: React.FC<{
+TableBlockView.displayName = 'TableBlockView';
+
+const DetailsBlockView: React.FC<{
   summary: string;
   blocks: ReadmeBlock[];
   githubUrl: string;
@@ -435,52 +288,48 @@ const InteractiveDetailsBlock: React.FC<{
   theme: 'dark' | 'light';
   keyPrefix: string;
   onJumpAnchor: (anchor: string) => void;
-}> = ({ summary, blocks, githubUrl, branch, theme, keyPrefix, onJumpAnchor }) => {
-  const containsVisual = blocks.some(
-    (b) => b.type === 'figure' || b.type === 'picture' || b.type === 'tour-gallery'
-  );
-  // Auto-open visual walkthrough accordions (e.g. Airlytics walkthrough GIF) so README animations appear immediately
-  const [isOpen, setIsOpen] = useState(containsVisual);
+}> = memo(({ summary, blocks, githubUrl, branch, theme, keyPrefix, onJumpAnchor }) => {
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <div className="my-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
+    <div className="my-4 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
       <button
         type="button"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--bg-secondary)]/55 cursor-pointer"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--bg-secondary)]/50 cursor-pointer touch-manipulation"
       >
         <span className="text-[13.5px] font-medium text-[var(--text-primary)]">
           {renderInlineMarkdown(summary, githubUrl, branch, `${keyPrefix}-sum`, onJumpAnchor)}
         </span>
         <ChevronDown
-          className={`w-4 h-4 shrink-0 text-[var(--text-muted)] transition-transform duration-300 ${
+          className={`w-4 h-4 shrink-0 text-[var(--text-muted)] transition-transform duration-200 ${
             isOpen ? 'rotate-180 text-[var(--text-primary)]' : 'rotate-0'
           }`}
           aria-hidden="true"
         />
       </button>
 
-      <div className="vd-accordion" data-open={isOpen ? 'true' : 'false'}>
-        <div className="vd-accordion-inner">
-          <div className="border-t border-[var(--border-subtle)] px-4 py-3.5 space-y-3">
-            {blocks.map((subBlock, idx) => (
-              <ReadmeBlockRenderer
-                key={`${keyPrefix}-det-${idx}`}
-                block={subBlock}
-                githubUrl={githubUrl}
-                branch={branch}
-                theme={theme}
-                keyPrefix={`${keyPrefix}-det-${idx}`}
-                onJumpAnchor={onJumpAnchor}
-              />
-            ))}
-          </div>
+      {isOpen && (
+        <div className="border-t border-[var(--border-subtle)] px-4 py-3.5 space-y-3">
+          {blocks.map((subBlock, idx) => (
+            <ReadmeBlockRenderer
+              key={`${keyPrefix}-det-${idx}`}
+              block={subBlock}
+              githubUrl={githubUrl}
+              branch={branch}
+              theme={theme}
+              keyPrefix={`${keyPrefix}-det-${idx}`}
+              onJumpAnchor={onJumpAnchor}
+            />
+          ))}
         </div>
-      </div>
+      )}
     </div>
   );
-};
+});
+
+DetailsBlockView.displayName = 'DetailsBlockView';
 
 const ReadmeBlockRenderer: React.FC<{
   block: ReadmeBlock;
@@ -489,20 +338,20 @@ const ReadmeBlockRenderer: React.FC<{
   theme: 'dark' | 'light';
   keyPrefix: string;
   onJumpAnchor: (anchor: string) => void;
-}> = ({ block, githubUrl, branch, theme, keyPrefix, onJumpAnchor }) => {
+}> = memo(({ block, githubUrl, branch, theme, keyPrefix, onJumpAnchor }) => {
   switch (block.type) {
     case 'subheading':
       return block.level === 3 ? (
         <h3
           id={`sub-${block.id}`}
-          className="pt-5 pb-1 text-[17px] sm:text-[18px] font-medium tracking-[-0.015em] text-[var(--text-primary)] scroll-mt-24"
+          className="pt-4 pb-0.5 text-[17px] sm:text-[18px] font-medium tracking-[-0.015em] text-[var(--text-primary)] scroll-mt-20"
         >
           {renderInlineMarkdown(block.text, githubUrl, branch, keyPrefix, onJumpAnchor)}
         </h3>
       ) : (
         <h4
           id={`sub-${block.id}`}
-          className="pt-3 text-[15px] font-medium text-[var(--text-primary)] scroll-mt-24"
+          className="pt-2.5 text-[15px] font-medium text-[var(--text-primary)] scroll-mt-20"
         >
           {renderInlineMarkdown(block.text, githubUrl, branch, keyPrefix, onJumpAnchor)}
         </h4>
@@ -510,7 +359,7 @@ const ReadmeBlockRenderer: React.FC<{
 
     case 'paragraph':
       return (
-        <p className="text-[15px] sm:text-[15.5px] leading-[1.78] text-[var(--text-secondary)]">
+        <p className="text-[15px] sm:text-[15.5px] leading-[1.76] text-[var(--text-secondary)]">
           {renderInlineMarkdown(block.text, githubUrl, branch, keyPrefix, onJumpAnchor)}
         </p>
       );
@@ -526,7 +375,7 @@ const ReadmeBlockRenderer: React.FC<{
               lightSrc: block.media.lightSrc,
               darkSrc: block.media.darkSrc,
               alt: block.media.alt,
-              title: block.media.insight?.headline || block.media.alt,
+              title: block.media.alt,
               description: block.media.caption,
               insight: block.media.insight,
             },
@@ -544,7 +393,7 @@ const ReadmeBlockRenderer: React.FC<{
               id: `${keyPrefix}-fig`,
               lightSrc: block.src,
               alt: block.alt,
-              title: block.insight?.headline || block.alt,
+              title: block.alt,
               description: block.caption,
               insight: block.insight,
             },
@@ -565,17 +414,34 @@ const ReadmeBlockRenderer: React.FC<{
       return <MermaidFlowDiagram graph={block.graph} />;
 
     case 'code':
-      return <InteractiveCodeBlock lang={block.lang} code={block.code} isTree={block.isTree} />;
+      return <CodeBlockView lang={block.lang} code={block.code} isTree={block.isTree} />;
 
     case 'checklist':
       return (
-        <InteractiveChecklistBlock
-          items={block.items}
-          githubUrl={githubUrl}
-          branch={branch}
-          keyPrefix={keyPrefix}
-          onJumpAnchor={onJumpAnchor}
-        />
+        <ul className="space-y-2 pl-1">
+          {block.items.map((item, idx) => (
+            <li
+              key={`${keyPrefix}-chk-${idx}`}
+              className="flex items-start gap-2.5 text-[14.5px] leading-[1.68]"
+            >
+              <span
+                className="font-mono-code text-[11px] mt-1 shrink-0 text-[var(--text-faint)] select-none"
+                aria-hidden="true"
+              >
+                {item.checked ? '✓' : '·'}
+              </span>
+              <span className={item.checked ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}>
+                {renderInlineMarkdown(
+                  item.text,
+                  githubUrl,
+                  branch,
+                  `${keyPrefix}-chk-${idx}`,
+                  onJumpAnchor
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
       );
 
     case 'list': {
@@ -604,8 +470,8 @@ const ReadmeBlockRenderer: React.FC<{
 
     case 'callout':
       return (
-        <div className="my-4 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-secondary)]/55 px-4 sm:px-5 py-3.5 space-y-1.5">
-          <p className="font-mono-code text-[10px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+        <div className="my-4 rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-secondary)]/45 px-4 sm:px-5 py-3.5 space-y-1.5">
+          <p className="font-mono-code text-[10.5px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
             {block.kind}
           </p>
           {block.lines.map((line, li) => (
@@ -632,7 +498,7 @@ const ReadmeBlockRenderer: React.FC<{
 
     case 'table':
       return (
-        <InteractiveTableBlock
+        <TableBlockView
           headers={block.headers}
           rows={block.rows}
           githubUrl={githubUrl}
@@ -644,7 +510,7 @@ const ReadmeBlockRenderer: React.FC<{
 
     case 'details':
       return (
-        <InteractiveDetailsBlock
+        <DetailsBlockView
           summary={block.summary}
           blocks={block.blocks}
           githubUrl={githubUrl}
@@ -658,7 +524,56 @@ const ReadmeBlockRenderer: React.FC<{
     case 'divider':
       return <hr className="my-6 border-0 border-t border-[var(--border-subtle)]" />;
   }
-};
+});
+
+ReadmeBlockRenderer.displayName = 'ReadmeBlockRenderer';
+
+const ChapterSection: React.FC<{
+  chapter: ReadmeChapter;
+  showDiagram: boolean;
+  project: TopProject;
+  repoUrl: string;
+  branch: string;
+  theme: 'dark' | 'light';
+  onJumpAnchor: (anchor: string) => void;
+}> = memo(({ chapter, showDiagram, project, repoUrl, branch, theme, onJumpAnchor }) => (
+  <section
+    id={chapter.id}
+    data-chapter-id={chapter.id}
+    className="py-8 sm:py-9 space-y-4 scroll-mt-16"
+  >
+    <div className="flex items-baseline gap-3 min-w-0">
+      <span className="font-mono-code text-[11px] tabular-nums text-[var(--text-faint)] shrink-0">
+        {chapter.index}
+      </span>
+      <h2 className="text-[20px] sm:text-[23px] font-normal tracking-[-0.024em] text-[var(--text-primary)]">
+        {chapter.title}
+      </h2>
+    </div>
+
+    <div className="space-y-4">
+      {chapter.blocks.map((block, bIdx) => (
+        <ReadmeBlockRenderer
+          key={`${chapter.id}-b-${bIdx}`}
+          block={block}
+          githubUrl={repoUrl}
+          branch={branch}
+          theme={theme}
+          keyPrefix={`${chapter.id}-b-${bIdx}`}
+          onJumpAnchor={onJumpAnchor}
+        />
+      ))}
+    </div>
+
+    {showDiagram && (
+      <div className="pt-2">
+        <ProjectDiagram slug={project.slug} caption={project.figureCaption} />
+      </div>
+    )}
+  </section>
+));
+
+ChapterSection.displayName = 'ChapterSection';
 
 export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
   project,
@@ -669,17 +584,14 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
   onBack,
   onOpenProject,
 }) => {
-  const [readProgress, setReadProgress] = useState(0);
-  const [focusMode, setFocusMode] = useState<ChapterFocusMode>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const activeChapterRef = useRef<string>('');
   const [tocOpen, setTocOpen] = useState(false);
   const [activeChapterId, setActiveChapterId] = useState<string>('');
 
   const repoUrl = liveRepo?.htmlUrl || project.githubUrl;
   const liveSite = liveRepo?.homepage || project.liveUrl;
   const language = liveRepo?.language || project.primaryLanguage;
-  const stars = liveRepo?.stars ?? project.stars;
-  const forks = liveRepo?.forks ?? project.forks;
   const pushedAt = liveRepo?.pushedAt || project.pushedAt;
   const bundled = BUNDLED_README_SNAPSHOTS[project.slug];
   const branch = liveRepo?.defaultBranch || bundled?.defaultBranch || 'main';
@@ -688,99 +600,100 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
       ? liveRepo.readme
       : bundled?.readme || '';
 
-  const langs =
-    liveRepo && liveRepo.languages.length > 0
-      ? liveRepo.languages
-      : project.fallbackLanguages;
-
   const parsedDoc: ParsedReadmeDocument = useMemo(
     () => parseReadmeDocument(rawReadme, repoUrl, branch),
     [rawReadme, repoUrl, branch]
   );
 
-  // Pick one chapter where ProjectDiagram embeds seamlessly as an interactive system explorer
+  // Pick one chapter where ProjectDiagram embeds cleanly as a system overview
   const diagramAnchorChapterId = useMemo(() => {
     const preferred = parsedDoc.chapters.find((c) => {
       const t = c.title.toLowerCase();
       if (project.slug === 'nanded-health') return t.includes('map') || t.includes('data');
-      return t.includes('architecture') || t.includes('explore') || t.includes('application areas');
+      return t.includes('architecture') || t.includes('application areas');
     });
     return preferred?.id || parsedDoc.chapters[0]?.id || '';
   }, [parsedDoc.chapters, project.slug]);
 
-  const filteredChapters: ReadmeChapter[] = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return parsedDoc.chapters.filter((ch) => {
-      if (focusMode === 'visuals') {
-        if (ch.category !== 'visuals' && ch.category !== 'architecture' && !ch.hasInteractiveDiagram) {
-          return false;
-        }
-      } else if (focusMode === 'specs') {
-        if (ch.category !== 'usage' && ch.category !== 'architecture' && ch.category !== 'reference') {
-          return false;
+  // Reset scroll cleanly when switching between projects
+  useEffect(() => {
+    setTocOpen(false);
+    const firstId = parsedDoc.chapters[0]?.id || '';
+    activeChapterRef.current = firstId;
+    setActiveChapterId(firstId);
+    if (progressBarRef.current) {
+      progressBarRef.current.style.transform = 'scaleX(0)';
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [project.slug, parsedDoc.chapters]);
+
+  // Escape closes TOC dropdown first, otherwise navigates back cleanly
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (tocOpen) {
+          setTocOpen(false);
+        } else {
+          onBack();
         }
       }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onBack, tocOpen]);
 
-      if (!q) return true;
-      if (ch.title.toLowerCase().includes(q)) return true;
-      return ch.blocks.some((b) => {
-        if (b.type === 'paragraph') return b.text.toLowerCase().includes(q);
-        if (b.type === 'subheading') return b.text.toLowerCase().includes(q);
-        if (b.type === 'list') return b.items.some((i) => i.toLowerCase().includes(q));
-        if (b.type === 'checklist') return b.items.some((i) => i.text.toLowerCase().includes(q));
-        if (b.type === 'code') return b.code.toLowerCase().includes(q);
-        if (b.type === 'table') {
-          return (
-            b.headers.some((h) => h.toLowerCase().includes(q)) ||
-            b.rows.some((r) => r.some((c) => c.toLowerCase().includes(q)))
-          );
-        }
-        return false;
-      });
-    });
-  }, [focusMode, parsedDoc.chapters, searchQuery]);
-
-  // Reset filters & scroll cleanly only when switching projects (not when liveRepo refreshes)
-  useEffect(() => {
-    setFocusMode('all');
-    setSearchQuery('');
-    setTocOpen(false);
-    setActiveChapterId(parsedDoc.chapters[0]?.id || '');
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project.slug]);
-
-  // Scroll progress tracking + chapter scroll-spy via rAF
+  // Zero-rerender GPU progress bar driven by rAF + ref (never calls setState during scroll)
   useEffect(() => {
     let rafId = 0;
-    const updateScroll = () => {
+    const updateProgress = () => {
       rafId = 0;
+      const bar = progressBarRef.current;
+      if (!bar) return;
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const pct = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
-      setReadProgress(pct);
-
-      const triggerY = window.scrollY + 140;
-      let current = filteredChapters[0]?.id || '';
-      for (const ch of filteredChapters) {
-        const el = document.getElementById(ch.id);
-        if (el && el.offsetTop <= triggerY) {
-          current = ch.id;
-        }
-      }
-      if (current) setActiveChapterId(current);
+      const ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+      bar.style.transform = `scaleX(${ratio})`;
     };
 
     const onScroll = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(updateScroll);
+      if (!rafId) rafId = window.requestAnimationFrame(updateProgress);
     };
 
-    updateScroll();
+    updateProgress();
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
     };
-  }, [filteredChapters]);
+  }, []);
+
+  // Layout-free IntersectionObserver for active chapter indicator
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined' || parsedDoc.chapters.length === 0) return;
+    const sections = parsedDoc.chapters
+      .map((ch) => document.getElementById(ch.id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (sections.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const id = entry.target.getAttribute('data-chapter-id') || entry.target.id;
+            if (id && id !== activeChapterRef.current) {
+              activeChapterRef.current = id;
+              setActiveChapterId(id);
+            }
+          }
+        }
+      },
+      { rootMargin: '-18% 0px -70% 0px', threshold: 0 }
+    );
+
+    sections.forEach((sec) => observer.observe(sec));
+    return () => observer.disconnect();
+  }, [parsedDoc.chapters]);
 
   const jumpToChapter = useCallback(
     (rawAnchor: string) => {
@@ -789,13 +702,10 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
         (c) => c.id === rawAnchor || c.slugAnchor === normalized || c.slugAnchor.includes(normalized)
       );
       if (matchedChapter) {
-        // Ensure chapter is visible if currently filtered out
-        setFocusMode('all');
-        setSearchQuery('');
         setTocOpen(false);
-        window.requestAnimationFrame(() => {
-          document.getElementById(matchedChapter.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
+        document
+          .getElementById(matchedChapter.id)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
       const subEl = document.getElementById(`sub-${normalized}`);
@@ -807,7 +717,8 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
     [parsedDoc.chapters]
   );
 
-  const activeChapterObj = parsedDoc.chapters.find((c) => c.id === activeChapterId) ?? parsedDoc.chapters[0];
+  const activeChapterObj =
+    parsedDoc.chapters.find((c) => c.id === activeChapterId) ?? parsedDoc.chapters[0];
   const heroSubtitle = project.nativeTitle || parsedDoc.subtitle;
   const heroLead =
     liveRepo?.description && liveRepo.description.trim().length > 20
@@ -818,26 +729,25 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
     <div className="vd-page-enter relative min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
       <FrameGutters />
 
-      {/* Top Reading HUD */}
-      <header className="sticky top-0 z-40 bg-[var(--bg-canvas)]/88 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-[48rem] items-center justify-between gap-2 px-4 sm:px-6">
+      {/* Calm single-row sticky header (opaque on mobile to prevent backdrop-blur scroll stutter) */}
+      <header className="sticky top-0 z-40 bg-[var(--bg-canvas)]/96 md:bg-[var(--bg-canvas)]/88 md:backdrop-blur-md border-b border-[var(--border-subtle)]/75 [transform:translateZ(0)]">
+        <div className="relative mx-auto flex h-14 max-w-[48rem] items-center justify-between gap-2 px-4 sm:px-6">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[7px] px-2 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] shrink-0"
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[7px] px-2 -ml-2 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] shrink-0 touch-manipulation"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Back</span>
           </button>
 
-          {/* Interactive Chapter Selector Switcher */}
           {parsedDoc.chapters.length > 0 && (
             <div className="relative min-w-0">
               <button
                 type="button"
                 aria-expanded={tocOpen}
                 onClick={() => setTocOpen((prev) => !prev)}
-                className="inline-flex max-w-[190px] sm:max-w-[300px] items-center gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono-code text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+                className="inline-flex h-9 max-w-[190px] sm:max-w-[300px] items-center gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 font-mono-code text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer touch-manipulation"
               >
                 <span className="text-[var(--text-faint)] tabular-nums shrink-0">
                   {activeChapterObj?.index || '01'}
@@ -859,12 +769,9 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
                     aria-hidden="true"
                   />
                   <nav
-                    aria-label="Chapter jump menu"
-                    className="vd-modal-panel absolute left-1/2 -translate-x-1/2 top-full mt-2 z-40 w-[300px] sm:w-[340px] max-h-[64vh] overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2 shadow-xl"
+                    aria-label="Jump to section"
+                    className="vd-modal-panel fixed inset-x-4 top-15 z-40 mx-auto max-w-[340px] sm:absolute sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:top-full sm:mt-2 sm:w-[320px] max-h-[60vh] overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-1.5 shadow-xl"
                   >
-                    <p className="px-2.5 py-1.5 font-mono-code text-[10px] uppercase tracking-[0.14em] text-[var(--text-faint)]">
-                      Jump to chapter ({parsedDoc.chapters.length})
-                    </p>
                     <ul className="space-y-0.5">
                       {parsedDoc.chapters.map((ch) => {
                         const isCur = ch.id === activeChapterId;
@@ -873,7 +780,7 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
                             <button
                               type="button"
                               onClick={() => jumpToChapter(ch.id)}
-                              className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[12.5px] transition-colors cursor-pointer ${
+                              className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[12.5px] transition-colors cursor-pointer touch-manipulation ${
                                 isCur
                                   ? 'bg-[var(--bg-secondary)] font-medium text-[var(--text-primary)]'
                                   : 'text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]/55 hover:text-[var(--text-primary)]'
@@ -885,8 +792,8 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
                                 </span>
                                 <span className="truncate">{ch.title}</span>
                               </span>
-                              <span className="font-mono-code text-[10px] tabular-nums text-[var(--text-faint)] shrink-0">
-                                {ch.visualCount > 0 ? `${ch.visualCount} fig` : `${ch.readingMinutes}m`}
+                              <span className="font-mono-code text-[10.5px] tabular-nums text-[var(--text-faint)] shrink-0">
+                                {ch.readingMinutes}m
                               </span>
                             </button>
                           </li>
@@ -899,60 +806,49 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
             </div>
           )}
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="hidden sm:inline font-mono-code text-[10.5px] tabular-nums text-[var(--text-faint)]">
-              {Math.round(readProgress * 100)}%
-            </span>
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="vd-chip h-8 w-8 cursor-pointer"
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-3.5 h-3.5" aria-hidden="true" />
-              ) : (
-                <Moon className="w-3.5 h-3.5" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </div>
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="vd-chip h-9 w-9 cursor-pointer touch-manipulation shrink-0"
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+          </button>
 
-        {/* Hairline Scroll Progress Track */}
-        <div className="h-[1.5px] w-full bg-transparent">
+          {/* GPU Scroll Progress Hairline */}
           <div
-            className="h-full bg-[var(--text-primary)] origin-left transition-transform duration-100"
-            style={{ transform: `scaleX(${readProgress})` }}
+            ref={progressBarRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 -bottom-[1px] h-[1.5px] origin-left bg-[var(--text-primary)] will-change-transform"
+            style={{ transform: 'scaleX(0)' }}
           />
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-[48rem] px-5 sm:px-6 pt-10 pb-20">
+      <main className="relative z-10 mx-auto max-w-[48rem] px-4 sm:px-6 pt-8 sm:pt-10 pb-20">
         <article>
-          {/* ===============================================================
-              EDITORIAL MASTHEAD
-             =============================================================== */}
-          <header className="space-y-4 pb-8 border-b border-[var(--border-subtle)]">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-faint)] tabular-nums">
-              <span>Case Essay {project.index}</span>
+          {/* Editorial Masthead */}
+          <header className="space-y-4 pb-7 border-b border-[var(--border-subtle)]">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--text-faint)] tabular-nums">
+              <span>Project {project.index}</span>
               <span aria-hidden="true">·</span>
               <span>{project.year}</span>
               <span aria-hidden="true">·</span>
-              <span>{parsedDoc.totalMinutes} min interactive read</span>
-              {parsedDoc.totalVisuals > 0 && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{parsedDoc.totalVisuals} animated visuals</span>
-                </>
-              )}
+              <span>{language}</span>
+              <span aria-hidden="true">·</span>
+              <span>{parsedDoc.totalMinutes} min read</span>
             </div>
 
             <div className="space-y-1.5">
-              <h1 className="font-sans text-[30px] sm:text-[42px] font-normal leading-[1.08] tracking-[-0.032em] text-[var(--text-primary)]">
+              <h1 className="font-sans text-[28px] sm:text-[40px] font-normal leading-[1.08] tracking-[-0.032em] text-[var(--text-primary)] text-balance">
                 {project.title}
               </h1>
               {heroSubtitle && (
-                <p className="font-serif-editorial text-[20px] sm:text-[23px] leading-snug text-[var(--text-muted)]">
+                <p className="font-serif-editorial text-[19px] sm:text-[22px] leading-snug text-[var(--text-muted)]">
                   {heroSubtitle}
                 </p>
               )}
@@ -962,26 +858,17 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
               {heroLead}
             </p>
 
-            {/* Repo Metrics & External Actions */}
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono-code text-[11.5px] tabular-nums text-[var(--text-muted)]">
-                <span className="text-[var(--text-primary)] font-medium">{language}</span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1">
-                  <Star className="w-3 h-3" aria-hidden="true" />
-                  {stars}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1">
-                  <GitFork className="w-3 h-3" aria-hidden="true" />
-                  {forks}
-                </span>
-                {pushedAt && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>Updated {formatRepoDate(pushedAt)}</span>
-                  </>
-                )}
+            {/* Key Project Metrics & Links */}
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+                {project.stats.map((st) => (
+                  <div key={st.label} className="flex items-baseline gap-1.5">
+                    <span className="font-mono-code text-[13px] font-medium tabular-nums text-[var(--text-primary)]">
+                      {st.value}
+                    </span>
+                    <span className="text-[12px] text-[var(--text-muted)]">{st.label}</span>
+                  </div>
+                ))}
               </div>
 
               <div className="flex items-center gap-4">
@@ -1007,58 +894,17 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
                 >
                   <Github className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Repository</span>
+                  {pushedAt && (
+                    <span className="hidden sm:inline text-[var(--text-faint)]">
+                      · {formatRepoDate(pushedAt)}
+                    </span>
+                  )}
                 </a>
               </div>
             </div>
-
-            {/* Subtle Language Proportion Line */}
-            {langs.length > 0 && (
-              <div className="pt-1 space-y-1.5">
-                <div className="flex h-[2.5px] max-w-md overflow-hidden rounded-full bg-[var(--bg-secondary)] gap-[2px]">
-                  {langs.map((l, idx) => (
-                    <span
-                      key={l.name}
-                      style={{
-                        width: `${l.percent}%`,
-                        opacity: Math.max(0.22, 1 - idx * 0.24),
-                      }}
-                      className="h-full bg-[var(--text-primary)]"
-                    />
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-code text-[10.5px] text-[var(--text-faint)] tabular-nums">
-                  {langs.map((l) => (
-                    <span key={l.name}>
-                      {l.name} {l.percent}%
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
           </header>
 
-          {/* Adaptive Lead Hero Media from README (e.g. Airlytics hero-light.svg / hero-dark.svg) */}
-          {parsedDoc.leadHeroMedia && (
-            <div className="pt-4">
-              <ReadmeVisualStage
-                theme={theme}
-                variant="hero"
-                slides={[
-                  {
-                    id: `${project.slug}-hero-media`,
-                    lightSrc: parsedDoc.leadHeroMedia.lightSrc,
-                    darkSrc: parsedDoc.leadHeroMedia.darkSrc,
-                    alt: parsedDoc.leadHeroMedia.alt,
-                    title: parsedDoc.leadHeroMedia.insight?.headline || `${project.title} Identity`,
-                    description: parsedDoc.leadHeroMedia.caption,
-                    insight: parsedDoc.leadHeroMedia.insight,
-                  },
-                ]}
-              />
-            </div>
-          )}
-
-          {/* Opening README Intro Blocks (e.g. Important notices, concise project pitch) */}
+          {/* Opening Project Lead (from README top section) */}
           {parsedDoc.introBlocks.length > 0 && (
             <section className="py-6 space-y-4 border-b border-[var(--border-subtle)]">
               {parsedDoc.introBlocks.map((block, idx) => (
@@ -1075,174 +921,55 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
             </section>
           )}
 
-          {/* Interactive Essay Lens & Chapter Search Bar */}
-          {parsedDoc.chapters.length > 0 && (
-            <div className="py-5 border-b border-[var(--border-subtle)] space-y-3.5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-4 font-mono-code text-[11.5px]">
-                  {(
-                    [
-                      { id: 'all', label: `Full Essay (${parsedDoc.chapters.length})`, icon: FileText },
-                      { id: 'visuals', label: 'Visuals & Flow', icon: Sparkles },
-                      { id: 'specs', label: 'Architecture & Setup', icon: Layers },
-                    ] as const
-                  ).map((mode) => {
-                    const Icon = mode.icon;
-                    const active = focusMode === mode.id;
-                    return (
-                      <button
-                        key={mode.id}
-                        type="button"
-                        onClick={() => setFocusMode(mode.id)}
-                        aria-pressed={active}
-                        className={`inline-flex items-center gap-1.5 pb-0.5 transition-colors cursor-pointer ${
-                          active
-                            ? 'text-[var(--text-primary)] underline underline-offset-4 font-medium'
-                            : 'text-[var(--text-faint)] hover:text-[var(--text-secondary)]'
-                        }`}
-                      >
-                        <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{mode.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Live Search Within README Essay */}
-                <div className="flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 sm:w-60 focus-within:border-[var(--border-strong)]">
-                  <Search className="w-3.5 h-3.5 text-[var(--text-faint)] shrink-0" aria-hidden="true" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Find inside essay…"
-                    aria-label="Filter sections within project write-up"
-                    className="w-full bg-transparent font-mono-code text-[11.5px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      aria-label="Clear filter"
-                      className="text-[var(--text-faint)] hover:text-[var(--text-primary)] cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Compact Clickable Chapter Index Strip */}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono-code text-[11px] text-[var(--text-muted)]">
-                {filteredChapters.map((ch) => (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    onClick={() => jumpToChapter(ch.id)}
-                    className={`inline-flex items-baseline gap-1 hover:text-[var(--text-primary)] transition-colors cursor-pointer ${
-                      ch.id === activeChapterId ? 'text-[var(--text-primary)] underline underline-offset-4' : ''
-                    }`}
-                  >
-                    <span className="text-[var(--text-faint)] tabular-nums">{ch.index}</span>
-                    <span>{ch.title}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ===============================================================
-              UNIFIED README CHAPTERS + ANIMATED VISUALS & DIAGRAMS
-             =============================================================== */}
+          {/* Clean Curated Chapters */}
           <div className="divide-y divide-[var(--border-subtle)]">
-            {filteredChapters.map((chapter) => {
-              const showInteractiveSystemDiagram = chapter.id === diagramAnchorChapterId;
-              return (
-                <section
-                  key={chapter.id}
-                  id={chapter.id}
-                  className="py-9 space-y-5 scroll-mt-16"
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div className="flex items-baseline gap-3 min-w-0">
-                      <span className="font-mono-code text-[11px] tabular-nums text-[var(--text-faint)] shrink-0">
-                        {chapter.index}
-                      </span>
-                      <h2 className="text-[21px] sm:text-[24px] font-normal tracking-[-0.024em] text-[var(--text-primary)]">
-                        {chapter.title}
-                      </h2>
-                    </div>
-                    <span className="font-mono-code text-[10.5px] tabular-nums text-[var(--text-faint)]">
-                      {chapter.visualCount > 0
-                        ? `${chapter.visualCount} interactive visual${chapter.visualCount > 1 ? 's' : ''}`
-                        : `${chapter.readingMinutes} min`}
-                    </span>
-                  </div>
+            {parsedDoc.chapters.map((chapter) => (
+              <ChapterSection
+                key={chapter.id}
+                chapter={chapter}
+                showDiagram={chapter.id === diagramAnchorChapterId}
+                project={project}
+                repoUrl={repoUrl}
+                branch={branch}
+                theme={theme}
+                onJumpAnchor={jumpToChapter}
+              />
+            ))}
+          </div>
 
-                  {/* Seamless README Blocks (Visual Tours, Annotated Figures, Mermaid Flow, Tables, Checklists, Code) */}
-                  <div className="space-y-4">
-                    {chapter.blocks.map((block, bIdx) => (
-                      <ReadmeBlockRenderer
-                        key={`${chapter.id}-b-${bIdx}`}
-                        block={block}
-                        githubUrl={repoUrl}
-                        branch={branch}
-                        theme={theme}
-                        keyPrefix={`${chapter.id}-b-${bIdx}`}
-                        onJumpAnchor={jumpToChapter}
-                      />
-                    ))}
-                  </div>
-
-                  {/* Interactive System Blueprint Companion Embedded in Architecture / Map Chapter */}
-                  {showInteractiveSystemDiagram && (
-                    <div className="pt-2">
-                      <ProjectDiagram
-                        slug={project.slug}
-                        caption={project.figureCaption}
-                      />
-                    </div>
-                  )}
-                </section>
-              );
-            })}
-
-            {filteredChapters.length === 0 && (
-              <div className="py-14 text-center space-y-3">
-                <p className="text-[14.5px] text-[var(--text-secondary)]">
-                  No chapters matched the active filter.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFocusMode('all');
-                    setSearchQuery('');
-                  }}
-                  className="font-mono-code text-[12px] text-[var(--text-primary)] underline underline-offset-4 cursor-pointer"
-                >
-                  Reset to full essay
-                </button>
-              </div>
-            )}
+          {/* Quiet pointer to full CLI / API / Roadmap docs on GitHub */}
+          <div className="pt-4 pb-2 border-t border-[var(--border-subtle)]">
+            <a
+              href={repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-1.5 text-[13.5px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+            >
+              <span>Full local setup, API reference, and roadmap live in the GitHub repository</span>
+              <ArrowUpRight
+                className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                aria-hidden="true"
+              />
+            </a>
           </div>
         </article>
 
         {/* Bottom Navigation & Continue Reading Next Project */}
-        <footer className="mt-10 pt-8 border-t border-[var(--border-subtle)] space-y-6">
+        <footer className="mt-8 pt-7 border-t border-[var(--border-subtle)] space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex cursor-pointer items-center gap-1.5 text-[13.5px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              className="inline-flex cursor-pointer items-center gap-1.5 text-[13.5px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors touch-manipulation"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>All selected projects</span>
+              <span>All projects</span>
             </button>
 
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="inline-flex cursor-pointer items-center gap-1.5 font-mono-code text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              className="inline-flex cursor-pointer items-center gap-1.5 font-mono-code text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors touch-manipulation"
             >
               <ArrowUp className="w-3 h-3" aria-hidden="true" />
               <span>Back to top</span>
@@ -1253,11 +980,11 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
             <button
               type="button"
               onClick={() => onOpenProject(nextProject.slug)}
-              className="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-secondary)]/55"
+              className="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 sm:px-5 py-4 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-secondary)]/55 touch-manipulation"
             >
               <div className="space-y-0.5 min-w-0">
-                <p className="font-mono-code text-[10px] uppercase tracking-[0.14em] text-[var(--text-faint)]">
-                  Continue Reading · {nextProject.index}
+                <p className="font-mono-code text-[10.5px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
+                  Next · {nextProject.index}
                 </p>
                 <p className="text-[16px] font-medium text-[var(--text-primary)] group-hover:underline underline-offset-4 truncate">
                   {nextProject.title}

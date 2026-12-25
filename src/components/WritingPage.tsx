@@ -216,8 +216,8 @@ export const WritingPage: React.FC<WritingPageProps> = ({
         : null;
 
     return (
-      <div className="vd-page-enter min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
-        <header className="sticky top-0 z-40 bg-[var(--bg-canvas)]/88 backdrop-blur-md">
+      <div className="vd-page-enter min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
+        <header className="sticky top-0 z-40 bg-[var(--bg-canvas)]/96 md:bg-[var(--bg-canvas)]/88 md:backdrop-blur-md border-b border-[var(--border-subtle)]/75 [transform:translateZ(0)]">
           <div className="mx-auto flex h-14 max-w-[46rem] items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -337,9 +337,9 @@ export const WritingPage: React.FC<WritingPageProps> = ({
   }
 
   return (
-    <div className="vd-page-enter min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
+    <div className="vd-page-enter min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
       {/* Sticky Minimal Top Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-[var(--bg-canvas)]/88 backdrop-blur-md">
+      <header className="sticky top-0 z-40 bg-[var(--bg-canvas)]/96 md:bg-[var(--bg-canvas)]/88 md:backdrop-blur-md border-b border-[var(--border-subtle)]/75 [transform:translateZ(0)]">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-4 px-4 sm:px-8">
           <button
             type="button"

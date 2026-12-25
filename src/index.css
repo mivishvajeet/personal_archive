@@ -2057,10 +2057,7 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   .telemetry-ping-anim,
   .vd-accordion,
   .vd-modal-backdrop,
-  .vd-modal-panel,
-  .readme-beacon-ring,
-  .readme-callout-enter,
-  .mermaid-flow-dot {
+  .vd-modal-panel {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

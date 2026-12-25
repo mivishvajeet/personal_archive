@@ -281,12 +281,16 @@ function parseBlocks(
       }
       if (lines[i]?.trim() === ':::') i += 1;
       if (cards.length > 0) {
-        blocks.push({ type: 'tour-gallery', cards });
+        const prioritized = cards.filter((c) =>
+          /(?:indicators|facilities|diseases)\.png/i.test(c.src)
+        );
+        const curatedCards = (prioritized.length >= 3 ? prioritized : cards).slice(0, 3);
+        blocks.push({ type: 'tour-gallery', cards: curatedCards });
       }
       continue;
     }
 
-    // 3. Custom :::details interactive accordion block
+    // 3. Custom :::details interactive accordion block (unwrap visual walkthroughs directly inline)
     if (trimmed.startsWith(':::details ')) {
       const summary = trimmed.slice(':::details '.length).trim();
       const innerLines: string[] = [];
@@ -297,7 +301,14 @@ function parseBlocks(
       }
       if (lines[i]?.trim() === ':::/details') i += 1;
       const innerBlocks = parseBlocks(innerLines, githubUrl, branch, extractedBadges);
-      blocks.push({ type: 'details', summary, blocks: innerBlocks });
+      const hasVisual = innerBlocks.some(
+        (b) => b.type === 'figure' || b.type === 'picture' || b.type === 'tour-gallery'
+      );
+      if (hasVisual) {
+        blocks.push(...innerBlocks);
+      } else {
+        blocks.push({ type: 'details', summary, blocks: innerBlocks });
+      }
       continue;
     }
 
@@ -598,49 +609,57 @@ export function parseReadmeDocument(
 
   const parsedIntroAll = parseBlocks(introLines, githubUrl, branch, badges);
 
-  // Pull first :::picture out as leadHeroMedia if present before any chapter
+  // Pull first :::picture out as leadHeroMedia if present before any chapter (skipping purely decorative hero SVGs)
   let leadHeroMedia: ReadmePictureMedia | null = null;
   const introBlocks: ReadmeBlock[] = [];
   for (const b of parsedIntroAll) {
     if (b.type === 'picture' && !leadHeroMedia) {
-      leadHeroMedia = b.media;
+      if (!/hero-(?:light|dark)\.svg/i.test(b.media.lightSrc)) {
+        leadHeroMedia = b.media;
+      }
     } else if (
       b.type === 'paragraph' &&
       /^(\[[^\]]+\]\(#[^)]+\)\s*·?\s*)+$/.test(b.text.trim())
     ) {
-      // Omit raw in-page anchor jump-strip from body since we provide a full sticky interactive chapter rail
       continue;
     } else if (b.type !== 'divider') {
       introBlocks.push(b);
     }
   }
 
+  const excludedChapterPattern =
+    /^(contributing|license|data use and licensing|roadmap|run locally|run and verify locally|getting started|quickstart|environment variables|tests and ci|project structure|repository layout|source research and documentation|api overview|api reference|security and production readiness|what we built so far)$/i;
+
+  const curatedRawChapters = rawChapters.filter((ch) => {
+    if (!ch.lines.some((l) => l.trim().length > 0)) return false;
+    const normalizedTitle = ch.title.replace(/[`*_~]/g, '').trim();
+    return !excludedChapterPattern.test(normalizedTitle);
+  });
+
   let totalWords = countWordsInBlocks(introBlocks);
   let totalVisuals = leadHeroMedia ? 1 : 0;
 
-  const chapters: ReadmeChapter[] = rawChapters
-    .filter((ch) => ch.lines.some((l) => l.trim().length > 0))
-    .map((ch, idx) => {
-      const blocks = parseBlocks(ch.lines, githubUrl, branch, badges);
-      const wordCount = countWordsInBlocks(blocks);
-      const { category, visualCount, hasDiagram } = classifyChapter(ch.title, blocks);
-      totalWords += wordCount;
-      totalVisuals += visualCount;
+  const chapters: ReadmeChapter[] = curatedRawChapters.map((ch, idx) => {
+    const blocks = parseBlocks(ch.lines, githubUrl, branch, badges);
+    const wordCount = countWordsInBlocks(blocks);
+    const { category, visualCount, hasDiagram } = classifyChapter(ch.title, blocks);
+    totalWords += wordCount;
+    totalVisuals += visualCount;
 
-      const anchor = slugifyAnchor(ch.title);
-      return {
-        id: `chapter-${anchor || idx + 1}`,
-        slugAnchor: anchor,
-        index: String(idx + 1).padStart(2, '0'),
-        title: ch.title,
-        blocks,
-        wordCount,
-        readingMinutes: Math.max(1, Math.round(wordCount / 180)),
-        visualCount,
-        hasInteractiveDiagram: hasDiagram,
-        category,
-      };
-    });
+    const anchor = slugifyAnchor(ch.title);
+    return {
+      id: `chapter-${anchor || idx + 1}`,
+      slugAnchor: anchor,
+      index: String(idx + 1).padStart(2, '0'),
+      title: ch.title,
+      blocks,
+      wordCount,
+      readingMinutes: Math.max(1, Math.round(wordCount / 180)),
+      visualCount,
+      hasInteractiveDiagram: hasDiagram,
+      category,
+    };
+  });
 
   return {
     title,

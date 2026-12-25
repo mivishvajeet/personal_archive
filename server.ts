@@ -929,6 +929,230 @@ export async function createApp(options?: { attachVite?: boolean }) {
     }
   });
 
+  // Resilient GitHub Contributions endpoint (GitHub official calendar + jogruber fallback + stale cache)
+  interface GithubContribDay {
+    date: string;
+    count: number;
+    level: 0 | 1 | 2 | 3 | 4;
+  }
+
+  interface GithubContribPayload {
+    source: 'github' | 'jogruber';
+    year: string;
+    availableYears: string[];
+    total: number;
+    contributions: GithubContribDay[];
+  }
+
+  const CONTRIB_CACHE_TTL_MS = 15 * 60 * 1000;
+  const githubContribCache = new Map<string, { data: GithubContribPayload; expiresAt: number }>();
+  const githubContribInflight = new Map<string, Promise<GithubContribPayload | null>>();
+  let cachedAvailableYears: { years: string[]; expiresAt: number } | null = null;
+
+  function parseHtmlAttr(tag: string, attr: string): string {
+    const m = tag.match(new RegExp(`\\b${attr}=(?:"([^"]*)"|'([^']*)')`, 'i'));
+    return m ? (m[1] ?? m[2] ?? '') : '';
+  }
+
+  async function discoverGithubYears(daysHint: GithubContribDay[]): Promise<string[]> {
+    const now = Date.now();
+    if (cachedAvailableYears && cachedAvailableYears.expiresAt > now) {
+      return cachedAvailableYears.years;
+    }
+
+    const fromDays = Array.from(
+      new Set(
+        daysHint
+          .filter((d) => d.count > 0 && /^\d{4}-/.test(d.date))
+          .map((d) => d.date.slice(0, 4))
+      )
+    );
+
+    try {
+      const res = await fetch(
+        `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(GITHUB_OWNER)}`,
+        {
+          headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' },
+          signal: AbortSignal.timeout(4500),
+        }
+      );
+      if (res.ok) {
+        const json = (await res.json()) as { total?: Record<string, number> };
+        if (json?.total) {
+          const years = Object.entries(json.total)
+            .filter(([yr, count]) => /^\d{4}$/.test(yr) && Number(yr) >= 2018 && count > 0)
+            .map(([yr]) => yr)
+            .sort((a, b) => Number(b) - Number(a))
+            .slice(0, 4);
+          if (years.length > 0) {
+            cachedAvailableYears = { years, expiresAt: now + CACHE_TTL_MS };
+            return years;
+          }
+        }
+      }
+    } catch {
+      // Fall back to years inferred from recent contributions
+    }
+
+    const merged = fromDays.sort((a, b) => Number(b) - Number(a)).slice(0, 4);
+    if (merged.length > 0) {
+      cachedAvailableYears = { years: merged, expiresAt: now + CONTRIB_CACHE_TTL_MS };
+    }
+    return merged;
+  }
+
+  async function fetchFromOfficialGithubCalendar(
+    yearParam: string
+  ): Promise<{ total: number; contributions: GithubContribDay[] } | null> {
+    const url =
+      yearParam === 'last'
+        ? `https://github.com/users/${encodeURIComponent(GITHUB_OWNER)}/contributions`
+        : `https://github.com/users/${encodeURIComponent(GITHUB_OWNER)}/contributions?from=${yearParam}-01-01&to=${yearParam}-12-31`;
+
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': BROWSER_UA,
+        Accept: 'text/html,application/xhtml+xml',
+      },
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!res.ok) return null;
+    const html = await res.text();
+
+    const tooltipCounts = new Map<string, number>();
+    const tipRe = /<tool-tip\b[^>]*\bfor="([^"]+)"[^>]*>([\s\S]*?)<\/tool-tip>/gi;
+    let tipMatch: RegExpExecArray | null;
+    while ((tipMatch = tipRe.exec(html)) !== null) {
+      const targetId = tipMatch[1];
+      const text = tipMatch[2].replace(/<[^>]+>/g, '').trim();
+      const numMatch = text.match(/([\d,]+)\s+contribution/i);
+      tooltipCounts.set(targetId, numMatch ? Number(numMatch[1].replace(/,/g, '')) : 0);
+    }
+
+    const contributions: GithubContribDay[] = [];
+    const tdRe = /<td\b[^>]*\bdata-date="(\d{4}-\d{2}-\d{2})"[^>]*>/gi;
+    let tdMatch: RegExpExecArray | null;
+    while ((tdMatch = tdRe.exec(html)) !== null) {
+      const tag = tdMatch[0];
+      const date = tdMatch[1];
+      const levelNum = Number(parseHtmlAttr(tag, 'data-level'));
+      const level = (
+        Number.isFinite(levelNum) && levelNum >= 0 && levelNum <= 4 ? levelNum : 0
+      ) as 0 | 1 | 2 | 3 | 4;
+      const cellId = parseHtmlAttr(tag, 'id');
+      let count = cellId && tooltipCounts.has(cellId) ? (tooltipCounts.get(cellId) ?? 0) : 0;
+      if (count === 0 && level > 0 && !tooltipCounts.has(cellId)) {
+        count = level;
+      }
+      contributions.push({ date, count, level });
+    }
+
+    if (contributions.length === 0) return null;
+    contributions.sort((a, b) => a.date.localeCompare(b.date));
+
+    const sumCount = contributions.reduce((sum, d) => sum + d.count, 0);
+    const h2Match = html.match(
+      /<h2\b[^>]*id="js-contribution-activity-description"[^>]*>([\s\S]*?)<\/h2>/i
+    );
+    const h2NumMatch = h2Match?.[1]?.match(/([\d,]+)\s+contribution/i);
+    const total = h2NumMatch ? Number(h2NumMatch[1].replace(/,/g, '')) : sumCount;
+
+    return { total, contributions };
+  }
+
+  async function fetchFromJogruber(yearParam: string): Promise<GithubContribPayload | null> {
+    const res = await fetch(
+      `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(GITHUB_OWNER)}?y=${encodeURIComponent(yearParam)}`,
+      {
+        headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' },
+        signal: AbortSignal.timeout(6500),
+      }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      total?: Record<string, number>;
+      contributions?: GithubContribDay[];
+    };
+    const list = Array.isArray(data.contributions) ? data.contributions : [];
+    if (list.length === 0) return null;
+    const key = yearParam === 'last' ? 'lastYear' : yearParam;
+    const total =
+      typeof data.total?.[key] === 'number'
+        ? data.total[key]
+        : list.reduce((sum, d) => sum + (d.count || 0), 0);
+    const availableYears = await discoverGithubYears(list);
+    return {
+      source: 'jogruber',
+      year: yearParam,
+      availableYears,
+      total,
+      contributions: list,
+    };
+  }
+
+  async function loadGithubContributions(yearParam: string): Promise<GithubContribPayload | null> {
+    const existing = githubContribInflight.get(yearParam);
+    if (existing) return existing;
+
+    const job = (async (): Promise<GithubContribPayload | null> => {
+      try {
+        const official = await fetchFromOfficialGithubCalendar(yearParam).catch(() => null);
+        if (official) {
+          const availableYears = await discoverGithubYears(official.contributions);
+          return {
+            source: 'github',
+            year: yearParam,
+            availableYears,
+            total: official.total,
+            contributions: official.contributions,
+          };
+        }
+        return await fetchFromJogruber(yearParam).catch(() => null);
+      } finally {
+        githubContribInflight.delete(yearParam);
+      }
+    })();
+
+    githubContribInflight.set(yearParam, job);
+    return job;
+  }
+
+  app.get('/api/github-contributions', async (req, res) => {
+    const rawYear = typeof req.query.y === 'string' ? req.query.y.trim() : 'last';
+    const yearParam =
+      rawYear === 'last' || (/^\d{4}$/.test(rawYear) && Number(rawYear) >= 2018 && Number(rawYear) <= 2035)
+        ? rawYear
+        : 'last';
+    const forceRefresh = req.query.refresh === '1';
+
+    const now = Date.now();
+    const cached = githubContribCache.get(yearParam);
+    if (!forceRefresh && cached && cached.expiresAt > now) {
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.json(cached.data);
+      return;
+    }
+
+    const payload = await loadGithubContributions(yearParam);
+    if (payload) {
+      githubContribCache.set(yearParam, {
+        data: payload,
+        expiresAt: now + CONTRIB_CACHE_TTL_MS,
+      });
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.json(payload);
+      return;
+    }
+
+    if (cached) {
+      res.setHeader('Cache-Control', 'public, max-age=60');
+      res.json(cached.data);
+      return;
+    }
+
+    res.status(502).json({ error: 'Unable to load GitHub contributions right now.' });
+  });
+
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Not found' });
   });

@@ -1096,13 +1096,13 @@ export function App() {
           background:
             theme === 'dark'
               ? 'radial-gradient(ellipse 62% 56% at 68% 30%, rgba(255, 240, 204, 0.09) 0%, rgba(226, 198, 152, 0.035) 48%, transparent 76%)'
-              : 'radial-gradient(ellipse 62% 56% at 68% 30%, rgba(214, 174, 108, 0.11) 0%, rgba(232, 208, 166, 0.04) 48%, transparent 76%)',
+              : 'radial-gradient(ellipse 64% 58% at 67% 28%, rgba(236, 186, 98, 0.22) 0%, rgba(244, 212, 146, 0.09) 46%, transparent 74%)',
           WebkitMaskImage: 'linear-gradient(to left, #000 0%, #000 58%, transparent 100%)',
           maskImage: 'linear-gradient(to left, #000 0%, #000 58%, transparent 100%)',
         }}
       />
 
-      {/* 2. Suspended spotlight rig photo — crisp dark/light black-point & white-point crush so only the fixture & soft rays remain */}
+      {/* 2. Suspended spotlight rig photo — dark mode keeps bright bulbs & soft rays; light mode renders clean architectural fixture with pure #fff ceiling crush */}
       <div
         aria-hidden="true"
         className={`hero-rig-sway pointer-events-none absolute -top-[18px] sm:-top-[44px] xl:-top-[58px] right-0 z-[1] h-[310px] sm:h-[470px] lg:h-[550px] xl:h-[630px] w-[96%] sm:w-[70%] md:w-[62%] xl:w-[54%] max-w-[880px] origin-[68%_20%] will-change-transform ${
@@ -1110,9 +1110,13 @@ export function App() {
         }`}
         style={{
           WebkitMaskImage:
-            'radial-gradient(ellipse 56% 52% at 66% 28%, #000 0%, rgba(0,0,0,0.9) 32%, rgba(0,0,0,0.28) 56%, transparent 78%)',
+            theme === 'dark'
+              ? 'radial-gradient(ellipse 56% 52% at 66% 28%, #000 0%, rgba(0,0,0,0.9) 32%, rgba(0,0,0,0.28) 56%, transparent 78%)'
+              : 'radial-gradient(ellipse 44% 33% at 66% 22%, #000 0%, rgba(0,0,0,0.88) 42%, rgba(0,0,0,0.24) 64%, transparent 78%)',
           maskImage:
-            'radial-gradient(ellipse 56% 52% at 66% 28%, #000 0%, rgba(0,0,0,0.9) 32%, rgba(0,0,0,0.28) 56%, transparent 78%)',
+            theme === 'dark'
+              ? 'radial-gradient(ellipse 56% 52% at 66% 28%, #000 0%, rgba(0,0,0,0.9) 32%, rgba(0,0,0,0.28) 56%, transparent 78%)'
+              : 'radial-gradient(ellipse 44% 33% at 66% 22%, #000 0%, rgba(0,0,0,0.88) 42%, rgba(0,0,0,0.24) 64%, transparent 78%)',
         }}
       >
         <img
@@ -1124,17 +1128,33 @@ export function App() {
           fetchPriority="high"
           style={{
             WebkitMaskImage:
-              'linear-gradient(to bottom, #000 0%, #000 36%, rgba(0,0,0,0.48) 50%, transparent 62%)',
+              theme === 'dark'
+                ? 'linear-gradient(to bottom, #000 0%, #000 36%, rgba(0,0,0,0.48) 50%, transparent 62%)'
+                : 'linear-gradient(to bottom, #000 0%, #000 29%, rgba(0,0,0,0.36) 38%, transparent 45%)',
             maskImage:
-              'linear-gradient(to bottom, #000 0%, #000 36%, rgba(0,0,0,0.48) 50%, transparent 62%)',
+              theme === 'dark'
+                ? 'linear-gradient(to bottom, #000 0%, #000 36%, rgba(0,0,0,0.48) 50%, transparent 62%)'
+                : 'linear-gradient(to bottom, #000 0%, #000 29%, rgba(0,0,0,0.36) 38%, transparent 45%)',
           }}
           className={`h-full w-full select-none object-cover object-[66%_16%] transition-[filter,opacity] duration-500 ${
             theme === 'dark'
               ? 'opacity-[0.88] [filter:grayscale(0.55)_sepia(0.18)_contrast(2.15)_brightness(0.76)]'
-              : 'opacity-[0.20] [filter:invert(1)_grayscale(1)_contrast(1.75)_brightness(1.22)_sepia(0.16)]'
+              : 'opacity-[0.14] [filter:grayscale(1)_invert(1)_contrast(2.15)_brightness(1.44)]'
           }`}
         />
       </div>
+
+      {/* 2b. Light-theme warm luminous core inside the lamp ring so inner bulbs read as glowing daylight instead of dark inverted dots */}
+      {theme === 'light' && (
+        <div
+          aria-hidden="true"
+          className="hero-beam-sync pointer-events-none absolute -top-[18px] sm:-top-[44px] xl:-top-[58px] right-0 z-[1] h-[310px] sm:h-[470px] lg:h-[550px] xl:h-[630px] w-[96%] sm:w-[70%] md:w-[62%] xl:w-[54%] max-w-[880px] origin-[68%_20%] will-change-transform"
+          style={{
+            background:
+              'radial-gradient(ellipse 17% 11% at 66% 21%, rgba(255, 253, 245, 0.94) 0%, rgba(255, 240, 198, 0.56) 52%, transparent 100%)',
+          }}
+        />
+      )}
 
       {/* 3. Single synchronized downward light wash — exact same dimensions & pivot as the rig so light moves as one piece without overlapping the bulbs */}
       <div
@@ -1144,7 +1164,7 @@ export function App() {
           background:
             theme === 'dark'
               ? 'linear-gradient(196deg, transparent 28%, rgba(255,244,214,0.10) 48%, rgba(240,218,176,0.035) 70%, transparent 92%)'
-              : 'linear-gradient(196deg, transparent 28%, rgba(206,162,88,0.08) 48%, rgba(224,194,142,0.025) 70%, transparent 92%)',
+              : 'linear-gradient(196deg, transparent 22%, rgba(230,178,86,0.16) 44%, rgba(242,206,138,0.055) 70%, transparent 92%)',
           WebkitMaskImage:
             'radial-gradient(ellipse 30% 62% at 60% 58%, #000 0%, rgba(0,0,0,0.46) 46%, transparent 76%)',
           maskImage:
@@ -1157,19 +1177,19 @@ export function App() {
       <span
         aria-hidden="true"
         className={`hero-mote hero-mote-1 pointer-events-none absolute top-[128px] sm:top-[170px] right-[16%] sm:right-[14%] z-[1] size-[2px] rounded-full ${
-          theme === 'dark' ? 'bg-[#fff6de]/68' : 'bg-[#8d6b34]/34'
+          theme === 'dark' ? 'bg-[#fff6de]/68' : 'bg-[#b88635]/40'
         }`}
       />
       <span
         aria-hidden="true"
         className={`hero-mote hero-mote-2 pointer-events-none absolute top-[186px] sm:top-[260px] right-[24%] sm:right-[20%] z-[1] size-[1.5px] sm:size-[2px] rounded-full ${
-          theme === 'dark' ? 'bg-[#fff6de]/54' : 'bg-[#8d6b34]/26'
+          theme === 'dark' ? 'bg-[#fff6de]/54' : 'bg-[#b88635]/30'
         }`}
       />
       <span
         aria-hidden="true"
         className={`hero-mote hero-mote-3 pointer-events-none hidden sm:block absolute top-[330px] right-[25%] z-[1] size-[2px] rounded-full ${
-          theme === 'dark' ? 'bg-[#fff6de]/52' : 'bg-[#8d6b34]/26'
+          theme === 'dark' ? 'bg-[#fff6de]/52' : 'bg-[#b88635]/30'
         }`}
       />
 
