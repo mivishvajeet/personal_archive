@@ -74,7 +74,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
             A little about me.
           </h2>
           <p className="text-[13.5px] sm:text-[14px] text-[var(--text-muted)]">
-            {greeting} {location} — building, reading, and figuring things out one detail at a time.
+            {greeting} — building, reading, and figuring things out one detail at a time.
           </p>
         </div>
 

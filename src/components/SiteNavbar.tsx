@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Github, Linkedin, Mail, Menu, Search, Volume2, VolumeX, X } from 'lucide-react';
 
-export interface AkoderNavItem {
+export interface SiteNavItem {
   id: string;
   label: string;
   accent?: boolean;
 }
 
-interface AkoderNavbarProps {
+interface SiteNavbarProps {
   brandName: string;
-  items: AkoderNavItem[];
+  items: SiteNavItem[];
   activeSection: string;
   theme: 'light' | 'dark';
   soundEnabled: boolean;
@@ -75,7 +75,7 @@ function getShortIstTime(): string {
   }
 }
 
-/** Rotating crescent-moon / sun-disk icon matching adenekan.me */
+/** Rotating crescent-moon / sun-disk icon */
 const ThemeMoonDot: React.FC<{ isDark: boolean }> = ({ isDark }) => (
   <span
     aria-hidden="true"
@@ -113,7 +113,7 @@ const NAV_CURSOR_META: Record<string, { label: string; icon: string }> = {
   socials: { label: 'Say hello', icon: 'mail' },
 };
 
-export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
+export const SiteNavbar: React.FC<SiteNavbarProps> = ({
   brandName,
   items,
   activeSection,
@@ -173,10 +173,20 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
     onToggleSound();
   };
 
+  const handleBrandClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    onCloseMobileMenu();
+    if (window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    window.scrollTo(0, 0);
+    window.location.reload();
+  };
+
   return (
     <>
       {/* =================================================================
-          1. DESKTOP FIXED LEFT RAIL (adenekan.me minimal sidebar, xl+)
+          1. DESKTOP FIXED LEFT RAIL (minimal sidebar, xl+)
          ================================================================= */}
       <aside
         aria-label="Site navigation"
@@ -187,10 +197,7 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
           data-cursor="Home"
           data-cursor-icon="home"
           aria-label={`${brandName} — Home`}
-          onClick={(e) => {
-            e.preventDefault();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+          onClick={handleBrandClick}
           className="w-fit whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-[8px]"
         >
           <BrandLogo name={brandName} />
@@ -374,11 +381,7 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
         <a
           href="#top"
           aria-label={`${brandName} — Home`}
-          onClick={(e) => {
-            e.preventDefault();
-            onCloseMobileMenu();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+          onClick={handleBrandClick}
           className="whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-[8px]"
         >
           <BrandLogo name={brandName} compact />
@@ -410,7 +413,7 @@ export const AkoderNavbar: React.FC<AkoderNavbarProps> = ({
         </div>
       </header>
 
-      {/* Mobile Full-Height Minimal Menu Drawer (adenekan.me calm style) */}
+      {/* Mobile Full-Height Minimal Menu Drawer */}
       {mobileMenuOpen && (
         <div
           role="dialog"

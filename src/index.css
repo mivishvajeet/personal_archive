@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* Typography — Matched to adenekan.me (Geist + Geist Mono + Caveat) */
+    /* Typography — Geist + Geist Mono + Caveat */
     --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
     --font-serif: 'Instrument Serif', Georgia, serif;
@@ -44,7 +44,7 @@
     --border-strong: #c8c7c2;
     --focus-ring: #141413;
 
-    /* Exact adenekan.me Light Liquid-Glass Cursor Tokens */
+    /* Light Liquid-Glass Cursor Tokens */
     --glass-fill: rgba(16, 16, 14, 0.72);
     --glass-bright: 1.04;
     --glass-sat: 1.85;
@@ -57,7 +57,7 @@
     --cursor-ink: #f6f6f3;
     --cursor-accent: #f4f4f1;
 
-    /* Tactile Folder Tokens (matched to adenekan.me) */
+    /* Tactile Folder Tokens */
     --folder-back: #e2e1db;
     --folder-front-a: #f7f6f2;
     --folder-front-b: #e7e6e0;
@@ -69,7 +69,7 @@
   }
 
   .dark {
-    /* Exact adenekan.me Warm Matte Obsidian Dark Theme */
+    /* Warm Matte Obsidian Dark Theme */
     --paper: #0e0e0d;
     --card: #191918;
     --surface: #232321;
@@ -105,7 +105,7 @@
     --border-strong: #3a3a37;
     --focus-ring: #ededeb;
 
-    /* Exact adenekan.me Dark Liquid-Glass Cursor Tokens */
+    /* Dark Liquid-Glass Cursor Tokens */
     --glass-fill: rgba(34, 34, 32, 0.52);
     --glass-bright: 1.28;
     --glass-sat: 2.1;
@@ -118,7 +118,7 @@
     --cursor-ink: #f4f4f1;
     --cursor-accent: #ededeb;
 
-    /* Exact adenekan.me Dark Tactile Folder Tokens */
+    /* Dark Tactile Folder Tokens */
     --folder-back: #20201e;
     --folder-front-a: #3a3a37;
     --folder-front-b: #242422;
@@ -173,11 +173,11 @@
 }
 
 /* =========================================================================
-   EXACT AKODER.XYZ ARCHITECTURAL PRIMITIVES
+   ARCHITECTURAL PRIMITIVES
    ========================================================================= */
 
-/* Calm hairline-topped open section heading (adenekan.me restraint) */
-.ak-section-heading {
+/* Calm open section heading */
+.vd-section-heading {
   background-color: transparent;
   padding: 22px 16px 8px;
   font-size: 1.25rem;
@@ -188,22 +188,22 @@
 }
 
 @media (min-width: 640px) {
-  .ak-section-heading {
+  .vd-section-heading {
     padding: 32px 24px 12px;
   }
 }
 
-.ak-section-heading-serif {
+.vd-section-heading-serif {
   font-family: var(--font-sans);
   font-style: normal;
-  font-size: 1.375rem; /* 22px Geist heading matching adenekan.me */
+  font-size: 1.375rem; /* 22px Geist heading */
   line-height: 1.2;
   font-weight: 400;
   letter-spacing: -0.022em;
 }
 
 /* Tactile beveled header utility buttons */
-.ak-util-btn {
+.vd-util-btn {
   background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-secondary) 100%);
   border: 1px solid var(--border-subtle);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
@@ -213,16 +213,16 @@
     color var(--motion-fast) var(--motion-ease);
 }
 
-.dark .ak-util-btn {
+.dark .vd-util-btn {
   background: linear-gradient(180deg, #232321 0%, #191918 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-.ak-util-btn:hover {
+.vd-util-btn:hover {
   border-color: var(--border-strong);
 }
 
-.ak-util-btn:active {
+.vd-util-btn:active {
   transform: translateY(1px);
 }
 
@@ -298,8 +298,8 @@ html.theme-transitioning,
 html.theme-transitioning *,
 html.theme-transitioning *::before,
 html.theme-transitioning *::after {
-  transition-property: background-color, border-color, color, fill, stroke, box-shadow, filter, opacity !important;
-  transition-duration: 620ms !important;
+  transition-property: background-color, border-color, color !important;
+  transition-duration: 280ms !important;
   transition-timing-function: var(--motion-ease) !important;
 }
 
@@ -307,7 +307,7 @@ html.theme-transitioning *::after {
    ANIMATIONS (HERO, SCROLL REVEALS, FOOTER EARTH DOME & SATELLITE BEACON)
    ========================================================================= */
 
-@keyframes ak-text-enter {
+@keyframes vd-text-enter {
   from {
     opacity: 0;
     transform: translate3d(0, 8px, 0);
@@ -318,7 +318,7 @@ html.theme-transitioning *::after {
   }
 }
 
-@keyframes ak-sticker-enter {
+@keyframes vd-sticker-enter {
   from {
     opacity: 0;
     transform: translate3d(0, 0.24em, 0) rotate(-12deg) scale(0.7);
@@ -329,7 +329,7 @@ html.theme-transitioning *::after {
   }
 }
 
-@keyframes ak-wave-entrance {
+@keyframes vd-wave-entrance {
   from {
     opacity: 0;
     transform: translate3d(0, 5px, 0) scale(0.88) rotate(-10deg);
@@ -414,7 +414,7 @@ html.theme-transitioning *::after {
   }
 }
 
-@keyframes ak-backdrop-in {
+@keyframes vd-backdrop-in {
   from {
     opacity: 0;
   }
@@ -423,7 +423,7 @@ html.theme-transitioning *::after {
   }
 }
 
-@keyframes ak-modal-in {
+@keyframes vd-modal-in {
   from {
     opacity: 0;
     transform: translate3d(0, 10px, 0) scale(0.985);
@@ -435,7 +435,7 @@ html.theme-transitioning *::after {
 }
 
 /* Smooth GPU-friendly height accordion (zero abrupt pop-in) */
-.ak-accordion {
+.vd-accordion {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
@@ -444,25 +444,25 @@ html.theme-transitioning *::after {
     opacity 220ms var(--motion-ease);
 }
 
-.ak-accordion[data-open='true'] {
+.vd-accordion[data-open='true'] {
   grid-template-rows: 1fr;
   opacity: 1;
 }
 
-.ak-accordion-inner {
+.vd-accordion-inner {
   overflow: hidden;
   min-height: 0;
 }
 
-.ak-modal-backdrop {
-  animation: ak-backdrop-in 180ms var(--motion-ease) both;
+.vd-modal-backdrop {
+  animation: vd-backdrop-in 180ms var(--motion-ease) both;
 }
 
-.ak-modal-panel {
-  animation: ak-modal-in 240ms var(--motion-ease) both;
+.vd-modal-panel {
+  animation: vd-modal-in 240ms var(--motion-ease) both;
 }
 
-/* Smooth adenekan-inspired folder room transitions (GPU transform + opacity) */
+/* Smooth folder room transitions (GPU transform + opacity) */
 .folder-room-overlay {
   opacity: 0;
   transform: translate3d(0, 14px, 0) scale(0.988);
@@ -577,23 +577,23 @@ html.theme-transitioning *::after {
 }
 
 .hero-reveal-1 {
-  animation: ak-text-enter 520ms var(--motion-ease) both;
+  animation: vd-text-enter 520ms var(--motion-ease) both;
 }
 
 .hero-reveal-2 {
-  animation: ak-text-enter 560ms var(--motion-ease) 75ms both;
+  animation: vd-text-enter 560ms var(--motion-ease) 75ms both;
 }
 
 .hero-reveal-3 {
-  animation: ak-text-enter 600ms var(--motion-ease) 150ms both;
+  animation: vd-text-enter 600ms var(--motion-ease) 150ms both;
 }
 
 .hero-wave-pop {
-  animation: ak-wave-entrance 460ms var(--motion-ease) 120ms both;
+  animation: vd-wave-entrance 460ms var(--motion-ease) 120ms both;
 }
 
 .hero-sticker-pop {
-  animation: ak-sticker-enter 480ms var(--motion-ease) 160ms both;
+  animation: vd-sticker-enter 480ms var(--motion-ease) 160ms both;
 }
 
 /* Scroll reveal sections & staggered items (fast, crisp, zero waiting) */
@@ -624,7 +624,7 @@ html.theme-transitioning *::after {
 }
 
 /* Footer Word-by-Word Reveal & Rising Earth Horizon (GPU-only, zero blur lag) */
-.ak-quote-word {
+.vd-quote-word {
   opacity: 0;
   transform: translate3d(0, 6px, 0);
   transition:
@@ -632,7 +632,7 @@ html.theme-transitioning *::after {
     transform 520ms var(--motion-ease) var(--word-delay, 0ms);
 }
 
-.ak-footer-item {
+.vd-footer-item {
   opacity: 0;
   transform: translate3d(0, 10px, 0);
   transition:
@@ -640,7 +640,7 @@ html.theme-transitioning *::after {
     transform 480ms var(--motion-ease) var(--item-delay, 0ms);
 }
 
-.ak-horizon-stage {
+.vd-horizon-stage {
   opacity: 0;
   transform: translate3d(0, 26px, 0);
   transition:
@@ -648,13 +648,13 @@ html.theme-transitioning *::after {
     transform 820ms var(--motion-ease);
 }
 
-footer[data-visible='true'] .ak-quote-word {
+footer[data-visible='true'] .vd-quote-word {
   opacity: 1;
   transform: translate3d(0, 0, 0);
 }
 
-footer[data-visible='true'] .ak-footer-item,
-footer[data-visible='true'] .ak-horizon-stage {
+footer[data-visible='true'] .vd-footer-item,
+footer[data-visible='true'] .vd-horizon-stage {
   opacity: 1;
   transform: translate3d(0, 0, 0);
 }
@@ -693,7 +693,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   animation: telemetry-ping 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
-@keyframes ak-page-enter {
+@keyframes vd-page-enter {
   from {
     opacity: 0;
     transform: translate3d(0, 10px, 0);
@@ -704,8 +704,8 @@ footer[data-visible='true'] .ak-horizon-stage {
   }
 }
 
-.ak-page-enter {
-  animation: ak-page-enter 320ms var(--motion-ease) both;
+.vd-page-enter {
+  animation: vd-page-enter 320ms var(--motion-ease) both;
 }
 
 @keyframes readme-beacon-ring {
@@ -933,26 +933,26 @@ footer[data-visible='true'] .ak-horizon-stage {
 }
 
 /* =========================================================================
-   EXACT AKODER.XYZ BOOKMARK GRID CARDS (Blueprint Crosshatch + Dark Icons)
+   BOOKMARK GRID CARDS (Blueprint Crosshatch + Dark Icons)
    ========================================================================= */
 
-.ak-blueprint-bg {
+.vd-blueprint-bg {
   background-image:
     repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(0, 0, 0, 0.025) 10px 11px),
     repeating-linear-gradient(-45deg, transparent, transparent 10px, rgba(0, 0, 0, 0.025) 10px 11px);
 }
 
-.dark .ak-blueprint-bg {
+.dark .vd-blueprint-bg {
   background-image:
     repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(255, 255, 255, 0.018) 10px 11px),
     repeating-linear-gradient(-45deg, transparent, transparent 10px, rgba(255, 255, 255, 0.018) 10px 11px);
 }
 
-.ak-bm-card {
+.vd-bm-card {
   position: relative;
 }
 
-.ak-bm-link {
+.vd-bm-link {
   position: relative;
   z-index: 10;
   display: flex;
@@ -964,17 +964,17 @@ footer[data-visible='true'] .ak-horizon-stage {
   transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.ak-bm-link:hover,
-.ak-bm-link:focus-visible {
+.vd-bm-link:hover,
+.vd-bm-link:focus-visible {
   background-color: color-mix(in oklab, var(--bg-muted) 45%, transparent);
 }
 
-.dark .ak-bm-link:hover,
-.dark .ak-bm-link:focus-visible {
+.dark .vd-bm-link:hover,
+.dark .vd-bm-link:focus-visible {
   background-color: rgba(255, 255, 255, 0.028);
 }
 
-.ak-bm-row {
+.vd-bm-row {
   position: relative;
   z-index: 10;
   display: flex;
@@ -984,7 +984,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   min-width: 0;
 }
 
-.ak-bm-iconBox {
+.vd-bm-iconBox {
   position: relative;
   display: flex;
   align-items: center;
@@ -998,23 +998,23 @@ footer[data-visible='true'] .ak-horizon-stage {
   transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.dark .ak-bm-iconBox {
+.dark .vd-bm-iconBox {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
 }
 
-.ak-bm-card:hover .ak-bm-iconBox,
-.ak-bm-card:focus-within .ak-bm-iconBox {
+.vd-bm-card:hover .vd-bm-iconBox,
+.vd-bm-card:focus-within .vd-bm-iconBox {
   color: var(--text-primary);
 }
 
-.ak-bm-meta {
+.vd-bm-meta {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
   min-width: 0;
 }
 
-.ak-bm-title {
+.vd-bm-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1025,12 +1025,12 @@ footer[data-visible='true'] .ak-horizon-stage {
   transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.ak-bm-card:hover .ak-bm-title,
-.ak-bm-card:focus-within .ak-bm-title {
+.vd-bm-card:hover .vd-bm-title,
+.vd-bm-card:focus-within .vd-bm-title {
   color: var(--text-primary);
 }
 
-.ak-bm-domain {
+.vd-bm-domain {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1041,7 +1041,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   margin-top: 2px;
 }
 
-.ak-bm-arrow {
+.vd-bm-arrow {
   width: 0.875rem;
   height: 0.875rem;
   flex-shrink: 0;
@@ -1052,24 +1052,24 @@ footer[data-visible='true'] .ak-horizon-stage {
     color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.ak-bm-card:hover .ak-bm-arrow,
-.ak-bm-card:focus-within .ak-bm-arrow {
+.vd-bm-card:hover .vd-bm-arrow,
+.vd-bm-card:focus-within .vd-bm-arrow {
   color: var(--accent);
   transform: translate(2px, -2px);
 }
 
-.ak-bm-ring {
+.vd-bm-ring {
   position: absolute;
   inset: 0;
   pointer-events: none;
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text-muted) 12%, transparent);
 }
 
-.dark .ak-bm-ring {
+.dark .vd-bm-ring {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
-.ak-bm-hatch {
+.vd-bm-hatch {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -1077,12 +1077,12 @@ footer[data-visible='true'] .ak-horizon-stage {
   transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.ak-bm-card:hover .ak-bm-hatch,
-.ak-bm-card:focus-within .ak-bm-hatch {
+.vd-bm-card:hover .vd-bm-hatch,
+.vd-bm-card:focus-within .vd-bm-hatch {
   opacity: 0.55;
 }
 
-.ak-bm-shine {
+.vd-bm-shine {
   position: absolute;
   top: 0;
   inset-inline: 0;
@@ -1098,19 +1098,19 @@ footer[data-visible='true'] .ak-horizon-stage {
   transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.ak-bm-card:hover .ak-bm-shine,
-.ak-bm-card:focus-within .ak-bm-shine {
+.vd-bm-card:hover .vd-bm-shine,
+.vd-bm-card:focus-within .vd-bm-shine {
   opacity: 1;
 }
 
 /* =========================================================================
-   EXACT AKODER.XYZ FLOATING TACTILE KEYCAP NAVBAR
+   FLOATING TACTILE KEYCAP NAVBAR
    ========================================================================= */
 
-.ak-nav-home-link,
-.ak-nav-tab,
-.ak-nav-utility,
-.ak-nav-github {
+.vd-nav-home-link,
+.vd-nav-tab,
+.vd-nav-utility,
+.vd-nav-github {
   --surface-fill: var(--bg-secondary);
   --surface-top: color-mix(in oklch, var(--surface-fill) 62%, var(--bg-canvas));
   --surface-bottom: color-mix(in oklch, var(--surface-fill) 94%, var(--text-primary));
@@ -1122,10 +1122,10 @@ footer[data-visible='true'] .ak-horizon-stage {
   -webkit-tap-highlight-color: transparent;
 }
 
-.dark .ak-nav-home-link,
-.dark .ak-nav-tab,
-.dark .ak-nav-utility,
-.dark .ak-nav-github {
+.dark .vd-nav-home-link,
+.dark .vd-nav-tab,
+.dark .vd-nav-utility,
+.dark .vd-nav-github {
   --surface-fill: var(--bg-secondary);
   --surface-top: color-mix(in oklch, var(--surface-fill) 92%, var(--text-primary));
   --surface-bottom: color-mix(in oklch, var(--surface-fill) 86%, var(--bg-canvas));
@@ -1136,7 +1136,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   --surface-shadow-lg: color-mix(in oklch, var(--bg-canvas) 60%, transparent);
 }
 
-.ak-nav-home-link {
+.vd-nav-home-link {
   display: inline-flex;
   height: 44px;
   flex-shrink: 0;
@@ -1147,7 +1147,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   text-decoration: none;
 }
 
-.ak-nav-tab {
+.vd-nav-tab {
   --tab-ink: var(--text-secondary);
   display: inline-flex;
   height: 44px;
@@ -1160,11 +1160,11 @@ footer[data-visible='true'] .ak-horizon-stage {
   text-decoration: none;
 }
 
-.ak-nav-home-face,
-.ak-nav-label,
-.ak-nav-tile,
-.ak-nav-utility-face,
-.ak-nav-github-face {
+.vd-nav-home-face,
+.vd-nav-label,
+.vd-nav-tile,
+.vd-nav-utility-face,
+.vd-nav-github-face {
   display: inline-flex;
   height: 28.8px;
   align-items: center;
@@ -1182,7 +1182,7 @@ footer[data-visible='true'] .ak-horizon-stage {
     color var(--motion-fast) var(--motion-ease);
 }
 
-.ak-nav-home-face {
+.vd-nav-home-face {
   border-radius: 9999px;
   padding-inline: 13px;
   font-size: 16.5px;
@@ -1191,7 +1191,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   white-space: nowrap;
 }
 
-.ak-nav-label {
+.vd-nav-label {
   border-radius: 9999px;
   padding-inline: 12.6px;
   font-size: 11.7px;
@@ -1200,30 +1200,30 @@ footer[data-visible='true'] .ak-horizon-stage {
   letter-spacing: -0.005em;
 }
 
-.ak-nav-tile {
+.vd-nav-tile {
   width: 28.8px;
   border-radius: 8px;
 }
 
-.ak-nav-tile > svg {
+.vd-nav-tile > svg {
   width: 17px;
   height: 17px;
   transition: transform var(--motion-base) var(--motion-ease);
 }
 
-.ak-nav-tile > .ak-nav-plus {
+.vd-nav-tile > .vd-nav-plus {
   width: 14.4px;
   height: 14.4px;
 }
 
-/* Accent-tinted primary tab (matches akoder.xyz's Components tab) */
-.ak-nav-accent {
+/* Accent-tinted primary tab */
+.vd-nav-accent {
   --surface-fill: color-mix(in oklch, var(--accent) 11%, var(--bg-canvas));
   --surface-ring: color-mix(in oklch, var(--accent) 24%, transparent);
   --tab-ink: var(--accent);
 }
 
-.dark .ak-nav-accent {
+.dark .vd-nav-accent {
   --surface-fill: color-mix(in oklch, var(--accent) 16%, var(--bg-canvas));
   --surface-top: color-mix(in oklch, var(--surface-fill) 88%, var(--accent));
   --surface-bottom: color-mix(in oklch, var(--surface-fill) 84%, var(--bg-canvas));
@@ -1232,9 +1232,9 @@ footer[data-visible='true'] .ak-horizon-stage {
 }
 
 /* Active / Open / Mobile-Trigger inverted high-contrast keycap */
-.ak-nav-tab[data-active='true'],
-.ak-nav-tab[data-state='open'],
-.ak-nav-mobile-trigger {
+.vd-nav-tab[data-active='true'],
+.vd-nav-tab[data-state='open'],
+.vd-nav-mobile-trigger {
   --surface-fill: var(--text-primary);
   --surface-top: color-mix(in oklch, var(--text-primary) 90%, var(--bg-canvas));
   --surface-bottom: var(--text-primary);
@@ -1244,9 +1244,9 @@ footer[data-visible='true'] .ak-horizon-stage {
   --tab-ink: var(--bg-canvas);
 }
 
-.dark .ak-nav-tab[data-active='true'],
-.dark .ak-nav-tab[data-state='open'],
-.dark .ak-nav-mobile-trigger {
+.dark .vd-nav-tab[data-active='true'],
+.dark .vd-nav-tab[data-state='open'],
+.dark .vd-nav-mobile-trigger {
   --surface-top: var(--text-primary);
   --surface-bottom: color-mix(in oklch, var(--text-primary) 88%, var(--bg-canvas));
   --surface-highlight: color-mix(in oklch, var(--text-primary) 65%, transparent);
@@ -1254,7 +1254,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   --surface-ring: color-mix(in oklch, var(--text-primary) 30%, transparent);
 }
 
-.ak-nav-accent[data-active='true'] {
+.vd-nav-accent[data-active='true'] {
   --surface-fill: var(--accent);
   --surface-top: color-mix(in oklch, var(--accent) 88%, var(--accent-ink));
   --surface-bottom: color-mix(in oklch, var(--accent) 92%, var(--text-primary));
@@ -1264,7 +1264,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   --tab-ink: var(--accent-ink);
 }
 
-.dark .ak-nav-accent[data-active='true'] {
+.dark .vd-nav-accent[data-active='true'] {
   --surface-top: color-mix(in oklch, var(--accent) 88%, var(--text-primary));
   --surface-bottom: color-mix(in oklch, var(--accent) 86%, var(--accent-ink));
   --surface-highlight: color-mix(in oklch, var(--text-primary) 32%, transparent);
@@ -1272,12 +1272,12 @@ footer[data-visible='true'] .ak-horizon-stage {
   --surface-ring: color-mix(in oklch, var(--accent) 45%, transparent);
 }
 
-.ak-nav-tab[data-state='open'] .ak-nav-plus {
+.vd-nav-tab[data-state='open'] .vd-nav-plus {
   transform: rotate(45deg);
 }
 
 /* Right utility cluster keycaps */
-.ak-nav-utility {
+.vd-nav-utility {
   display: inline-flex;
   width: 44px;
   height: 44px;
@@ -1289,14 +1289,14 @@ footer[data-visible='true'] .ak-horizon-stage {
   outline-offset: 2px;
 }
 
-.ak-nav-utility-face {
+.vd-nav-utility-face {
   position: relative;
   display: flex;
   width: 28.8px;
   border-radius: 8px;
 }
 
-.ak-nav-github {
+.vd-nav-github {
   display: inline-flex;
   height: 44px;
   flex-shrink: 0;
@@ -1306,7 +1306,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   outline-offset: 2px;
 }
 
-.ak-nav-github-face {
+.vd-nav-github-face {
   min-width: 39.6px;
   gap: 5.4px;
   border-radius: 9999px;
@@ -1314,7 +1314,7 @@ footer[data-visible='true'] .ak-horizon-stage {
 }
 
 /* 3D coin-flip stage inside GitHub pill */
-.ak-nav-flip-stage {
+.vd-nav-flip-stage {
   position: relative;
   display: block;
   width: 16.2px;
@@ -1323,7 +1323,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   perspective: 180px;
 }
 
-.ak-nav-flip-inner {
+.vd-nav-flip-inner {
   position: relative;
   display: block;
   width: 100%;
@@ -1332,38 +1332,38 @@ footer[data-visible='true'] .ak-horizon-stage {
   transition: transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.ak-nav-flip-front,
-.ak-nav-flip-back {
+.vd-nav-flip-front,
+.vd-nav-flip-back {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
 
-.ak-nav-flip-back {
+.vd-nav-flip-back {
   transform: rotateY(180deg);
 }
 
-.ak-nav-github:focus-visible .ak-nav-flip-inner {
+.vd-nav-github:focus-visible .vd-nav-flip-inner {
   transform: rotateX(12deg) rotateY(180deg);
 }
 
 /* Desktop fine-pointer tactile hover + press physics */
 @media (hover: hover) and (pointer: fine) {
-  .ak-nav-home-link:hover,
-  .ak-nav-tab:hover,
-  .ak-nav-utility:hover,
-  .ak-nav-github:hover {
+  .vd-nav-home-link:hover,
+  .vd-nav-tab:hover,
+  .vd-nav-utility:hover,
+  .vd-nav-github:hover {
     --surface-fill: color-mix(in oklch, var(--bg-secondary) 92%, var(--text-primary));
     --surface-ring: color-mix(in oklch, var(--text-primary) 18%, transparent);
     --surface-shadow-sm: color-mix(in oklch, var(--text-primary) 14%, transparent);
     --surface-shadow-lg: color-mix(in oklch, var(--text-primary) 12%, transparent);
   }
 
-  .dark .ak-nav-home-link:hover,
-  .dark .ak-nav-tab:hover,
-  .dark .ak-nav-utility:hover,
-  .dark .ak-nav-github:hover {
+  .dark .vd-nav-home-link:hover,
+  .dark .vd-nav-tab:hover,
+  .dark .vd-nav-utility:hover,
+  .dark .vd-nav-github:hover {
     --surface-fill: color-mix(in oklch, var(--bg-secondary) 86%, var(--text-primary));
     --surface-highlight: color-mix(in oklch, var(--text-primary) 20%, transparent);
     --surface-ring: color-mix(in oklch, var(--text-primary) 22%, transparent);
@@ -1371,59 +1371,59 @@ footer[data-visible='true'] .ak-horizon-stage {
     --surface-shadow-lg: color-mix(in oklch, var(--bg-canvas) 68%, transparent);
   }
 
-  .ak-nav-home-link:hover {
+  .vd-nav-home-link:hover {
     color: var(--accent);
   }
 
-  .ak-nav-accent:hover {
+  .vd-nav-accent:hover {
     --surface-fill: color-mix(in oklch, var(--accent) 18%, var(--bg-canvas));
     --surface-ring: color-mix(in oklch, var(--accent) 34%, transparent);
   }
 
-  .dark .ak-nav-accent:hover {
+  .dark .vd-nav-accent:hover {
     --surface-fill: color-mix(in oklch, var(--accent) 24%, var(--bg-canvas));
     --surface-highlight: color-mix(in oklch, var(--accent) 36%, transparent);
     --surface-ring: color-mix(in oklch, var(--accent) 40%, transparent);
   }
 
-  .ak-nav-tab[data-active='true']:hover,
-  .ak-nav-tab[data-state='open']:hover,
-  .ak-nav-mobile-trigger:hover {
+  .vd-nav-tab[data-active='true']:hover,
+  .vd-nav-tab[data-state='open']:hover,
+  .vd-nav-mobile-trigger:hover {
     --surface-fill: var(--text-primary);
   }
 
-  .ak-nav-accent[data-active='true']:hover {
+  .vd-nav-accent[data-active='true']:hover {
     --surface-fill: var(--accent);
   }
 
-  .ak-nav-utility:hover,
-  .ak-nav-github:hover {
+  .vd-nav-utility:hover,
+  .vd-nav-github:hover {
     color: var(--text-primary);
   }
 
-  .ak-nav-github:hover .ak-nav-flip-inner {
+  .vd-nav-github:hover .vd-nav-flip-inner {
     transform: rotateX(12deg) rotateY(180deg);
   }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .ak-nav-home-link:hover .ak-nav-home-face,
-  .ak-nav-tab:hover .ak-nav-label,
-  .ak-nav-tab:hover .ak-nav-tile,
-  .ak-nav-utility:hover .ak-nav-utility-face,
-  .ak-nav-github:hover .ak-nav-github-face {
+  .vd-nav-home-link:hover .vd-nav-home-face,
+  .vd-nav-tab:hover .vd-nav-label,
+  .vd-nav-tab:hover .vd-nav-tile,
+  .vd-nav-utility:hover .vd-nav-utility-face,
+  .vd-nav-github:hover .vd-nav-github-face {
     transform: translateY(-0.5px);
   }
 
-  .ak-nav-tab:hover .ak-nav-tile > svg:not(.ak-nav-plus) {
+  .vd-nav-tab:hover .vd-nav-tile > svg:not(.vd-nav-plus) {
     transform: translateY(-2px) rotate(-7deg);
   }
 
-  .ak-nav-home-link:active .ak-nav-home-face,
-  .ak-nav-tab:active .ak-nav-label,
-  .ak-nav-tab:active .ak-nav-tile,
-  .ak-nav-utility:active .ak-nav-utility-face,
-  .ak-nav-github:active .ak-nav-github-face {
+  .vd-nav-home-link:active .vd-nav-home-face,
+  .vd-nav-tab:active .vd-nav-label,
+  .vd-nav-tab:active .vd-nav-tile,
+  .vd-nav-utility:active .vd-nav-utility-face,
+  .vd-nav-github:active .vd-nav-github-face {
     box-shadow:
       inset 0 1px 1.5px var(--surface-lip),
       0 0 0 1px var(--surface-ring),
@@ -1432,22 +1432,22 @@ footer[data-visible='true'] .ak-horizon-stage {
   }
 }
 
-/* Entrance reveal animations matching akoder.xyz */
+/* Entrance reveal animations */
 @media (prefers-reduced-motion: no-preference) {
-  .ak-nav-reveal {
+  .vd-nav-reveal {
     animation:
-      ak-nav-rise 280ms var(--motion-ease) backwards,
-      ak-nav-fade 180ms var(--motion-ease) backwards;
+      vd-nav-rise 280ms var(--motion-ease) backwards,
+      vd-nav-fade 180ms var(--motion-ease) backwards;
   }
 
-  .ak-nav-menu-item {
+  .vd-nav-menu-item {
     animation:
-      ak-nav-menu-rise 240ms var(--motion-ease) var(--item-delay, 0ms) backwards,
-      ak-nav-fade 180ms var(--motion-ease) var(--item-delay, 0ms) backwards;
+      vd-nav-menu-rise 240ms var(--motion-ease) var(--item-delay, 0ms) backwards,
+      vd-nav-fade 180ms var(--motion-ease) var(--item-delay, 0ms) backwards;
   }
 }
 
-@keyframes ak-nav-rise {
+@keyframes vd-nav-rise {
   0% {
     transform: translateY(-10px);
   }
@@ -1456,7 +1456,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   }
 }
 
-@keyframes ak-nav-menu-rise {
+@keyframes vd-nav-menu-rise {
   0% {
     transform: translateY(-6px);
   }
@@ -1465,7 +1465,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   }
 }
 
-@keyframes ak-nav-fade {
+@keyframes vd-nav-fade {
   0% {
     opacity: 0;
   }
@@ -1475,10 +1475,10 @@ footer[data-visible='true'] .ak-horizon-stage {
 }
 
 /* =========================================================================
-   ADENEKAN.ME MINIMAL UTILITY CHIPS & DOT DISPLAY PILL SHELL
+   MINIMAL UTILITY CHIPS & DOT DISPLAY PILL SHELL
    ========================================================================= */
 
-.aden-chip {
+.vd-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1492,16 +1492,16 @@ footer[data-visible='true'] .ak-horizon-stage {
     opacity 160ms var(--motion-ease);
 }
 
-.dark .aden-chip {
+.dark .vd-chip {
   background-color: rgba(14, 14, 13, 0.88);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
 }
 
-.aden-chip:hover {
+.vd-chip:hover {
   background-color: var(--bg-secondary);
 }
 
-.aden-chip:active {
+.vd-chip:active {
   transform: scale(0.92);
 }
 
@@ -1557,8 +1557,8 @@ footer[data-visible='true'] .ak-horizon-stage {
   animation: dot-stage-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Premium liquid-glass floating cursor pill (exact adenekan.me craft) */
-.aden-cursor-pill {
+/* Liquid-glass floating cursor pill */
+.vd-cursor-pill {
   background:
     linear-gradient(
       148deg,
@@ -1583,11 +1583,11 @@ footer[data-visible='true'] .ak-horizon-stage {
   transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.aden-cursor-pill[data-show='true'] {
+.vd-cursor-pill[data-show='true'] {
   opacity: 1;
 }
 
-.aden-cursor-shell {
+.vd-cursor-shell {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1596,7 +1596,7 @@ footer[data-visible='true'] .ak-horizon-stage {
   transition: transform 240ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-.aden-cursor-pill[data-show='true'] .aden-cursor-shell {
+.vd-cursor-pill[data-show='true'] .vd-cursor-shell {
   transform: scale(1);
 }
 
@@ -1660,14 +1660,14 @@ footer[data-visible='true'] .ak-horizon-stage {
 }
 
 /* Floating orbital tilt animation for the footer ringed-planet emoji */
-.ak-planet-float {
+.vd-planet-float {
   display: inline-block;
   transform-origin: center;
-  animation: ak-planet-orbit 4.4s ease-in-out infinite;
+  animation: vd-planet-orbit 4.4s ease-in-out infinite;
   will-change: transform;
 }
 
-@keyframes ak-planet-orbit {
+@keyframes vd-planet-orbit {
   0%,
   100% {
     transform: translateY(0) rotate(-10deg) scale(1);
@@ -1692,7 +1692,7 @@ footer[data-visible='true'] .ak-horizon-stage {
 }
 
 .dream-capsule-in {
-  animation: ak-modal-in 340ms var(--motion-ease) both;
+  animation: vd-modal-in 340ms var(--motion-ease) both;
 }
 
 .dream-aurora-a {
@@ -2002,14 +2002,14 @@ footer[data-dreaming='true'] .star-twinkle-anim {
 }
 
 /* Gentle double-pulse heartbeat for the footer ❤️‍🔥 heart */
-.ak-heart-beat {
+.vd-heart-beat {
   display: inline-block;
   transform-origin: center;
-  animation: ak-heart-pulse 2.4s ease-in-out infinite;
+  animation: vd-heart-pulse 2.4s ease-in-out infinite;
   will-change: transform;
 }
 
-@keyframes ak-heart-pulse {
+@keyframes vd-heart-pulse {
   0%,
   100% {
     transform: scale(1);
@@ -2046,22 +2046,22 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   .hero-sticker-pop,
   .reveal-section,
   .reveal-stagger,
-  .ak-quote-word,
-  .ak-footer-item,
-  .ak-horizon-stage,
-  .ak-page-enter,
-  .ak-nav-reveal,
-  .ak-nav-menu-item,
-  .ak-nav-home-face,
-  .ak-nav-label,
-  .ak-nav-tile,
-  .ak-nav-utility-face,
-  .ak-nav-github-face,
-  .ak-nav-flip-inner,
-  .aden-chip,
+  .vd-quote-word,
+  .vd-footer-item,
+  .vd-horizon-stage,
+  .vd-page-enter,
+  .vd-nav-reveal,
+  .vd-nav-menu-item,
+  .vd-nav-home-face,
+  .vd-nav-label,
+  .vd-nav-tile,
+  .vd-nav-utility-face,
+  .vd-nav-github-face,
+  .vd-nav-flip-inner,
+  .vd-chip,
   .dot-pill-shell,
   .dot-pill-rainbow-rim,
-  .ak-planet-float,
+  .vd-planet-float,
   .dream-planet-active,
   .dream-sonic-ring,
   .dream-capsule-in,
@@ -2076,7 +2076,7 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   .hero-pool-glow,
   .hero-mote,
   .hero-name-glint,
-  .ak-heart-beat,
+  .vd-heart-beat,
   .nocturne-anim-a,
   .earth-dome-anim,
   .earth-glow-anim,
@@ -2084,9 +2084,9 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   .star-twinkle-anim,
   .telemetry-flow-anim,
   .telemetry-ping-anim,
-  .ak-accordion,
-  .ak-modal-backdrop,
-  .ak-modal-panel,
+  .vd-accordion,
+  .vd-modal-backdrop,
+  .vd-modal-panel,
   .readme-beacon-ring,
   .readme-callout-enter,
   .mermaid-flow-dot {

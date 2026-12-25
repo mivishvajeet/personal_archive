@@ -4,7 +4,7 @@ interface RotatingEarthCanvasProps {
   theme: 'dark' | 'light';
 }
 
-// Exact 4x4 Ordered Bayer dithering matrix matching akoder.xyz's pixelated Earth horizon
+// 4x4 Ordered Bayer dithering matrix for the pixelated Earth horizon
 const BAYER_4X4 = [
   0, 8, 2, 10,
   12, 4, 14, 6,
@@ -12,7 +12,7 @@ const BAYER_4X4 = [
   15, 7, 13, 5,
 ];
 
-// Exact 4-tone planetary palette (deep, ocean, light, cloud) from akoder.xyz
+// 4-tone planetary palette (deep, ocean, light, cloud)
 const EARTH_PALETTE: [number, number, number][] = [
   [19, 54, 103],   // --footer-earth-deep
   [35, 112, 190],  // --footer-earth-ocean
@@ -187,7 +187,7 @@ export const RotatingEarthCanvas: React.FC<RotatingEarthCanvasProps> = () => {
     let imgData: ImageData | null = null;
     let pixels32: Uint32Array | null = null;
 
-    // Precomputed orthographic sphere pixel LUT (identical algorithm to akoder.xyz FooterEarth)
+    // Precomputed orthographic sphere pixel LUT
     let count = 0;
     let pixIdx = new Int32Array(0);
     let lonArr = new Float32Array(0);
@@ -234,7 +234,7 @@ export const RotatingEarthCanvas: React.FC<RotatingEarthCanvasProps> = () => {
           if (dist2 >= 1) continue;
 
           const dz = Math.sqrt(1 - dist2);
-          // Exact 48.6° forward tilt & lighting from akoder.xyz
+          // 48.6° forward tilt & lighting
           const lat = Math.asin(0.66 * ty - 0.75 * dz);
           const lon = Math.atan2(dx, 0.75 * ty + 0.66 * dz);
           const maskY = Math.min(MASK_H - 1, Math.max(0, Math.floor((0.5 - lat / Math.PI) * MASK_H)));

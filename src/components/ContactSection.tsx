@@ -141,7 +141,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
       aria-labelledby="contact-heading"
     >
       <div className="px-4 sm:px-6 pt-9 sm:pt-12 pb-9 sm:pb-12 space-y-6">
-        {/* Adenekan-inspired warm direct prompt */}
+        {/* Warm direct prompt */}
         <div className="space-y-1.5 max-w-[36rem]">
           <h2
             id="contact-heading"

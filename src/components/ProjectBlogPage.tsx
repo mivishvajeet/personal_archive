@@ -461,8 +461,8 @@ const InteractiveDetailsBlock: React.FC<{
         />
       </button>
 
-      <div className="ak-accordion" data-open={isOpen ? 'true' : 'false'}>
-        <div className="ak-accordion-inner">
+      <div className="vd-accordion" data-open={isOpen ? 'true' : 'false'}>
+        <div className="vd-accordion-inner">
           <div className="border-t border-[var(--border-subtle)] px-4 py-3.5 space-y-3">
             {blocks.map((subBlock, idx) => (
               <ReadmeBlockRenderer
@@ -815,7 +815,7 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
       : project.summary;
 
   return (
-    <div className="ak-page-enter relative min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
+    <div className="vd-page-enter relative min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
       <FrameGutters />
 
       {/* Top Reading HUD */}
@@ -860,7 +860,7 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
                   />
                   <nav
                     aria-label="Chapter jump menu"
-                    className="ak-modal-panel absolute left-1/2 -translate-x-1/2 top-full mt-2 z-40 w-[300px] sm:w-[340px] max-h-[64vh] overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2 shadow-xl"
+                    className="vd-modal-panel absolute left-1/2 -translate-x-1/2 top-full mt-2 z-40 w-[300px] sm:w-[340px] max-h-[64vh] overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2 shadow-xl"
                   >
                     <p className="px-2.5 py-1.5 font-mono-code text-[10px] uppercase tracking-[0.14em] text-[var(--text-faint)]">
                       Jump to chapter ({parsedDoc.chapters.length})
@@ -907,7 +907,7 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
               type="button"
               onClick={onToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="aden-chip h-8 w-8 cursor-pointer"
+              className="vd-chip h-8 w-8 cursor-pointer"
             >
               {theme === 'dark' ? (
                 <Sun className="w-3.5 h-3.5" aria-hidden="true" />

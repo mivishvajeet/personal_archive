@@ -845,7 +845,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       onClick={handleToggleDreamingSong}
       aria-pressed={isPlayingSong}
       aria-label={`Just a person interested in everything — ${isPlayingSong ? 'Pause' : 'Play'} Am I Dreaming`}
-      className={`ak-footer-item group relative inline-flex min-h-[44px] sm:min-h-0 flex-wrap items-center justify-center gap-2 px-2 py-2 sm:py-1 text-center font-mono-code text-[11px] leading-relaxed tracking-[0.03em] transition-colors duration-300 cursor-pointer touch-manipulation active:scale-[0.99] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${
+      className={`vd-footer-item group relative inline-flex min-h-[44px] sm:min-h-0 flex-wrap items-center justify-center gap-2 px-2 py-2 sm:py-1 text-center font-mono-code text-[11px] leading-relaxed tracking-[0.03em] transition-colors duration-300 cursor-pointer touch-manipulation active:scale-[0.99] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${
         isPlayingSong
           ? 'text-[var(--text-primary)]'
           : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -873,7 +873,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
         )}
         <span
           className={`inline-block text-[13.5px] leading-none transition-transform duration-300 ${
-            isPlayingSong ? 'dream-planet-active' : 'ak-planet-float'
+            isPlayingSong ? 'dream-planet-active' : 'vd-planet-float'
           }`}
         >
           🪐
@@ -1005,24 +1005,24 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
 
       {/* Centered Colophon Stack (generous breathing room on landing and case study pages) */}
       {minimal ? (
-        <div className="ak-footer-stack relative z-10 mx-auto flex max-w-[48rem] flex-col items-center px-6 pt-14 pb-5 sm:pt-16 sm:pb-6">
+        <div className="vd-footer-stack relative z-10 mx-auto flex max-w-[48rem] flex-col items-center px-6 pt-14 pb-5 sm:pt-16 sm:pb-6">
           {renderDreamingTrigger()}
           <p
-            className="ak-footer-item mt-2 font-mono-code text-[10px] text-[var(--text-faint)]"
+            className="vd-footer-item mt-2 font-mono-code text-[10px] text-[var(--text-faint)]"
             style={{ '--item-delay': '180ms' } as React.CSSProperties}
           >
             © {new Date().getFullYear()} {personal.name}
           </p>
         </div>
       ) : (
-        <div className="ak-footer-stack relative z-10 mx-auto flex max-w-[48rem] flex-col items-center px-6 pt-16 pb-6 sm:pt-20 sm:pb-8">
+        <div className="vd-footer-stack relative z-10 mx-auto flex max-w-[48rem] flex-col items-center px-6 pt-16 pb-6 sm:pt-20 sm:pb-8">
           <figure className="max-w-md text-center">
             <blockquote className="dream-quote-lume text-balance font-serif-editorial text-2xl sm:text-[1.7rem] italic leading-snug text-[var(--text-primary)] transition-all duration-700">
               <p>
                 {QUOTE_WORDS.map((word, idx) => (
                   <React.Fragment key={idx}>
                     <span
-                      className="ak-quote-word inline-block"
+                      className="vd-quote-word inline-block"
                       style={{ '--word-delay': `${idx * 65}ms` } as React.CSSProperties}
                     >
                       {word}
@@ -1033,7 +1033,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
               </p>
             </blockquote>
             <figcaption
-              className="ak-footer-item mt-3.5 font-mono-code text-[10px] tracking-[0.14em] text-[var(--accent)]"
+              className="vd-footer-item mt-3.5 font-mono-code text-[10px] tracking-[0.14em] text-[var(--accent)]"
               style={{ '--item-delay': '120ms' } as React.CSSProperties}
             >
               Marcus Aurelius
@@ -1043,7 +1043,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           {renderDreamingTrigger('mt-6')}
 
           <p
-            className="ak-footer-item mt-2 font-mono-code text-[10px] text-[var(--text-faint)]"
+            className="vd-footer-item mt-2 font-mono-code text-[10px] text-[var(--text-faint)]"
             style={{ '--item-delay': '320ms' } as React.CSSProperties}
           >
             © {new Date().getFullYear()} {personal.name}
@@ -1084,9 +1084,9 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
         </div>
       </div>
 
-      {/* Exact akoder.xyz Bayer-Dithered 3D Rotating Earth + Concentric ISRO Satellite Orbit (unified 1000×330 stage) */}
+      {/* Bayer-Dithered 3D Rotating Earth + Concentric ISRO Satellite Orbit (unified 1000×330 stage) */}
       <div
-        className="ak-horizon-stage relative z-10 mx-auto mt-6 sm:mt-8 w-full max-w-[1120px] aspect-[1000/330] overflow-visible select-none"
+        className="vd-horizon-stage relative z-10 mx-auto mt-6 sm:mt-8 w-full max-w-[1120px] aspect-[1000/330] overflow-visible select-none"
         onPointerMove={(e) => {
           if (e.pointerType === 'touch') return;
           const target = e.currentTarget;
@@ -1346,7 +1346,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           </g>
         </svg>
 
-        {/* Smooth parallax wrapper matching akoder.xyz cursor hover tilt */}
+        {/* Smooth parallax wrapper for cursor hover tilt */}
         <div
           className="absolute inset-0 z-10 origin-bottom transition-transform duration-300 ease-out"
           style={{

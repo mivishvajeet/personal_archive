@@ -16,7 +16,7 @@ import {
   TopProjectSlug,
 } from './data/topProjects';
 import { BOLLYWOOD_CASE_STUDY } from './data/cinemaCaseStudies';
-import { AkoderNavbar, AkoderNavItem } from './components/AkoderNavbar';
+import { SiteNavbar, SiteNavItem } from './components/SiteNavbar';
 import { FrameGutters } from './components/FrameGutters';
 import type { CommandItem } from './components/CommandPalette';
 import { GitHubContributions } from './components/GitHubContributions';
@@ -163,7 +163,7 @@ function getRouteUrl(route: AppRoute): string {
 
 type StackFilter = 'all' | 'hands-on' | 'exploring';
 
-const NAV_ITEMS: AkoderNavItem[] = [
+const NAV_ITEMS: SiteNavItem[] = [
   { id: 'work', label: 'Work' },
   { id: 'stack', label: 'Stack' },
   { id: 'folders', label: 'Folders' },
@@ -594,10 +594,11 @@ export function App() {
     return () => mq.removeListener(handleChange);
   }, []);
 
-  // Silky circular View Transition reveal from the clicked theme button (with smooth CSS cross-fade fallback)
+  // Silky zero-lag theme reveal: GPU-only single-layer fade on mobile/touch, circular View Transition wave on desktop
   const toggleTheme = useCallback((origin?: { x: number; y: number }) => {
     hasManualThemeRef.current = true;
-    const next: 'light' | 'dark' = themeRef.current === 'dark' ? 'light' : 'dark';
+    const prevTheme = themeRef.current;
+    const next: 'light' | 'dark' = prevTheme === 'dark' ? 'light' : 'dark';
     themeRef.current = next;
 
     const applyThemeNow = () => {
@@ -611,16 +612,40 @@ export function App() {
       setTheme(next);
     };
 
-    const runFallbackFade = () => {
-      document.documentElement.classList.add('theme-transitioning');
+    const runGpuVeilFade = () => {
+      // Single compositor-only solid overlay matching the OLD canvas color fades out cleanly
+      // Zero per-element style transitions, zero double full-page screenshots, locked 60/120fps on mobile
+      document.querySelectorAll('[data-theme-veil]').forEach((el) => el.remove());
+      const veil = document.createElement('div');
+      veil.setAttribute('aria-hidden', 'true');
+      veil.setAttribute('data-theme-veil', 'true');
+      veil.style.cssText = [
+        'position:fixed',
+        'inset:0',
+        'z-index:9998',
+        'pointer-events:none',
+        `background:${prevTheme === 'dark' ? '#0e0e0d' : '#ffffff'}`,
+        'opacity:1',
+        'will-change:opacity',
+        'transition:opacity 280ms cubic-bezier(0.22,1,0.36,1)',
+      ].join(';');
+      document.body.appendChild(veil);
+
+      applyThemeNow();
+
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          veil.style.opacity = '0';
+        });
+      });
+
       if (themeTimerRef.current !== null) {
         window.clearTimeout(themeTimerRef.current);
       }
-      applyThemeNow();
       themeTimerRef.current = window.setTimeout(() => {
-        document.documentElement.classList.remove('theme-transitioning');
+        veil.remove();
         themeTimerRef.current = null;
-      }, 650);
+      }, 310);
     };
 
     const reduced =
@@ -630,6 +655,16 @@ export function App() {
 
     if (reduced) {
       applyThemeNow();
+      return;
+    }
+
+    const isMobileOrTouch =
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 768 ||
+        (window.matchMedia && window.matchMedia('(pointer: coarse)').matches));
+
+    if (isMobileOrTouch) {
+      runGpuVeilFade();
       return;
     }
 
@@ -664,7 +699,7 @@ export function App() {
                 ],
               },
               {
-                duration: 720,
+                duration: 600,
                 easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
                 pseudoElement: '::view-transition-new(root)',
               }
@@ -677,12 +712,12 @@ export function App() {
         transition.finished.catch(() => {});
         return;
       } catch {
-        runFallbackFade();
+        runGpuVeilFade();
         return;
       }
     }
 
-    runFallbackFade();
+    runGpuVeilFade();
   }, []);
 
   // Clean up any pending theme transition timer on unmount
@@ -966,6 +1001,7 @@ export function App() {
           theme={theme}
           onToggleTheme={toggleTheme}
           onBack={closeWritingPage}
+          onSelectEssay={openWritingPage}
           onOpenCaseStudy={() => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug)}
         />
       </Suspense>
@@ -1017,13 +1053,13 @@ export function App() {
         Skip to content
       </a>
 
-      {/* Akoder XL Outer Dotted Gutters with Pointer Spotlight */}
+      {/* XL Outer Dotted Gutters with Pointer Spotlight */}
       <FrameGutters />
 
-      {/* Floating [data-cursor] Hover Label (adenekan.me sidebar & pill interaction) */}
+      {/* Floating [data-cursor] Hover Label */}
       <CursorLabel />
 
-      {/* Matte-Black Top-Center Dynamic-Island Dot Display Pill (adenekan.me) */}
+      {/* Matte-Black Top-Center Dynamic-Island Dot Display Pill */}
       <DotPillNotch
         isOpen={gameOpen}
         soundEnabled={soundEnabled}
@@ -1032,8 +1068,8 @@ export function App() {
         onToggleSound={() => setSoundEnabled((prev) => !prev)}
       />
 
-      {/* Minimal Left Sidebar Rail (xl+) + Top-Right 29px Chips + Calm Mobile Header */}
-      <AkoderNavbar
+      {/* Minimal Left Sidebar Rail (xl+) + Top-Right Utility Icons + Calm Mobile Header */}
+      <SiteNavbar
         brandName={personal.shortName}
         items={NAV_ITEMS}
         activeSection={activeSection}
@@ -1201,7 +1237,7 @@ export function App() {
             className="reveal-section scroll-mt-14"
             aria-labelledby="contributions-heading"
           >
-            <div className="ak-section-heading flex items-center justify-between gap-3">
+            <div className="vd-section-heading flex items-center justify-between gap-3">
               <h2 id="contributions-heading" className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]">
                 Contributions
               </h2>
@@ -1228,7 +1264,7 @@ export function App() {
             className="reveal-section scroll-mt-14"
             aria-labelledby="stack-heading"
           >
-            <div className="ak-section-heading flex flex-wrap items-center justify-between gap-3">
+            <div className="vd-section-heading flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-baseline gap-3">
                 <h2
                   id="stack-heading"
@@ -1382,7 +1418,7 @@ export function App() {
             className="reveal-section scroll-mt-14"
             aria-labelledby="reading-shelf-heading"
           >
-            <div className="ak-section-heading flex items-center justify-between gap-3">
+            <div className="vd-section-heading flex items-center justify-between gap-3">
               <h2
                 id="reading-shelf-heading"
                 className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]"
@@ -1419,7 +1455,7 @@ export function App() {
           />
 
           {/* ===============================================================
-              8. CONTACT — Adenekan-Inspired Interactive Contact & Socials
+              8. CONTACT — Interactive Contact & Socials
              =============================================================== */}
           <ContactSection
             email={personal.email}
@@ -1439,7 +1475,7 @@ export function App() {
             className="reveal-section scroll-mt-14"
             aria-labelledby="bookmarks-heading"
           >
-            <div className="ak-section-heading flex items-center justify-between gap-3">
+            <div className="vd-section-heading flex items-center justify-between gap-3">
               <h2
                 id="bookmarks-heading"
                 className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]"
@@ -1453,25 +1489,25 @@ export function App() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2">
               {(showAllBookmarks ? bookmarks : bookmarks.slice(0, 4)).map((bm) => (
-                <div key={bm.id} className="ak-bm-card">
+                <div key={bm.id} className="vd-bm-card">
                   <a
                     href={bm.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="ak-bm-link"
+                    className="vd-bm-link"
                   >
-                    <div className="ak-bm-row">
-                      <div className="ak-bm-iconBox">{renderBookmarkIcon(bm.kind)}</div>
-                      <div className="ak-bm-meta">
-                        <h3 className="ak-bm-title">{bm.title}</h3>
-                        <p className="ak-bm-domain">{bm.source}</p>
+                    <div className="vd-bm-row">
+                      <div className="vd-bm-iconBox">{renderBookmarkIcon(bm.kind)}</div>
+                      <div className="vd-bm-meta">
+                        <h3 className="vd-bm-title">{bm.title}</h3>
+                        <p className="vd-bm-domain">{bm.source}</p>
                       </div>
-                      <ArrowUpRight className="ak-bm-arrow" aria-hidden="true" />
+                      <ArrowUpRight className="vd-bm-arrow" aria-hidden="true" />
                     </div>
                   </a>
-                  <div className="ak-bm-ring" aria-hidden="true" />
-                  <div className="ak-blueprint-bg ak-bm-hatch" aria-hidden="true" />
-                  <div className="ak-bm-shine" aria-hidden="true" />
+                  <div className="vd-bm-ring" aria-hidden="true" />
+                  <div className="vd-blueprint-bg vd-bm-hatch" aria-hidden="true" />
+                  <div className="vd-bm-shine" aria-hidden="true" />
                 </div>
               ))}
             </div>
@@ -1501,7 +1537,7 @@ export function App() {
           </section>
         </main>
 
-        {/* Akoder Centered Blur-Reveal Quote + Chai Colophon + Rising Nocturne Horizon Footer */}
+        {/* Centered Blur-Reveal Quote + Chai Colophon + Rising Nocturne Horizon Footer */}
         <EditorialFooter personal={personal} theme={theme} />
       </div>
 

@@ -841,11 +841,11 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books }) => 
             aria-modal="true"
             aria-labelledby="book-detail-title"
             onClick={() => setDetailBook(null)}
-            className="ak-modal-backdrop fixed inset-0 z-[120] flex items-center justify-center bg-black/72 p-4 sm:p-6"
+            className="vd-modal-backdrop fixed inset-0 z-[120] flex items-center justify-center bg-black/72 p-4 sm:p-6"
           >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="ak-modal-panel relative w-full max-w-[44rem] max-h-[90dvh] flex flex-col overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-2xl"
+            className="vd-modal-panel relative w-full max-w-[44rem] max-h-[90dvh] flex flex-col overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-2xl"
           >
             <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-section-bar)] px-5 py-3 shrink-0">
               <div className="flex items-center gap-2 font-mono-code text-[11px] text-[var(--text-muted)]">

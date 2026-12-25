@@ -34,20 +34,9 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
     <section
       id="work"
       data-bird-perch="true"
-      className="reveal-section scroll-mt-14"
-      aria-labelledby="work-heading"
+      className="reveal-section scroll-mt-14 pt-2 sm:pt-3"
+      aria-label="Work"
     >
-      <div className="ak-section-heading flex items-baseline justify-between gap-3">
-        <h2
-          id="work-heading"
-          className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]"
-        >
-          Work
-        </h2>
-        <span className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
-          {projects.length} selected
-        </span>
-      </div>
 
       <div className="px-4 sm:px-6 pt-1 pb-5 sm:pb-6 space-y-4 sm:space-y-6">
         <p className="max-w-[60ch] text-[14.5px] sm:text-[15px] leading-[1.62] sm:leading-[1.65] text-[var(--text-muted)]">

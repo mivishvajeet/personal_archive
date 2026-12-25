@@ -30,6 +30,9 @@ const CinemaFooter = lazy(() =>
 const MessiReel = lazy(() =>
   import('./MessiReel').then((m) => ({ default: m.MessiReel }))
 );
+const PlaylistRack = lazy(() =>
+  import('./PlaylistRack').then((m) => ({ default: m.PlaylistRack }))
+);
 
 export type ArchiveRoomId = 'rack' | 'listening' | 'frame' | 'grandstand';
 export type PhotoChapter = 'all' | 'roads' | 'gatherings' | 'quiet';
@@ -912,7 +915,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
         className="reveal-section scroll-mt-14"
         aria-labelledby="folders-heading"
       >
-        <div className="ak-section-heading flex items-center justify-between gap-3">
+        <div className="vd-section-heading flex items-center justify-between gap-3">
           <h2
             id="folders-heading"
             className="text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em]"
@@ -1612,6 +1615,12 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                 </section>
 
                 {!activeAlbumId && (
+                  <Suspense fallback={null}>
+                    <PlaylistRack theme={theme} />
+                  </Suspense>
+                )}
+
+                {!activeAlbumId && (
                   <RoomPager current="listening" onSelect={(r) => onOpenRoom(r, true)} />
                 )}
               </div>
@@ -1863,7 +1872,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
             aria-label={lightboxPhoto.title}
             onTouchStart={handleLightboxTouchStart}
             onTouchEnd={handleLightboxTouchEnd}
-            className="ak-modal-backdrop fixed inset-0 z-[85] flex flex-col justify-between bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+            className="vd-modal-backdrop fixed inset-0 z-[85] flex flex-col justify-between bg-[var(--bg-canvas)] text-[var(--text-primary)]"
           >
           <div className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-3 sm:px-6">
             <button
@@ -1900,7 +1909,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
             </button>
 
             {lightboxPhoto.kind === 'video' ? (
-              <div className="ak-modal-panel relative flex max-h-full max-w-full items-center justify-center">
+              <div className="vd-modal-panel relative flex max-h-full max-w-full items-center justify-center">
                 <video
                   key={lightboxPhoto.id}
                   ref={lightboxVideoRef}
@@ -1939,7 +1948,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                 sizes="95vw"
                 alt={`${lightboxPhoto.title} — ${lightboxPhoto.place}`}
                 referrerPolicy="no-referrer"
-                className="ak-modal-panel max-h-full max-w-full rounded-[8px] object-contain shadow-[0_24px_54px_-22px_rgba(0,0,0,0.42)]"
+                className="vd-modal-panel max-h-full max-w-full rounded-[8px] object-contain shadow-[0_24px_54px_-22px_rgba(0,0,0,0.42)]"
               />
             )}
 

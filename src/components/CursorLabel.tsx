@@ -157,7 +157,7 @@ function renderCursorGlyph(svgEl: SVGSVGElement, iconKind: string): boolean {
 }
 
 /**
- * Premium liquid-glass floating cursor pill inspired by adenekan.me.
+ * Liquid-glass floating cursor pill.
  * Uses GPU-only transform + subtle velocity tilt + animated icon & label swap.
  * Zero React re-renders during pointer movement; disabled on touch devices.
  */
@@ -314,9 +314,9 @@ export const CursorLabel: React.FC = () => {
       ref={pillRef}
       data-show="false"
       aria-hidden="true"
-      className="aden-cursor-pill pointer-events-none fixed top-0 left-0 z-[120] hidden md:inline-flex items-center whitespace-nowrap rounded-full px-3 py-[6px] text-[11.5px] font-medium leading-none tracking-[-0.012em] will-change-transform no-print"
+      className="vd-cursor-pill pointer-events-none fixed top-0 left-0 z-[120] hidden md:inline-flex items-center whitespace-nowrap rounded-full px-3 py-[6px] text-[11.5px] font-medium leading-none tracking-[-0.012em] will-change-transform no-print"
     >
-      <span className="aden-cursor-shell">
+      <span className="vd-cursor-shell">
         <svg
           ref={iconRef}
           viewBox="0 0 12 12"

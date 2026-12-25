@@ -551,7 +551,7 @@ export const ReadmeVisualStage: React.FC<ReadmeVisualStageProps> = ({
             setLightboxOpen(false);
             setLightboxZoomed(false);
           }}
-          className="ak-modal-backdrop fixed inset-0 z-50 flex flex-col justify-between bg-black/88 backdrop-blur-md p-3 sm:p-6"
+          className="vd-modal-backdrop fixed inset-0 z-50 flex flex-col justify-between bg-black/88 backdrop-blur-md p-3 sm:p-6"
         >
           <div
             onClick={(e) => e.stopPropagation()}

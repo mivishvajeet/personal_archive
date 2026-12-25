@@ -465,7 +465,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label={readingArticle.title}
-            className="ak-modal-backdrop fixed inset-0 z-[90] flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+            className="vd-modal-backdrop fixed inset-0 z-[90] flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]"
           >
             <div className="shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-md px-4 sm:px-8">
               <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3">
@@ -540,14 +540,14 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label={editingId ? 'Edit cinema article' : 'Write cinema article'}
-            className="ak-modal-backdrop fixed inset-0 z-[95] flex items-center justify-center bg-black/55 backdrop-blur-sm p-3 sm:p-6"
+            className="vd-modal-backdrop fixed inset-0 z-[95] flex items-center justify-center bg-black/55 backdrop-blur-sm p-3 sm:p-6"
             onClick={(e) => {
               if (e.target === e.currentTarget) setEditorOpen(false);
             }}
           >
             <form
               onSubmit={handleSaveArticle}
-              className="ak-modal-panel flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-2xl"
+              className="vd-modal-panel flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-2xl"
             >
               <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
                 <div>

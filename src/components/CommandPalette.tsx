@@ -142,14 +142,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   return (
     <div
-      className="ak-modal-backdrop fixed inset-0 z-[110] flex items-start justify-center pt-[14vh] px-4 bg-black/62"
+      className="vd-modal-backdrop fixed inset-0 z-[110] flex items-start justify-center pt-[14vh] px-4 bg-black/62"
       role="dialog"
       aria-modal="true"
       aria-label="Quick navigation command palette"
       onClick={onClose}
     >
       <div
-        className="ak-modal-panel w-full max-w-md rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] overflow-hidden shadow-lg"
+        className="vd-modal-panel w-full max-w-md rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] overflow-hidden shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 px-3.5 py-2.5 border-b border-[var(--border-subtle)]">

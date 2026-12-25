@@ -129,7 +129,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
   };
 
   return (
-    <div className="ak-page-enter relative min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
+    <div className="vd-page-enter relative min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[120] focus:rounded-[6px] focus:bg-[var(--bg-surface)] focus:px-3 focus:py-2 focus:font-mono-code focus:text-xs focus:text-[var(--text-primary)] focus:ring-2 focus:ring-[var(--accent)]"
@@ -168,7 +168,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
               type="button"
               onClick={handleCopyShareLink}
               aria-label="Copy case study link"
-              className="ak-util-btn inline-flex h-8 items-center gap-1.5 px-2.5 rounded-[6px] font-mono-code text-[11px] text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
+              className="vd-util-btn inline-flex h-8 items-center gap-1.5 px-2.5 rounded-[6px] font-mono-code text-[11px] text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
             >
               {copiedLink ? (
                 <>
@@ -187,7 +187,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
               type="button"
               onClick={onToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="ak-util-btn inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
+              className="vd-util-btn inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
             >
               {theme === 'dark' ? (
                 <Sun className="w-3.5 h-3.5" aria-hidden="true" />
@@ -300,7 +300,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
               aria-labelledby={`heading-${section.id}`}
             >
               {/* Calm Hairline Section Header */}
-              <div className="ak-section-heading flex items-baseline gap-2.5">
+              <div className="vd-section-heading flex items-baseline gap-2.5">
                 <span className="font-mono-code text-xs font-medium text-[var(--accent)]">
                   {section.number}
                 </span>
@@ -472,7 +472,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
               aria-expanded={referencesOpen}
               aria-controls="references-panel"
               onClick={() => setReferencesOpen((prev) => !prev)}
-              className="ak-section-heading group flex w-full items-center justify-between gap-3 text-left transition-colors hover:bg-[var(--bg-secondary)] cursor-pointer"
+              className="vd-section-heading group flex w-full items-center justify-between gap-3 text-left transition-colors hover:bg-[var(--bg-secondary)] cursor-pointer"
             >
               <div className="flex items-baseline gap-2.5">
                 <span className="font-mono-code text-xs font-medium text-[var(--accent)]">04</span>
@@ -498,11 +498,11 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
 
             <div
               id="references-panel"
-              className={`ak-accordion ${referencesOpen ? '' : 'pointer-events-none'}`}
+              className={`vd-accordion ${referencesOpen ? '' : 'pointer-events-none'}`}
               data-open={referencesOpen ? 'true' : 'false'}
               aria-hidden={!referencesOpen}
             >
-              <div className="ak-accordion-inner">
+              <div className="vd-accordion-inner">
                 <ol className="px-5 sm:px-8 py-6 space-y-2.5">
                   {study.references.map((ref) => (
                     <li

@@ -16,6 +16,8 @@ export interface WritingEssay {
   readTime: string;
   year: string;
   body: string[];
+  externalUrl?: string;
+  sourceLabel?: string;
   linkedCaseStudyId?: 'bollywood-star-economics';
   linkedCaseStudyLabel?: string;
 }
@@ -28,14 +30,6 @@ export const WRITING_CATEGORIES: Array<{ id: WritingCategory; label: string }> =
   { id: 'philosophy', label: 'Philosophy' },
   { id: 'things-i-like', label: 'Things I Like' },
 ];
-
-export const FEATURED_REFLECTION = {
-  label: 'On time & growth',
-  paragraphs: [
-    "Stuff in your past is like a carving on the bark of a sapling. Over time, the scar — the carving — won't go away. Because of the way trees grow, the scar won't move much either. It will stay right where it began, and it might even get darker. But it won't get bigger.",
-    "You, however, can. You can keep growing, doing more things, growing more branches, becoming more things. The wound won't get smaller, but you can make it a smaller part of who you are.",
-  ],
-};
 
 export const WRITING_ESSAYS: WritingEssay[] = [
   {
@@ -73,38 +67,27 @@ export const WRITING_ESSAYS: WritingEssay[] = [
     linkedCaseStudyLabel: 'Read full case study',
   },
   {
-    id: 'small-town-afternoons',
+    id: 'on-loneliness',
     number: '03',
-    title: 'The Sound of a Summer Afternoon in Nanded',
-    subtitle: 'Ceiling fans on three, warm mosaic floors, and nowhere urgent to be until five.',
-    category: 'nostalgia',
-    categoryLabel: 'Nostalgia',
-    readTime: '3 min',
+    title: 'I Am Not Alone',
+    subtitle: 'On loneliness disappearing the moment you try to name it, and why it feels like too much salt in every meal.',
+    category: 'life',
+    categoryLabel: 'Life',
+    readTime: '4 min',
     year: '2026',
     body: [
-      'Most of my favorite memories do not have photographs attached to them. They have temperatures and sounds: the low wobble of a ceiling fan during a May afternoon, the metallic scrape of a steel glass on a tiled floor, and cricket commentary drifting through a neighbor’s open window.',
-      'Growing up somewhere quieter teaches you to entertain yourself without an algorithm. You reread the same comic twice, trace shapes in the plaster, wait for the sun to slip past the water tank, and suddenly it is evening and everybody is outside on the street.',
-      'Whenever life starts feeling artificially loud — too many notifications, too many opinions per minute — my brain quietly goes back to that cool concrete hallway at three in the afternoon.',
-    ],
-  },
-  {
-    id: 'ordinary-days-philosophy',
-    number: '04',
-    title: 'Most of a Life Is Built on Ordinary Tuesdays',
-    subtitle: 'We spend years preparing for milestones that last ten minutes, and forget the texture of the days in between.',
-    category: 'philosophy',
-    categoryLabel: 'Philosophy',
-    readTime: '3 min',
-    year: '2026',
-    body: [
-      'It is easy to treat daily life like a waiting room — waiting for the semester to end, the project to ship, the next trip to start, the better version of yourself to arrive. Then one evening you look back and realize those ordinary Tuesdays were the actual archive.',
-      'Stoicism appeals to me not because it asks you to stop feeling, but because it draws a steady line between what belongs to you and what does not. You can show up cleanly, keep your promises small and real, read carefully, and still let the day surprise you.',
-      'Nothing dramatic has to happen for a day to count. A good walk, one honest conversation, an hour of deep work, and dinner eaten without looking at a screen is already a solid life if you string enough of them together.',
+      'I had been thinking about loneliness for a long time... I wanted to write about it, and I wrote the first sentence: "I am not alone."',
+      'This is what fear feels like; immediately, my body prompted me to write the first sentence: “I am not alone.”',
+      'You can understand how much this word means to me. Why am I not willing to accept that I am truly alone… I live alone, I wander alone, I experience my loneliness alone.',
+      'Then I wondered, am I experiencing it right now, while writing about it? No, it’s not here right now; I don’t know how, but it’s absent, like a ghost. I’ve noticed that whenever I sit down to talk about loneliness or try to write about it, it disappears. But just now, until right before I started writing, it was here. Crawling all over my body. Maybe that’s why it’s so hard to talk about loneliness, because we can never quite pinpoint the exact moment when we’re experiencing it.',
+      "The presence of loneliness is in everyone's life. It's like the amount of salt in food. It gives life a certain flavor. I'm willing to talk about it because lately, I've been feeling like there's too much salt in my food. I had an appetite for life, but because of loneliness, I couldn't eat enough to feel full. Loneliness was pervasive in all my food.",
+      "Whether a person is alone or surrounded by people in a crowd doesn't matter when it comes to loneliness. We can feel very lonely even in a crowd, and sometimes, when we're alone, we feel completely content. The mechanism of loneliness is different. There's no science to predict when and where it will strike. People who suffer from loneliness often appear depressed. Is there a difference between depression and loneliness? We all have thousands of answers to that... Let's leave it for now... There are many dark alleys in the answer to that question. It's not a simple answer. We start going to the doctor for depression. There, we want to talk about our loneliness, but as soon as we start talking about loneliness, it disappears, so we start discussing depression. The doctor prescribes some medication to make us feel better. We now want to fix our relationship with loneliness with the help of medication. The medicine becomes like a third friend who has come to mediate in a fight between two friends. But we get used to that friend who came to mediate. Now, going to the doctor and taking medication feels like smoking a cigarette: as long as you keep smoking, you feel fine, but if you stop for a while, the thought of lighting the next cigarette starts causing a commotion in your mind.",
+      "One day, I was sitting alone, and I tried to embrace my loneliness, treating it like my best friend and talking to it. But as soon as I embraced it, I found myself caught in its grip, and no medicine or doctor's advice could help me anymore. Perhaps this is why I started writing about it.",
     ],
   },
   {
     id: 'quiet-pleasures',
-    number: '05',
+    number: '04',
     title: 'A Running List of Things That Never Let Me Down',
     subtitle: 'Small, unglamorous anchors worth keeping close.',
     category: 'things-i-like',
@@ -118,18 +101,42 @@ export const WRITING_ESSAYS: WritingEssay[] = [
     ],
   },
   {
-    id: 'staying-curious',
+    id: 'out-of-time',
+    number: '05',
+    title: 'Out Of Time!',
+    subtitle: 'A short reflection on mortality and beginning again, published on Medium.',
+    category: 'philosophy',
+    categoryLabel: 'Philosophy',
+    readTime: 'Medium',
+    year: '2021',
+    body: [],
+    externalUrl: 'https://mivishvajeet.medium.com/out-of-time-a0d08497cd93',
+    sourceLabel: 'Medium',
+  },
+  {
+    id: 'debate-on-caste',
     number: '06',
-    title: 'Leaving Room to Change My Mind',
-    subtitle: 'Why certainty feels comfortable and rarely ages well.',
-    category: 'life',
-    categoryLabel: 'Life',
-    readTime: '3 min',
-    year: '2026',
-    body: [
-      'Every couple of years I stumble across an old opinion I defended too loudly and cringe a little. I used to think that meant I had been foolish; lately I take it as proof that I am still paying attention.',
-      'Books, films, travel, and honest people keep chipping away at neat conclusions. You go into a city expecting one story and come home with three contradictions. You meet someone whose quiet kindness outweighs every smart theory you had written in your notebook.',
-      'I want to write and build from that softer posture — clear about what I care about today, curious enough to let next year teach me something sharper.',
-    ],
+    title: 'Debate on Caste',
+    subtitle: 'Notes on the historical debate between B. R. Ambedkar and Mahatma Gandhi, published on Medium.',
+    category: 'philosophy',
+    categoryLabel: 'Philosophy',
+    readTime: 'Medium',
+    year: '2019',
+    body: [],
+    externalUrl: 'https://mivishvajeet.medium.com/debate-on-caste-51d0c0ccf14b',
+    sourceLabel: 'Medium',
+  },
+  {
+    id: 'blockchain-archive',
+    number: '07',
+    title: 'Blockchain',
+    subtitle: 'An early blog post from the original archive.',
+    category: 'things-i-like',
+    categoryLabel: 'Archive',
+    readTime: 'Archive',
+    year: '2018',
+    body: [],
+    externalUrl: 'https://mivishvajeet.github.io/vishva/blog01.html',
+    sourceLabel: 'Archive',
   },
 ];
