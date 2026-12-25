@@ -159,11 +159,11 @@ function getRouteUrl(route: AppRoute): string {
 type StackFilter = 'all' | 'hands-on' | 'exploring';
 
 const NAV_ITEMS: SiteNavItem[] = [
+  { id: 'about', label: 'About' },
   { id: 'work', label: 'Work' },
   { id: 'stack', label: 'Stack' },
   { id: 'folders', label: 'Folders' },
   { id: 'writing', label: 'Writing' },
-  { id: 'about', label: 'About' },
   { id: 'socials', label: 'Contact' },
   { id: 'bookmarks', label: 'Bookmarks' },
 ];
@@ -869,13 +869,13 @@ export function App() {
 
   const commandItems = useMemo<CommandItem[]>(
     () => [
+      { id: 'about', label: 'About Me', group: 'Sections', hint: '#about', onSelect: () => jumpToSection('about') },
       { id: 'work', label: 'Work & Projects', group: 'Sections', hint: '#work', onSelect: () => jumpToSection('work') },
       { id: 'contributions', label: 'GitHub Contributions', group: 'Sections', hint: '#contributions', onSelect: () => jumpToSection('contributions') },
       { id: 'stack', label: 'Technology Stack', group: 'Sections', hint: '#stack', onSelect: () => jumpToSection('stack') },
       { id: 'folders', label: 'Archive Folders', group: 'Sections', hint: '#folders', onSelect: () => jumpToSection('folders') },
       { id: 'reading-shelf', label: 'Reading Shelf', group: 'Sections', hint: '#reading-shelf', onSelect: () => jumpToSection('reading-shelf') },
       { id: 'writing', label: 'How I Think, (Writing)', group: 'Sections', hint: '#writing', onSelect: () => jumpToSection('writing') },
-      { id: 'about', label: 'About Me', group: 'Sections', hint: '#about', onSelect: () => jumpToSection('about') },
       { id: 'socials', label: 'Contact & Socials', group: 'Sections', hint: '#socials', onSelect: () => jumpToSection('socials') },
       { id: 'bookmarks', label: 'Bookmarks', group: 'Sections', hint: '#bookmarks', onSelect: () => jumpToSection('bookmarks') },
       ...TOP_PROJECTS.map((project) => ({
@@ -1216,7 +1216,20 @@ export function App() {
           </section>
 
           {/* ===============================================================
-              2. WORK — Featured Engineering Projects
+              2. ABOUT — Personal Introduction (Above Work)
+             =============================================================== */}
+          <AboutSection
+            greeting={dynamicGreeting}
+            leadParagraphs={about.leadParagraphs}
+            paragraphs={about.paragraphs}
+            closingLine={about.closingLine}
+            letterRef={aboutLetterRef}
+            onTriggerRescue={triggerBirdRescue}
+            onOpenListening={() => openRoom('listening')}
+          />
+
+          {/* ===============================================================
+              3. WORK — Featured Engineering Projects
              =============================================================== */}
           <WorkSection
             projects={TOP_PROJECTS}
@@ -1435,19 +1448,6 @@ export function App() {
               6. WRITING — "How I Think," Personal Editorial & Reflections
              =============================================================== */}
           <WritingSection onOpenWritingPage={openWritingPage} />
-
-          {/* ===============================================================
-              7. ABOUT — Separated Personal Section (Right Above Contact)
-             =============================================================== */}
-          <AboutSection
-            greeting={dynamicGreeting}
-            leadParagraphs={about.leadParagraphs}
-            paragraphs={about.paragraphs}
-            closingLine={about.closingLine}
-            letterRef={aboutLetterRef}
-            onTriggerRescue={triggerBirdRescue}
-            onOpenListening={() => openRoom('listening')}
-          />
 
           {/* ===============================================================
               8. CONTACT — Interactive Contact & Socials

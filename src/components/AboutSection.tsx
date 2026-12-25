@@ -58,11 +58,11 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
       ref={stageRef}
       id="about"
       data-bird-perch="true"
-      className="reveal-section scroll-mt-14 relative overflow-visible border-t border-[var(--border-subtle)]"
+      className="reveal-section scroll-mt-14 relative overflow-visible"
       aria-labelledby="about-me"
     >
 
-      <div className="px-4 sm:px-6 pt-9 sm:pt-12 pb-10 sm:pb-14 space-y-5">
+      <div className="px-4 sm:px-6 pt-2 sm:pt-3 pb-8 sm:pb-10 space-y-5">
         {/* Heading (no inline photo rack) */}
         <div className="space-y-1.5">
           <h2
