@@ -1243,7 +1243,7 @@ export function App() {
           <section
             id="contributions"
             data-bird-perch="true"
-            className="reveal-section scroll-mt-14"
+            className="scroll-mt-14"
             aria-labelledby="contributions-heading"
           >
             <div className="vd-section-heading flex items-center justify-between gap-3">

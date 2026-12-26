@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, RefreshCw } from 'lucide-react';
+import { BUNDLED_GITHUB_CONTRIBUTIONS } from '../data/githubContributionsSnapshot';
 
 interface ContributionDay {
   date: string;
@@ -9,7 +10,7 @@ interface ContributionDay {
 
 interface ContributionResponse {
   total?: Record<string, number>;
-  contributions?: ContributionDay[];
+  contributions?: unknown[];
 }
 
 interface GitHubContributionsProps {
@@ -41,28 +42,88 @@ interface ServerContributionPayload {
   year?: string;
   availableYears?: string[];
   total?: number | Record<string, number>;
-  contributions?: ContributionDay[];
+  contributions?: unknown[];
 }
 
-const STORAGE_PREFIX = 'vd_gh_contrib_v2';
+const STORAGE_PREFIX = 'vd_gh_contrib_v3';
+
+function sanitizeContributionDays(raw: unknown): ContributionDay[] {
+  if (!Array.isArray(raw)) return [];
+  const clean: ContributionDay[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as { date?: unknown; count?: unknown; level?: unknown };
+    if (typeof rec.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(rec.date)) continue;
+    const countNum = Number(rec.count);
+    const count = Number.isFinite(countNum) && countNum >= 0 ? Math.floor(countNum) : 0;
+    const levelNum = Number(rec.level);
+    const clampedLevel =
+      Number.isFinite(levelNum) && levelNum >= 0 && levelNum <= 4
+        ? (Math.floor(levelNum) as 0 | 1 | 2 | 3 | 4)
+        : count > 0
+          ? 1
+          : 0;
+    clean.push({
+      date: rec.date,
+      count,
+      level: clampedLevel,
+    });
+  }
+  clean.sort((a, b) => a.date.localeCompare(b.date));
+  return clean;
+}
+
+function getBundledSnapshot(
+  username: string,
+  yearParam: string
+): { days: ContributionDay[]; total: number; availableYears: string[] } | null {
+  if (username.toLowerCase() !== BUNDLED_GITHUB_CONTRIBUTIONS.username.toLowerCase()) {
+    return null;
+  }
+  const entry = BUNDLED_GITHUB_CONTRIBUTIONS.years[yearParam];
+  if (!entry || !Array.isArray(entry.days) || entry.days.length === 0) {
+    return null;
+  }
+  const days: ContributionDay[] = entry.days.map(([date, count, level]) => ({
+    date,
+    count,
+    level,
+  }));
+  return {
+    days,
+    total:
+      typeof entry.total === 'number'
+        ? entry.total
+        : days.reduce((sum, d) => sum + d.count, 0),
+    availableYears: BUNDLED_GITHUB_CONTRIBUTIONS.availableYears,
+  };
+}
 
 function readStoredSnapshot(
   username: string,
   yearParam: string
 ): { days: ContributionDay[]; total: number; availableYears?: string[] } | null {
   try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
     const raw = window.localStorage.getItem(`${STORAGE_PREFIX}:${username}:${yearParam}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as {
-      days?: ContributionDay[];
+      days?: unknown;
       total?: number;
-      availableYears?: string[];
+      availableYears?: unknown;
     };
-    if (!Array.isArray(parsed.days) || parsed.days.length === 0) return null;
+    const days = sanitizeContributionDays(parsed.days);
+    if (days.length === 0) return null;
+    const availableYears = Array.isArray(parsed.availableYears)
+      ? parsed.availableYears.filter((yr): yr is string => typeof yr === 'string' && /^\d{4}$/.test(yr))
+      : undefined;
     return {
-      days: parsed.days,
-      total: typeof parsed.total === 'number' ? parsed.total : 0,
-      availableYears: Array.isArray(parsed.availableYears) ? parsed.availableYears : undefined,
+      days,
+      total:
+        typeof parsed.total === 'number' && Number.isFinite(parsed.total)
+          ? parsed.total
+          : days.reduce((sum, d) => sum + d.count, 0),
+      availableYears,
     };
   } catch {
     return null;
@@ -75,6 +136,7 @@ function writeStoredSnapshot(
   snapshot: { days: ContributionDay[]; total: number; availableYears?: string[] }
 ): void {
   try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
     window.localStorage.setItem(
       `${STORAGE_PREFIX}:${username}:${yearParam}`,
       JSON.stringify(snapshot)
@@ -84,23 +146,37 @@ function writeStoredSnapshot(
   }
 }
 
+function getImmediateSnapshot(
+  username: string,
+  yearParam: string
+): { days: ContributionDay[]; total: number; availableYears?: string[] } | null {
+  return readStoredSnapshot(username, yearParam) ?? getBundledSnapshot(username, yearParam);
+}
+
 async function fetchJsonWithTimeout(url: string, timeoutMs: number): Promise<unknown> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
       cache: 'no-store',
+      headers: { Accept: 'application/json' },
       signal: controller.signal,
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const contentType = res.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) {
+    const text = await res.text();
+    const trimmed = text.trim();
+    if (!trimmed || trimmed.startsWith('<')) {
       throw new Error('Non-JSON response');
     }
-    return await res.json();
+    return JSON.parse(trimmed) as unknown;
   } finally {
     window.clearTimeout(timer);
   }
+}
+
+interface StaticContributionsSnapshot {
+  availableYears?: string[];
+  years?: Record<string, { total?: number; contributions?: unknown[] }>;
 }
 
 const MEM_CACHE_TTL_MS = 30 * 1000;
@@ -110,16 +186,29 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
   profileUrl,
   theme,
 }) => {
+  const initialSnapshot = useMemo(() => getImmediateSnapshot(username, 'last'), [username]);
+
   const [selectedYear, setSelectedYear] = useState<string>('last');
-  const [availableYears, setAvailableYears] = useState<string[]>([]);
-  const [days, setDays] = useState<ContributionDay[]>([]);
-  const [totalCount, setTotalCount] = useState<number | null>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [availableYears, setAvailableYears] = useState<string[]>(() =>
+    initialSnapshot?.availableYears && initialSnapshot.availableYears.length > 0
+      ? initialSnapshot.availableYears
+      : username.toLowerCase() === BUNDLED_GITHUB_CONTRIBUTIONS.username.toLowerCase()
+        ? BUNDLED_GITHUB_CONTRIBUTIONS.availableYears
+        : []
+  );
+  const [days, setDays] = useState<ContributionDay[]>(() => initialSnapshot?.days ?? []);
+  const [totalCount, setTotalCount] = useState<number | null>(() =>
+    initialSnapshot ? initialSnapshot.total : null
+  );
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(() =>
+    initialSnapshot && initialSnapshot.days.length > 0 ? 'ready' : 'loading'
+  );
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hoveredDay, setHoveredDay] = useState<ContributionDay | null>(null);
   const cacheRef = useRef<
-    Record<string, { days: ContributionDay[]; total: number; fetchedAt: number }>
+    Record<string, { days: ContributionDay[]; total: number; fetchedAt: number; isLive: boolean }>
   >({});
+  const staticSnapshotRef = useRef<StaticContributionsSnapshot | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const requestSeqRef = useRef(0);
   const mountedRef = useRef(true);
@@ -136,7 +225,7 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
       const seq = ++requestSeqRef.current;
       const now = Date.now();
       const memCached = !manualRefresh ? cacheRef.current[yearParam] : undefined;
-      if (memCached && now - memCached.fetchedAt < MEM_CACHE_TTL_MS) {
+      if (memCached && memCached.isLive && now - memCached.fetchedAt < MEM_CACHE_TTL_MS) {
         setDays(memCached.days);
         setTotalCount(memCached.total);
         setHoveredDay(null);
@@ -145,20 +234,18 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
         return;
       }
 
-      const stored = readStoredSnapshot(username, yearParam);
-      if (memCached) {
-        setDays(memCached.days);
-        setTotalCount(memCached.total);
-        setStatus('ready');
-        setIsRefreshing(true);
-      } else if (stored) {
-        setDays(stored.days);
-        setTotalCount(stored.total);
-        if (stored.availableYears && stored.availableYears.length > 0) {
-          setAvailableYears(stored.availableYears);
+      let hasImmediateData = false;
+      const immediate = memCached ?? getImmediateSnapshot(username, yearParam);
+      if (immediate && immediate.days.length > 0) {
+        setDays(immediate.days);
+        setTotalCount(immediate.total);
+        if ('availableYears' in immediate && immediate.availableYears && immediate.availableYears.length > 0) {
+          setAvailableYears(immediate.availableYears);
         }
+        setHoveredDay(null);
         setStatus('ready');
         setIsRefreshing(true);
+        hasImmediateData = true;
       } else if (manualRefresh || Object.keys(cacheRef.current).length > 0) {
         setIsRefreshing(true);
       } else {
@@ -168,81 +255,148 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
       const applyData = (
         list: ContributionDay[],
         total: number,
-        years?: string[]
+        years: string[] | undefined,
+        options: { isLive: boolean; persist: boolean; allowDowngrade?: boolean }
       ) => {
-        if (!mountedRef.current || seq !== requestSeqRef.current) return;
-        cacheRef.current[yearParam] = { days: list, total, fetchedAt: Date.now() };
-        if (years && years.length > 0) {
-          setAvailableYears(years);
+        if (!mountedRef.current || seq !== requestSeqRef.current || list.length === 0) return;
+        const currentBest =
+          cacheRef.current[yearParam] ?? getImmediateSnapshot(username, yearParam);
+        if (options.allowDowngrade === false && currentBest && currentBest.days.length > 0) {
+          const prevLast = currentBest.days[currentBest.days.length - 1]?.date ?? '';
+          const nextLast = list[list.length - 1]?.date ?? '';
+          if (nextLast < prevLast || (nextLast === prevLast && total < currentBest.total)) {
+            return;
+          }
         }
-        writeStoredSnapshot(username, yearParam, {
+        hasImmediateData = true;
+        cacheRef.current[yearParam] = {
           days: list,
           total,
-          availableYears: years,
-        });
+          fetchedAt: Date.now(),
+          isLive: options.isLive,
+        };
+        if (years && years.length > 0) {
+          setAvailableYears((prev) => {
+            const merged = Array.from(
+              new Set([...prev, ...years].filter((yr) => /^\d{4}$/.test(yr)))
+            ).sort((a, b) => Number(b) - Number(a));
+            return merged.slice(0, 6);
+          });
+        }
+        if (options.persist) {
+          writeStoredSnapshot(username, yearParam, {
+            days: list,
+            total,
+            availableYears: years,
+          });
+        }
         setDays(list);
         setTotalCount(total);
         setHoveredDay(null);
         setStatus('ready');
       };
 
-      try {
+      const loadStaticSnapshot = async (): Promise<boolean> => {
         try {
-          // 1. Primary resilient server endpoint (GitHub official calendar + short live cache)
+          if (!staticSnapshotRef.current) {
+            const snap = (await fetchJsonWithTimeout(
+              `${import.meta.env.BASE_URL}github-contributions-live.json`,
+              4000
+            )) as StaticContributionsSnapshot;
+            staticSnapshotRef.current = snap;
+          }
+          const snap = staticSnapshotRef.current;
+          const entry = snap?.years?.[yearParam];
+          const list = sanitizeContributionDays(entry?.contributions);
+          if (list.length === 0) return false;
+          const total =
+            typeof entry?.total === 'number'
+              ? entry.total
+              : list.reduce((sum, d) => sum + d.count, 0);
+          applyData(
+            list,
+            total,
+            Array.isArray(snap.availableYears) ? snap.availableYears : undefined,
+            { isLive: false, persist: false, allowDowngrade: false }
+          );
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
+      try {
+        // Kick off same-origin static snapshot right away if no immediate data is available
+        const staticPromise = !hasImmediateData ? loadStaticSnapshot() : Promise.resolve(false);
+
+        try {
+          // 1. Primary server endpoint (GitHub official calendar + short live cache)
           const serverUrl = `/api/github-contributions?y=${encodeURIComponent(yearParam)}${
             manualRefresh ? `&refresh=1&_=${Date.now()}` : ''
           }`;
           const serverData = (await fetchJsonWithTimeout(
             serverUrl,
-            8000
+            6000
           )) as ServerContributionPayload;
-          const list = Array.isArray(serverData.contributions) ? serverData.contributions : [];
+          const list = sanitizeContributionDays(serverData.contributions);
           if (list.length > 0) {
             const total =
               typeof serverData.total === 'number'
                 ? serverData.total
-                : list.reduce((sum, d) => sum + (d.count || 0), 0);
-            applyData(list, total, serverData.availableYears);
+                : list.reduce((sum, d) => sum + d.count, 0);
+            applyData(list, total, serverData.availableYears, {
+              isLive: true,
+              persist: true,
+              allowDowngrade: true,
+            });
             return;
           }
         } catch {
-          // Fall through to client fallback (handles static hosting or transient proxy issue)
+          // Fall through to direct client API & static snapshot (e.g. GitHub Pages static deploy)
         }
 
         if (!mountedRef.current || seq !== requestSeqRef.current) return;
 
-        // 2. Single fast direct client fallback (e.g. static GitHub Pages deploy)
+        // 2. Direct client live API fallback (works on static hosts when jogruber.de is reachable)
         try {
           const res = (await fetchJsonWithTimeout(
             `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=${encodeURIComponent(yearParam)}`,
-            4500
+            8000
           )) as ContributionResponse;
-          const list = Array.isArray(res.contributions) ? res.contributions : [];
+          const list = sanitizeContributionDays(res.contributions);
           if (list.length > 0) {
             const key = yearParam === 'last' ? 'lastYear' : yearParam;
             const total =
               typeof res.total?.[key] === 'number'
                 ? res.total[key]
-                : list.reduce((sum, d) => sum + (d.count || 0), 0);
-            const inferredYears = Array.from(
-              new Set(
-                list
-                  .filter((d) => d.count > 0 && /^\d{4}-/.test(d.date))
-                  .map((d) => d.date.slice(0, 4))
-              )
-            ).sort((a, b) => Number(b) - Number(a));
-            applyData(list, total, inferredYears);
+                : list.reduce((sum, d) => sum + d.count, 0);
+            const inferredYears =
+              yearParam === 'last'
+                ? Array.from(
+                    new Set(
+                      list
+                        .filter((d) => d.count > 0 && /^\d{4}-/.test(d.date))
+                        .map((d) => d.date.slice(0, 4))
+                    )
+                  ).sort((a, b) => Number(b) - Number(a))
+                : undefined;
+            applyData(list, total, inferredYears, {
+              isLive: true,
+              persist: true,
+              allowDowngrade: false,
+            });
             return;
           }
         } catch {
-          // Handled below if no cached snapshot exists
+          // Fall back to static/bundled snapshot verified below
         }
+
+        await staticPromise;
 
         if (
           mountedRef.current &&
           seq === requestSeqRef.current &&
-          !stored &&
-          !memCached &&
+          !hasImmediateData &&
           Object.keys(cacheRef.current).length === 0
         ) {
           setStatus('error');

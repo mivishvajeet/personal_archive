@@ -569,7 +569,7 @@ export async function createApp(options?: { attachVite?: boolean }) {
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https://*.ltrbxd.com https://*.media-amazon.com https://*.ssl-images-amazon.com https://*.mzstatic.com https://i.ytimg.com https://*.githubusercontent.com https://github.com https://img.shields.io",
     "media-src 'self' https://audio-ssl.itunes.apple.com",
-    "connect-src 'self' https://api.github.com https://github-contributions-api.jogruber.de https://*.goatcounter.com https://www.google-analytics.com https://analytics.google.com https://cloudflareinsights.com",
+    "connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://github-contributions-api.jogruber.de https://*.goatcounter.com https://www.google-analytics.com https://analytics.google.com https://cloudflareinsights.com",
     "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
     "object-src 'none'",
     "base-uri 'self'",
@@ -1153,7 +1153,7 @@ export async function createApp(options?: { attachVite?: boolean }) {
         'User-Agent': BROWSER_UA,
         Accept: 'text/html,application/xhtml+xml',
       },
-      signal: AbortSignal.timeout(5500),
+      signal: AbortSignal.timeout(4000),
     });
     if (!res.ok) return null;
     const html = await res.text();
@@ -1220,7 +1220,7 @@ export async function createApp(options?: { attachVite?: boolean }) {
       `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(GITHUB_OWNER)}?y=${encodeURIComponent(yearParam)}`,
       {
         headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' },
-        signal: AbortSignal.timeout(4500),
+        signal: AbortSignal.timeout(4000),
       }
     );
     if (!res.ok) return null;
@@ -1247,6 +1247,39 @@ export async function createApp(options?: { attachVite?: boolean }) {
     };
   }
 
+  function readBundledContribSnapshot(yearParam: string): GithubContribPayload | null {
+    const candidates = [
+      path.resolve(__dirname, 'dist', 'github-contributions-live.json'),
+      path.resolve(__dirname, 'public', 'github-contributions-live.json'),
+    ];
+    for (const filePath of candidates) {
+      try {
+        if (!fs.existsSync(filePath)) continue;
+        const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as {
+          availableYears?: string[];
+          years?: Record<string, { total?: number; contributions?: GithubContribDay[] }>;
+        };
+        const entry = parsed?.years?.[yearParam];
+        if (!entry || !Array.isArray(entry.contributions) || entry.contributions.length === 0) {
+          continue;
+        }
+        return {
+          source: 'jogruber',
+          year: yearParam,
+          availableYears: Array.isArray(parsed.availableYears) ? parsed.availableYears : [],
+          total:
+            typeof entry.total === 'number'
+              ? entry.total
+              : entry.contributions.reduce((sum, d) => sum + (d.count || 0), 0),
+          contributions: entry.contributions,
+        };
+      } catch {
+        // Try next snapshot candidate
+      }
+    }
+    return null;
+  }
+
   async function loadGithubContributions(
     yearParam: string,
     forceRefresh = false
@@ -1257,14 +1290,24 @@ export async function createApp(options?: { attachVite?: boolean }) {
 
     const job = (async (): Promise<GithubContribPayload | null> => {
       try {
-        // Run calendar HTML fetch and year discovery in parallel so slow year lookup never stacks latency
+        // Run calendar HTML, Jogruber backup, and year discovery in parallel so worst-case latency stays ~4s
         const yearsPromise = discoverGithubYears([], forceRefresh).catch(() => [] as string[]);
-        const official = await fetchFromOfficialGithubCalendar(yearParam).catch(() => null);
+        const [officialRes, jogruberRes] = await Promise.allSettled([
+          fetchFromOfficialGithubCalendar(yearParam),
+          fetchFromJogruber(yearParam, yearsPromise),
+        ]);
+
+        const bundledSnapshot = readBundledContribSnapshot('last');
+        const bundledYears = bundledSnapshot?.availableYears ?? [];
+
+        const official = officialRes.status === 'fulfilled' ? officialRes.value : null;
         if (official) {
           const discovered = await yearsPromise;
-          const mergedYears = Array.from(new Set([...discovered, ...official.htmlYears]))
+          const mergedYears = Array.from(
+            new Set([...discovered, ...official.htmlYears, ...bundledYears])
+          )
             .sort((a, b) => Number(b) - Number(a))
-            .slice(0, 4);
+            .slice(0, 6);
           return {
             source: 'github',
             year: yearParam,
@@ -1276,7 +1319,20 @@ export async function createApp(options?: { attachVite?: boolean }) {
             contributions: official.contributions,
           };
         }
-        return await fetchFromJogruber(yearParam, yearsPromise).catch(() => null);
+
+        const jogruber = jogruberRes.status === 'fulfilled' ? jogruberRes.value : null;
+        if (jogruber) {
+          return {
+            ...jogruber,
+            availableYears: Array.from(
+              new Set([...jogruber.availableYears, ...bundledYears])
+            )
+              .sort((a, b) => Number(b) - Number(a))
+              .slice(0, 6),
+          };
+        }
+
+        return readBundledContribSnapshot(yearParam);
       } finally {
         githubContribInflight.delete(inflightKey);
       }
