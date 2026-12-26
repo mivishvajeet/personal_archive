@@ -905,7 +905,6 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
   const musicInterest = interestById.get('music');
   const cinemaInterest = interestById.get('cinema');
   const booksInterest = interestById.get('books');
-  const philosophyInterest = interestById.get('philosophy');
 
   // Always reset lightbox video mute to true on photo/video change
   useEffect(() => {
@@ -1248,7 +1247,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
               <FolderTile
                 room="grandstand"
                 label="Mess"
-                meta="Messi & Stoicism"
+                meta="Cinema & Messi"
                 cursorLabel="Enter Mess"
                 cursorIcon="books"
                 expanded={activeRoom === 'grandstand'}
@@ -1910,13 +1909,22 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                       Mess
                     </h3>
                     <p className="max-w-[42ch] text-[15px] leading-[1.68] text-[var(--text-secondary)]">
-                      A quiet corner for the sport I stay up late to watch, the way of thinking I try to hold onto, the frames I pause on, and the books that stay open on my table.
+                      A quiet corner for the frames I pause on, the sport I stay up late to watch, the way of thinking I try to hold onto, and the books that stay open on my table.
                     </p>
                   </div>
                 </header>
 
+                {/* Behind the Viewfinder — Interactive Cinematography & Frame Observation (Top of Mess) */}
+                <Suspense
+                  fallback={
+                    <div className="my-12 aspect-[16/9] w-full rounded-[10px] bg-[var(--bg-secondary)]" />
+                  }
+                >
+                  <ViewfinderStudy soundEnabled={soundEnabled} />
+                </Suspense>
+
                 {/* Feature Spread: Lionel Messi Cinema Showcase + Honest Fan Notes */}
-                <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.85fr)] gap-9 lg:gap-12 items-start border-b border-[var(--border-subtle)] pb-14">
+                <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.85fr)] gap-9 lg:gap-12 items-start border-b border-[var(--border-subtle)] py-14">
                   <div className="w-full">
                     <Suspense
                       fallback={
@@ -1951,72 +1959,38 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                   </div>
                 </section>
 
-                {/* Behind the Viewfinder — Interactive Cinematography & Frame Observation */}
-                <Suspense
-                  fallback={
-                    <div className="my-14 aspect-[16/9] w-full rounded-[10px] bg-[var(--bg-secondary)]" />
-                  }
-                >
-                  <ViewfinderStudy soundEnabled={soundEnabled} />
-                </Suspense>
-
-                {/* Philosophy I Follow — and Why I Follow It */}
-                <section className="border-b border-[var(--border-subtle)] py-14 space-y-9">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                    <div className="space-y-2">
+                {/* Minimal Philosophy — Simple Stoic Note & Marcus Aurelius */}
+                <section className="border-b border-[var(--border-subtle)] py-14">
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
+                    <div className="md:col-span-5 space-y-4">
                       <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
-                        How I try to live
+                        Stoicism
                       </p>
-                      <h4 className="font-serif-editorial text-[34px] sm:text-[44px] leading-[1.06] tracking-[-0.022em] text-[var(--text-primary)] text-balance">
-                        Philosophy I follow, and why.
+                      <h4 className="font-serif-editorial text-[34px] sm:text-[40px] leading-[1.06] tracking-[-0.022em] text-[var(--text-primary)]">
+                        Philosophy.
                       </h4>
+                      <p className="max-w-[40ch] text-[14.5px] leading-[1.78] text-[var(--text-secondary)]">
+                        Separate what is yours from what is not: keep your effort, your attention, and how you answer the moment. Leave a quiet pause before reacting, take the work seriously, hold the outcome lightly, and let ordinary days matter.
+                      </p>
                     </div>
-                    <p className="max-w-[38ch] text-[14px] leading-[1.68] text-[var(--text-secondary)]">
-                      {philosophyInterest?.description ??
-                        'Mostly borrowed from Stoicism, trimmed down to things I actually remember when a week gets messy.'}
-                    </p>
-                  </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 border-t border-[var(--border-subtle)]">
-                    {[
-                      {
-                        num: '01',
-                        title: 'Control ends where other people begin',
-                        why: 'I learned this the hard way after losing whole evenings to things I could not steer. What belongs to me is simple: my effort, my patience, how honestly I show up. Everything past that — luck, timing, noise — belongs to the weather.',
-                      },
-                      {
-                        num: '02',
-                        title: 'Leave a small gap before reacting',
-                        why: 'Most regrets are just fast sentences. Taking ten quiet seconds before replying, deciding, or taking something personally usually strips half the exaggeration straight out of the moment.',
-                      },
-                      {
-                        num: '03',
-                        title: 'Care deeply, hold outcomes lightly',
-                        why: 'People mistake calm for not caring. For me it is the opposite: work seriously, love the craft, care about your friends — just stop bargaining your peace of mind against whether the scoreboard swings your way.',
-                      },
-                      {
-                        num: '04',
-                        title: 'Respect the ordinary days',
-                        why: 'Big milestones are loud and over in an afternoon. Almost everything worth keeping — good health, quiet trust, getting slightly better at a skill — is built on plain Tuesdays nobody posts about.',
-                      },
-                    ].map((item, idx) => (
-                      <article
-                        key={item.num}
-                        className={`py-8 space-y-3 border-b border-[var(--border-subtle)] ${
-                          idx % 2 === 0 ? 'md:pr-10 md:border-r' : 'md:pl-10'
-                        }`}
-                      >
-                        <span className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
-                          {item.num}
-                        </span>
-                        <h5 className="font-serif-editorial text-[26px] leading-[1.16] tracking-[-0.015em] text-[var(--text-primary)]">
-                          {item.title}
-                        </h5>
-                        <p className="text-[14.5px] leading-[1.78] text-[var(--text-secondary)] max-w-[46ch]">
-                          {item.why}
-                        </p>
-                      </article>
-                    ))}
+                    <div className="md:col-span-7 md:border-l md:border-[var(--border-subtle)] md:pl-10 space-y-6">
+                      <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                        Marcus Aurelius · Meditations
+                      </p>
+
+                      <div className="space-y-5">
+                        <blockquote className="font-serif-editorial italic text-[20px] sm:text-[22px] leading-[1.38] text-[var(--text-primary)]">
+                          “You have power over your mind — not outside events. Realize this, and you will find strength.”
+                        </blockquote>
+                        <blockquote className="border-t border-[var(--border-subtle)] pt-5 font-serif-editorial italic text-[20px] sm:text-[22px] leading-[1.38] text-[var(--text-primary)]">
+                          “Waste no more time arguing about what a good man should be. Be one.”
+                        </blockquote>
+                        <blockquote className="border-t border-[var(--border-subtle)] pt-5 font-serif-editorial italic text-[20px] sm:text-[22px] leading-[1.38] text-[var(--text-primary)]">
+                          “The impediment to action advances action. What stands in the way becomes the way.”
+                        </blockquote>
+                      </div>
+                    </div>
                   </div>
                 </section>
 

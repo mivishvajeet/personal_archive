@@ -7,6 +7,7 @@ import {
   Film,
   Grid3x3,
   Lightbulb,
+  Move,
   Pause,
   Play,
   RotateCcw,
@@ -27,9 +28,23 @@ type CameraHeightPreset = 'low' | 'eye' | 'high';
 type ReticleMode = 'thirds' | 'cross' | 'off';
 type CoveragePreset = 'wide' | 'medium' | 'closeup' | 'ots';
 type ActorFacing = 'desk' | 'window' | 'camera';
-type DollyMode = 'static' | 'push' | 'arc';
+type DollyMode = 'static' | 'push' | 'arc' | 'handheld';
+type TouchDragMode = 'orbit' | 'key';
 type KelvinPreset = 'tungsten' | 'amber' | 'daylight';
-type KeyDimmerPreset = 1 | 0.6 | 0.3;
+type LightingPresetId = 'motivated' | 'three_point' | 'noir' | 'practical' | 'blackout';
+
+interface StudioLightingPreset {
+  id: LightingPresetId;
+  label: string;
+  keyOn: boolean;
+  keyDimmer: number;
+  rimOn: boolean;
+  rimDimmer: number;
+  windowOn: boolean;
+  lampOn: boolean;
+  lampDimmer: number;
+  negFill: boolean;
+}
 
 interface CinematographerStudy {
   id: StudyId;
@@ -57,9 +72,9 @@ interface CinematographerStudy {
 }
 
 const KELVIN_MAP: Record<KelvinPreset, { label: string; color: number; hex: string }> = {
-  tungsten: { label: '2900K', color: 0xf49248, hex: '#f49248' },
-  amber: { label: '3800K', color: 0xffc66e, hex: '#ffc66e' },
-  daylight: { label: '5400K', color: 0xcde7f6, hex: '#cde7f6' },
+  tungsten: { label: '2900K', color: 0xffa65c, hex: '#ffa65c' },
+  amber: { label: '3800K', color: 0xffd07a, hex: '#ffd07a' },
+  daylight: { label: '5400K', color: 0xdcf0fc, hex: '#dcf0fc' },
 };
 
 const CINEMATOGRAPHER_STUDIES: CinematographerStudy[] = [
@@ -77,15 +92,15 @@ const CINEMATOGRAPHER_STUDIES: CinematographerStudy[] = [
     defaultCam: { x: 1.85, z: 2.15 },
     defaultLight: { x: -2.35, z: -1.35 },
     films: ['Dune', 'The Batman', 'Rogue One', 'Lion'],
-    note: 'Tactile, atmospheric light—colossal scale carved out of dust, rain-slicked sodium glow, and deep shadow that still feels physical.',
-    keyIntensity: 58,
-    fillColor: 0x26384a,
-    fillIntensity: 11,
-    ambientSky: 0x3b2c26,
-    ambientGround: 0x110d0b,
-    fogColor: 0x14110c,
-    lampIntensity: 22,
-    cityWindowColor: 0xe68d46,
+    note: 'Tactile, atmospheric light—colossal scale carved out of dust, warm sodium glow, and clean shadow depth.',
+    keyIntensity: 68,
+    fillColor: 0xc5d8eb,
+    fillIntensity: 0.62,
+    ambientSky: 0x879099,
+    ambientGround: 0x3b342d,
+    fogColor: 0x1e2023,
+    lampIntensity: 18,
+    cityWindowColor: 0x7cbde8,
   },
   {
     id: 'deakins',
@@ -101,15 +116,15 @@ const CINEMATOGRAPHER_STUDIES: CinematographerStudy[] = [
     defaultCam: { x: 1.45, z: 2.35 },
     defaultLight: { x: -2.65, z: -0.25 },
     films: ['Blade Runner 2049', '1917', 'Sicario', 'No Country for Old Men'],
-    note: 'Pure clarity and restraint. Single motivated sources, bold silhouettes, and camera placement so honest it never calls attention to itself.',
-    keyIntensity: 64,
-    fillColor: 0x1a2633,
-    fillIntensity: 6,
-    ambientSky: 0x273540,
-    ambientGround: 0x0b0e12,
-    fogColor: 0x101316,
-    lampIntensity: 8,
-    cityWindowColor: 0x8fc5e8,
+    note: 'Pure clarity and restraint. Motivated sources, sculpted silhouettes, and honest camera placement.',
+    keyIntensity: 72,
+    fillColor: 0xd0e0ec,
+    fillIntensity: 0.5,
+    ambientSky: 0x86929c,
+    ambientGround: 0x363a3f,
+    fogColor: 0x1b1e22,
+    lampIntensity: 11,
+    cityWindowColor: 0xaedbf7,
   },
   {
     id: 'mehta',
@@ -125,15 +140,15 @@ const CINEMATOGRAPHER_STUDIES: CinematographerStudy[] = [
     defaultCam: { x: -1.4, z: 2.1 },
     defaultLight: { x: 2.35, z: -1.4 },
     films: ['Lagaan', 'Dil Chahta Hai', 'Rockstar', 'Highway'],
-    note: 'Lived-in Indian naturalism and emotional color—moving effortlessly from sun-baked earth and monsoon warmth to quiet handheld closeness.',
-    keyIntensity: 60,
-    fillColor: 0x453224,
-    fillIntensity: 14,
-    ambientSky: 0x4c3622,
-    ambientGround: 0x1a120b,
-    fogColor: 0x16110b,
-    lampIntensity: 25,
-    cityWindowColor: 0xf7b95c,
+    note: 'Lived-in naturalism and expressive warmth—sunlit walls, gentle sky fill, and handheld intimacy.',
+    keyIntensity: 70,
+    fillColor: 0xc8d8e6,
+    fillIntensity: 0.78,
+    ambientSky: 0x948779,
+    ambientGround: 0x42382e,
+    fogColor: 0x221d18,
+    lampIntensity: 20,
+    cityWindowColor: 0xffc870,
   },
 ];
 
@@ -210,7 +225,69 @@ const TALENT_X = 0.05;
 const TALENT_Z = -0.05;
 const RIM_X = 1.45;
 const RIM_Z = -2.05;
-const DIMMER_ORDER: KeyDimmerPreset[] = [1, 0.6, 0.3];
+
+const STUDIO_LIGHTING_PRESETS: StudioLightingPreset[] = [
+  {
+    id: 'motivated',
+    label: 'Motivated',
+    keyOn: true,
+    keyDimmer: 1,
+    rimOn: true,
+    rimDimmer: 0.85,
+    windowOn: true,
+    lampOn: true,
+    lampDimmer: 0.85,
+    negFill: false,
+  },
+  {
+    id: 'three_point',
+    label: '3-Point',
+    keyOn: true,
+    keyDimmer: 1,
+    rimOn: true,
+    rimDimmer: 1,
+    windowOn: false,
+    lampOn: true,
+    lampDimmer: 0.45,
+    negFill: false,
+  },
+  {
+    id: 'noir',
+    label: 'Chiaroscuro',
+    keyOn: true,
+    keyDimmer: 0.85,
+    rimOn: true,
+    rimDimmer: 0.7,
+    windowOn: false,
+    lampOn: false,
+    lampDimmer: 0,
+    negFill: true,
+  },
+  {
+    id: 'practical',
+    label: 'Practical',
+    keyOn: false,
+    keyDimmer: 0,
+    rimOn: true,
+    rimDimmer: 0.35,
+    windowOn: true,
+    lampOn: true,
+    lampDimmer: 1,
+    negFill: true,
+  },
+  {
+    id: 'blackout',
+    label: 'Blackout',
+    keyOn: false,
+    keyDimmer: 0,
+    rimOn: false,
+    rimDimmer: 0,
+    windowOn: false,
+    lampOn: false,
+    lampDimmer: 0,
+    negFill: true,
+  },
+];
 
 let cachedSoftwareGl: boolean | null = null;
 function detectSoftwareWebGL(): boolean {
@@ -244,10 +321,12 @@ interface StoryboardShot {
   kelvin: KelvinPreset;
   actorFacing: ActorFacing;
   keyOn: boolean;
-  keyDimmer: KeyDimmerPreset;
+  keyDimmer: number;
   rimOn: boolean;
+  rimDimmer: number;
   windowOn: boolean;
   lampOn: boolean;
+  lampDimmer: number;
   negFill: boolean;
   camPos: { x: number; z: number };
   lightPos: { x: number; z: number };
@@ -258,13 +337,41 @@ interface ViewfinderStudyProps {
   soundEnabled?: boolean;
 }
 
-// Module-scope reusable math objects (zero GC allocations inside render loop)
+// Module-scope reusable math & physics helpers (zero GC allocations inside render loop)
 const _camGoal = new THREE.Vector3();
 const _lightGoal = new THREE.Vector3();
 const _lookGoal = new THREE.Vector3(0.02, 1.08, -0.2);
 const _lookCurrent = new THREE.Vector3(0.02, 1.08, -0.2);
 const _overviewTarget = new THREE.Vector3(0, 0.88, -0.2);
 const _camRigDir = new THREE.Vector3();
+const _raycaster = new THREE.Raycaster();
+const _pointerNdc = new THREE.Vector2();
+const _springOut = { pos: 0, vel: 0 };
+
+function stepSpring(
+  pos: number,
+  vel: number,
+  target: number,
+  stiffness: number,
+  damping: number,
+  dt: number
+) {
+  const accel = (target - pos) * stiffness - vel * damping;
+  const nextVel = vel + accel * dt;
+  _springOut.vel = nextVel;
+  _springOut.pos = pos + nextVel * dt;
+  return _springOut;
+}
+
+function triggerHaptic(ms = 8) {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      navigator.vibrate(ms);
+    } catch {
+      // Ignore blocked vibration calls
+    }
+  }
+}
 
 function playShutterClick(enabled: boolean) {
   if (!enabled || typeof window === 'undefined') return;
@@ -326,12 +433,12 @@ function createPlasterTexture(): THREE.CanvasTexture {
   canvas.height = 128;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#474037';
+    ctx.fillStyle = '#928a7f';
     ctx.fillRect(0, 0, 128, 128);
     for (let i = 0; i < 180; i++) {
       const x = (i * 53) % 128;
       const y = (i * 37) % 128;
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.024)' : 'rgba(0,0,0,0.032)';
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.025)';
       ctx.fillRect(x, y, 2, 2);
     }
   }
@@ -349,13 +456,13 @@ function createWovenRugTexture(): THREE.CanvasTexture {
   canvas.height = 128;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#332b24';
+    ctx.fillStyle = '#62594e';
     ctx.fillRect(0, 0, 128, 128);
     for (let y = 0; y < 128; y += 3) {
-      ctx.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.08)';
+      ctx.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
       ctx.fillRect(0, y, 128, 1.5);
     }
-    ctx.strokeStyle = 'rgba(218, 198, 168, 0.16)';
+    ctx.strokeStyle = 'rgba(235, 224, 206, 0.28)';
     ctx.lineWidth = 2.5;
     ctx.strokeRect(5, 5, 118, 118);
   }
@@ -401,9 +508,9 @@ function createSkinMicroTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d');
   if (ctx) {
     const grad = ctx.createLinearGradient(0, 0, 0, 96);
-    grad.addColorStop(0, '#cc9776');
-    grad.addColorStop(0.5, '#c68e6d');
-    grad.addColorStop(1, '#ba8262');
+    grad.addColorStop(0, '#dfa785');
+    grad.addColorStop(0.5, '#d69976');
+    grad.addColorStop(1, '#c98a67');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 96, 96);
   }
@@ -418,10 +525,10 @@ function createHairStrandTexture(): THREE.CanvasTexture {
   canvas.height = 96;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#1b1614';
+    ctx.fillStyle = '#2d231e';
     ctx.fillRect(0, 0, 96, 96);
     for (let x = 0; x < 96; x += 3) {
-      ctx.fillStyle = x % 6 === 0 ? 'rgba(92, 72, 56, 0.16)' : 'rgba(8, 6, 5, 0.25)';
+      ctx.fillStyle = x % 6 === 0 ? 'rgba(116, 92, 74, 0.22)' : 'rgba(12, 9, 8, 0.24)';
       ctx.fillRect(x, 0, 1.5, 96);
     }
   }
@@ -445,9 +552,9 @@ function createFastStudioEnvDataTexture(): THREE.DataTexture {
       const warmLobe = Math.exp(-Math.pow((u - 0.25) / 0.18, 2) - Math.pow((v - 0.65) / 0.22, 2));
       const coolLobe = Math.exp(-Math.pow((u - 0.75) / 0.2, 2) - Math.pow((v - 0.62) / 0.22, 2));
       const idx = (y * w + x) * 4;
-      data[idx] = Math.min(255, Math.round(28 + skyMix * 26 + warmLobe * 95 + coolLobe * 32));
-      data[idx + 1] = Math.min(255, Math.round(25 + skyMix * 24 + warmLobe * 68 + coolLobe * 52));
-      data[idx + 2] = Math.min(255, Math.round(24 + skyMix * 28 + warmLobe * 35 + coolLobe * 88));
+      data[idx] = Math.min(255, Math.round(58 + skyMix * 36 + warmLobe * 105 + coolLobe * 42));
+      data[idx + 1] = Math.min(255, Math.round(56 + skyMix * 34 + warmLobe * 78 + coolLobe * 64));
+      data[idx + 2] = Math.min(255, Math.round(54 + skyMix * 38 + warmLobe * 45 + coolLobe * 98));
       data[idx + 3] = 255;
     }
   }
@@ -832,26 +939,50 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
   const [kelvin, setKelvin] = useState<KelvinPreset>('tungsten');
   const [actorFacing, setActorFacing] = useState<ActorFacing>('desk');
   const [keyOn, setKeyOn] = useState<boolean>(true);
-  const [keyDimmer, setKeyDimmer] = useState<KeyDimmerPreset>(1);
+  const [keyDimmer, setKeyDimmer] = useState<number>(1);
   const [rimOn, setRimOn] = useState<boolean>(true);
+  const [rimDimmer, setRimDimmer] = useState<number>(0.85);
   const [windowOn, setWindowOn] = useState<boolean>(true);
   const [lampOn, setLampOn] = useState<boolean>(true);
+  const [lampDimmer, setLampDimmer] = useState<number>(0.85);
   const [negFill, setNegFill] = useState<boolean>(false);
   const [sceneReady, setSceneReady] = useState<boolean>(false);
+  const [contextEpoch, setContextEpoch] = useState<number>(0);
   const [dollyMode, setDollyMode] = useState<DollyMode>('static');
+  const [viewportDragMode, setViewportDragMode] = useState<TouchDragMode>('orbit');
   const [reticle, setReticle] = useState<ReticleMode>('thirds');
   const [viewMode, setViewMode] = useState<ViewMode>('lens');
   const [camPos, setCamPos] = useState<{ x: number; z: number }>({ x: 1.85, z: 2.15 });
   const [lightPos, setLightPos] = useState<{ x: number; z: number }>({ x: -2.35, z: -1.35 });
   const [draggingHandle, setDraggingHandle] = useState<'camera' | 'light' | null>(null);
   const [shutterFlash, setShutterFlash] = useState(false);
+  const [tapHint, setTapHint] = useState<string | null>(null);
   const [shots, setShots] = useState<StoryboardShot[]>([]);
   const [shotCounter, setShotCounter] = useState(1);
   const [animaticPlaying, setAnimaticPlaying] = useState(false);
   const [animaticIdx, setAnimaticIdx] = useState<number | null>(null);
 
-  const orbitDragRef = useRef<{ active: boolean; lastX: number }>({ active: false, lastX: 0 });
+  const orbitDragRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastY: number;
+    lastTs: number;
+    moved: boolean;
+  }>({ active: false, startX: 0, startY: 0, lastX: 0, lastY: 0, lastTs: 0, moved: false });
+  const orbitDeltaRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
+  const orbitRafRef = useRef<number | null>(null);
+  const orbitAngularVelRef = useRef<number>(0);
+  const floorplanPendingRef = useRef<{ x: number; y: number; handle: 'camera' | 'light' } | null>(null);
+  const floorplanRafRef = useRef<number | null>(null);
+  const lastNonZeroDimmerRef = useRef<{ key: number; rim: number; lamp: number }>({
+    key: 1,
+    rim: 0.85,
+    lamp: 0.85,
+  });
   const dollyPhaseRef = useRef(0);
+  const tapHintTimerRef = useRef<number | null>(null);
 
   const study = useMemo(
     () => CINEMATOGRAPHER_STUDIES.find((s) => s.id === activeStudyId) ?? CINEMATOGRAPHER_STUDIES[0],
@@ -870,8 +1001,10 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     keyOn,
     keyDimmer,
     rimOn,
+    rimDimmer,
     windowOn,
     lampOn,
+    lampDimmer,
     negFill,
     dollyMode,
     viewMode,
@@ -889,8 +1022,10 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     keyOn,
     keyDimmer,
     rimOn,
+    rimDimmer,
     windowOn,
     lampOn,
+    lampDimmer,
     negFill,
     dollyMode,
     viewMode,
@@ -900,8 +1035,28 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
 
   const requestRenderRef = useRef<() => void>(() => {});
   const snapFrameRef = useRef<() => string | null>(() => null);
+  const triggerSlateClapRef = useRef<() => void>(() => {});
+  const triggerImpulseRef = useRef<(kind: 'lamp' | 'rim' | 'reel') => void>(() => {});
+  const raycastTapRef = useRef<(clientX: number, clientY: number) => 'lamp' | 'rim' | 'window' | 'clapper' | 'actor' | null>(() => null);
 
-  // Three.js scene setup (deferred 1 frame so 2D floorplan & UI appear instantaneously)
+  const showTapFeedback = useCallback((label: string) => {
+    setTapHint(label);
+    if (tapHintTimerRef.current !== null) window.clearTimeout(tapHintTimerRef.current);
+    tapHintTimerRef.current = window.setTimeout(() => {
+      setTapHint(null);
+      tapHintTimerRef.current = null;
+    }, 1500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (orbitRafRef.current !== null) window.cancelAnimationFrame(orbitRafRef.current);
+      if (floorplanRafRef.current !== null) window.cancelAnimationFrame(floorplanRafRef.current);
+      if (tapHintTimerRef.current !== null) window.clearTimeout(tapHintTimerRef.current);
+    };
+  }, []);
+
+  // Three.js scene setup (deferred 1 frame so 2D floorplan & UI appear instantaneously; supports WebGL context recovery)
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
@@ -909,6 +1064,9 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     let frameId = 0;
     let initRafId = 0;
     let disposed = false;
+    let contextLost = false;
+    let isViewportVisible = true;
+    let docVisible = typeof document === 'undefined' ? true : !document.hidden;
     let cleanupScene = () => {};
 
     initRafId = window.requestAnimationFrame(() => {
@@ -921,7 +1079,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
       });
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 1.28;
       renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.shadowMap.enabled = !isSoftwareGl;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -932,13 +1090,14 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(stateRef.current.study.fogColor);
-      scene.fog = new THREE.FogExp2(stateRef.current.study.fogColor, 0.03);
+      scene.fog = new THREE.FogExp2(stateRef.current.study.fogColor, 0.012);
 
       // Fast < 2ms procedural studio environment via tiny 32x16 DataTexture
       const rawEnv = createFastStudioEnvDataTexture();
       const pmrem = new THREE.PMREMGenerator(renderer);
       const envTex = pmrem.fromEquirectangular(rawEnv).texture;
       scene.environment = envTex;
+      scene.environmentIntensity = 0.45;
       rawEnv.dispose();
       pmrem.dispose();
 
@@ -962,9 +1121,9 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
       return item;
     };
 
-    const floorTex = track(createWoodGrainTexture('#29221b', 'rgba(18,14,10,0.45)', 24));
+    const floorTex = track(createWoodGrainTexture('#624d3b', 'rgba(34,24,15,0.34)', 24));
     floorTex.anisotropy = maxAniso;
-    const oakTex = track(createWoodGrainTexture('#855e3c', 'rgba(54,35,18,0.28)', 18));
+    const oakTex = track(createWoodGrainTexture('#a1754c', 'rgba(58,36,18,0.24)', 18));
     oakTex.anisotropy = maxAniso;
     const plasterTex = track(createPlasterTexture());
     plasterTex.anisotropy = maxAniso;
@@ -972,16 +1131,16 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     rugTex.anisotropy = maxAniso;
 
     const floorMat = track(
-      new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72, metalness: 0.06 })
+      new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.68, metalness: 0.04 })
     );
     const wallMat = track(
-      new THREE.MeshStandardMaterial({ map: plasterTex, roughness: 0.9, metalness: 0.02 })
+      new THREE.MeshStandardMaterial({ map: plasterTex, roughness: 0.88, metalness: 0.02 })
     );
     const darkTrimMat = track(
-      new THREE.MeshStandardMaterial({ color: 0x1a1714, roughness: 0.42, metalness: 0.28 })
+      new THREE.MeshStandardMaterial({ color: 0x2c2824, roughness: 0.42, metalness: 0.25 })
     );
     const rugMat = track(
-      new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.94, metalness: 0.0 })
+      new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.92, metalness: 0.0 })
     );
 
     const floor = new THREE.Mesh(track(new THREE.PlaneGeometry(ROOM_W + 1.4, ROOM_D + 1.4)), floorMat);
@@ -995,7 +1154,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     rug.receiveShadow = true;
     scene.add(rug);
 
-    const gridHelper = new THREE.GridHelper(6.6, 11, 0x3f372e, 0x2c2620);
+    const gridHelper = new THREE.GridHelper(6.6, 11, 0x73695c, 0x564e44);
     gridHelper.position.y = 0.004;
     scene.add(gridHelper);
 
@@ -1087,6 +1246,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     plantPot.position.y = 0.16;
     plantPot.castShadow = true;
     plantGroup.add(plantPot);
+    const leafGroupMeshes: THREE.Mesh[] = [];
     const leafMat = track(new THREE.MeshStandardMaterial({ color: 0x2b4531, roughness: 0.62 }));
     for (let i = 0; i < 6; i++) {
       const ang = (i * Math.PI * 2) / 6;
@@ -1101,6 +1261,9 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
       leaf.rotation.y = ang;
       leaf.rotation.x = 0.45;
       leaf.castShadow = true;
+      leaf.userData.baseRotX = 0.45;
+      leaf.userData.phase = i * 1.05;
+      leafGroupMeshes.push(leaf);
       plantGroup.add(leaf);
     }
     scene.add(plantGroup);
@@ -1132,14 +1295,26 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     leftSillTop.position.set(-ROOM_W / 2, 3.1, 0);
     scene.add(leftSillTop);
 
+    const slatMeshes: THREE.Mesh[] = [];
     const slatGeo = track(new THREE.BoxGeometry(0.06, 0.03, 1.56));
+    const initialBlindRot = stateRef.current.windowOn ? 0.2 : 1.08;
     for (let i = 0; i < 6; i++) {
       const slat = new THREE.Mesh(slatGeo, darkTrimMat);
       slat.position.set(-ROOM_W / 2 + 0.02, 1.05 + i * 0.26, 0);
-      slat.rotation.z = 0.22;
+      slat.rotation.z = initialBlindRot;
       slat.castShadow = true;
+      slat.userData.interactiveType = 'window';
+      slatMeshes.push(slat);
       scene.add(slat);
     }
+
+    // Generous Invisible Raycast Hit Plane Across Window Frame for Easy Mobile Tap
+    const windowHitMat = track(new THREE.MeshBasicMaterial({ visible: false }));
+    const windowHitPlane = new THREE.Mesh(track(new THREE.PlaneGeometry(1.6, 1.65)), windowHitMat);
+    windowHitPlane.rotation.y = Math.PI / 2;
+    windowHitPlane.position.set(-ROOM_W / 2 + 0.08, 1.72, 0);
+    windowHitPlane.userData.interactiveType = 'window';
+    scene.add(windowHitPlane);
 
     // Subtle Window Light Shaft through Venetian Blinds (visible when Window On)
     const windowBeamMat = track(
@@ -1157,13 +1332,13 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     scene.add(windowBeam);
 
     // Exterior Apartment Building Across the Street
-    const buildingMat = track(new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.95 }));
+    const buildingMat = track(new THREE.MeshStandardMaterial({ color: 0x1d222b, roughness: 0.9 }));
     const cityWindowMat = track(
       new THREE.MeshStandardMaterial({
-        color: 0x151515,
+        color: 0x262930,
         emissive: stateRef.current.study.cityWindowColor,
-        emissiveIntensity: 1.4,
-        roughness: 0.3,
+        emissiveIntensity: 1.9,
+        roughness: 0.25,
       })
     );
     const extBuilding = new THREE.Mesh(track(new THREE.BoxGeometry(0.6, 8, 9)), buildingMat);
@@ -1244,14 +1419,28 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     pen.position.set(0.41, 0.812, 0.09);
     deskGroup.add(pen);
 
-    // Clapperboard Production Slate on Right Side of Desk
+    // Clapperboard Production Slate + Physical Hinged Clap Stick on Right Side of Desk
     const clapperTex = track(createClapperTexture());
     const clapperMat = track(new THREE.MeshStandardMaterial({ map: clapperTex, roughness: 0.55 }));
+    const slateGroup = new THREE.Group();
+    slateGroup.position.set(0.58, 0.798, 0.16);
+    slateGroup.rotation.y = -0.34;
+
     const slate = new THREE.Mesh(track(new THREE.BoxGeometry(0.22, 0.014, 0.17)), clapperMat);
-    slate.position.set(0.58, 0.798, 0.16);
-    slate.rotation.y = -0.34;
     slate.castShadow = true;
-    deskGroup.add(slate);
+    slate.userData.interactiveType = 'clapper';
+    slateGroup.add(slate);
+
+    const slateArmPivot = new THREE.Group();
+    slateArmPivot.position.set(0, 0.012, -0.085);
+    slateArmPivot.rotation.x = -0.04;
+    const slateArm = new THREE.Mesh(track(new THREE.BoxGeometry(0.22, 0.012, 0.02)), clapperMat);
+    slateArm.position.set(0, 0, 0.01);
+    slateArm.castShadow = true;
+    slateArm.userData.interactiveType = 'clapper';
+    slateArmPivot.add(slateArm);
+    slateGroup.add(slateArmPivot);
+    deskGroup.add(slateGroup);
 
     // Spare 35mm Cinema Prime Lens on Desk
     const spareLens = new THREE.Mesh(track(new THREE.CylinderGeometry(0.042, 0.04, 0.08, 16)), darkTrimMat);
@@ -1276,20 +1465,26 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     );
     const lampBase = new THREE.Mesh(track(new THREE.CylinderGeometry(0.09, 0.1, 0.025, 16)), brassMat);
     lampBase.position.set(-0.56, 0.805, -0.14);
+    lampBase.userData.interactiveType = 'lamp';
     deskGroup.add(lampBase);
 
     const lampStem = new THREE.Mesh(track(new THREE.CylinderGeometry(0.014, 0.014, 0.34, 10)), brassMat);
     lampStem.position.set(-0.56, 0.97, -0.14);
+    lampStem.userData.interactiveType = 'lamp';
     deskGroup.add(lampStem);
+
+    // Pivot-mounted Brass Shade + Bulb so toggling or tapping imparts real physical pendulum wobble
+    const lampShadePivot = new THREE.Group();
+    lampShadePivot.position.set(-0.5, 1.13, -0.11);
+    lampShadePivot.rotation.z = -0.35;
 
     const lampShade = new THREE.Mesh(
       track(new THREE.ConeGeometry(0.12, 0.14, 18, 1, true)),
       brassMat
     );
     lampShade.material.side = THREE.DoubleSide;
-    lampShade.position.set(-0.5, 1.13, -0.11);
-    lampShade.rotation.z = -0.35;
-    deskGroup.add(lampShade);
+    lampShade.userData.interactiveType = 'lamp';
+    lampShadePivot.add(lampShade);
 
     const bulbMat = track(
       new THREE.MeshStandardMaterial({
@@ -1299,17 +1494,19 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
       })
     );
     const lampBulb = new THREE.Mesh(track(new THREE.SphereGeometry(0.036, 12, 12)), bulbMat);
-    lampBulb.position.set(-0.5, 1.09, -0.11);
-    deskGroup.add(lampBulb);
+    lampBulb.position.set(0, -0.04, 0);
+    lampBulb.userData.interactiveType = 'lamp';
+    lampShadePivot.add(lampBulb);
+    deskGroup.add(lampShadePivot);
 
     scene.add(deskGroup);
 
     // Seated Filmmaker Figure + Ergonomic Studio Swivel Chair
     const skinTex = track(createSkinMicroTexture());
     skinTex.anisotropy = maxAniso;
-    const jacketTex = track(createWovenFabricTexture('#303a40', 'rgba(255,255,255,0.035)', 4, 4));
+    const jacketTex = track(createWovenFabricTexture('#5a6f7f', 'rgba(255,255,255,0.05)', 4, 4));
     jacketTex.anisotropy = maxAniso;
-    const trouserTex = track(createWovenFabricTexture('#1e2127', 'rgba(255,255,255,0.024)', 3, 4));
+    const trouserTex = track(createWovenFabricTexture('#343c47', 'rgba(255,255,255,0.035)', 3, 4));
     trouserTex.anisotropy = maxAniso;
     const hairTex = track(createHairStrandTexture());
     hairTex.anisotropy = maxAniso;
@@ -1317,73 +1514,73 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     const skinMat = track(
       new THREE.MeshStandardMaterial({
         map: skinTex,
-        roughness: 0.56,
+        roughness: 0.54,
         metalness: 0.02,
       })
     );
     const eyelidMat = track(
       new THREE.MeshStandardMaterial({
-        color: 0xb17b5e,
-        roughness: 0.6,
+        color: 0xc28a6c,
+        roughness: 0.58,
         metalness: 0.02,
       })
     );
     const lipMat = track(
       new THREE.MeshStandardMaterial({
-        color: 0x995d50,
-        roughness: 0.46,
+        color: 0xa8695b,
+        roughness: 0.44,
         metalness: 0.02,
       })
     );
     const hairMat = track(
       new THREE.MeshStandardMaterial({
         map: hairTex,
-        roughness: 0.78,
+        roughness: 0.72,
         metalness: 0.04,
       })
     );
     const jacketMat = track(
       new THREE.MeshStandardMaterial({
         map: jacketTex,
-        roughness: 0.84,
+        roughness: 0.78,
         metalness: 0.04,
       })
     );
     const teeMat = track(
       new THREE.MeshStandardMaterial({
-        color: 0xd9d0c3,
-        roughness: 0.88,
+        color: 0xeee5d8,
+        roughness: 0.85,
         metalness: 0.0,
       })
     );
     const trouserMat = track(
       new THREE.MeshStandardMaterial({
         map: trouserTex,
-        roughness: 0.86,
+        roughness: 0.82,
         metalness: 0.04,
       })
     );
     const shoeMat = track(
-      new THREE.MeshStandardMaterial({ color: 0x171514, roughness: 0.48, metalness: 0.08 })
+      new THREE.MeshStandardMaterial({ color: 0x332b26, roughness: 0.48, metalness: 0.06 })
     );
     const soleMat = track(
-      new THREE.MeshStandardMaterial({ color: 0x2c2825, roughness: 0.8, metalness: 0.02 })
+      new THREE.MeshStandardMaterial({ color: 0xc8bfb2, roughness: 0.78, metalness: 0.02 })
     );
     const eyeScleraMat = track(
-      new THREE.MeshStandardMaterial({ color: 0xe3dfd7, roughness: 0.24, metalness: 0.0 })
+      new THREE.MeshStandardMaterial({ color: 0xeeebe4, roughness: 0.24, metalness: 0.0 })
     );
     const eyeIrisMat = track(
       new THREE.MeshStandardMaterial({
-        color: 0x231a15,
+        color: 0x2a1f19,
         roughness: 0.12,
         metalness: 0.2,
       })
     );
     const chairLeatherMat = track(
-      new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.62, metalness: 0.05 })
+      new THREE.MeshStandardMaterial({ color: 0x2c2724, roughness: 0.58, metalness: 0.06 })
     );
     const chromeMat = track(
-      new THREE.MeshStandardMaterial({ color: 0x767470, roughness: 0.28, metalness: 0.82 })
+      new THREE.MeshStandardMaterial({ color: 0x9b9892, roughness: 0.24, metalness: 0.82 })
     );
 
     const talentGroup = new THREE.Group();
@@ -1939,19 +2136,22 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     cableRing.position.set(0, 0.014, 0);
     lightStandGroup.add(cableRing);
 
+    const lampHeadPivot = new THREE.Group();
+    lampHeadPivot.position.set(0, 2.22, 0);
+
     const lampHeadGroup = new THREE.Group();
-    lampHeadGroup.position.set(0, 2.22, 0);
 
     const lampHead = new THREE.Mesh(track(new THREE.CylinderGeometry(0.14, 0.18, 0.24, 14)), camBodyMat);
     lampHead.rotation.x = Math.PI / 2;
     lampHeadGroup.add(lampHead);
 
-    const initialKeyColor = KELVIN_MAP[stateRef.current.kelvin].color;
+    const initState = stateRef.current;
+    const initialKeyColor = KELVIN_MAP[initState.kelvin].color;
     const lampEmitterMat = track(
       new THREE.MeshStandardMaterial({
         color: 0xffffff,
         emissive: initialKeyColor,
-        emissiveIntensity: 2.2,
+        emissiveIntensity: initState.keyOn ? Math.max(0.06, 2.2 * initState.keyDimmer) : 0.03,
       })
     );
     const lampLens = new THREE.Mesh(track(new THREE.CircleGeometry(0.13, 16)), lampEmitterMat);
@@ -1962,7 +2162,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
       new THREE.MeshBasicMaterial({
         color: initialKeyColor,
         transparent: true,
-        opacity: 0.075,
+        opacity: initState.keyOn ? 0.075 * initState.keyDimmer : 0,
         depthWrite: false,
         side: THREE.DoubleSide,
       })
@@ -1972,7 +2172,8 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     beamCone.position.set(0, 0, 1.72);
     lampHeadGroup.add(beamCone);
 
-    lightStandGroup.add(lampHeadGroup);
+    lampHeadPivot.add(lampHeadGroup);
+    lightStandGroup.add(lampHeadPivot);
     scene.add(lightStandGroup);
 
     // Cinema Back Rim LED Tube Stand (visible in frame / back-right corner)
@@ -1980,41 +2181,107 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     rimStandGroup.position.set(RIM_X, 0, RIM_Z);
     const rimPole = new THREE.Mesh(track(new THREE.CylinderGeometry(0.016, 0.02, 1.9, 8)), darkTrimMat);
     rimPole.position.y = 0.95;
+    rimPole.userData.interactiveType = 'rim';
     rimStandGroup.add(rimPole);
 
     const rimTubeMat = track(
       new THREE.MeshStandardMaterial({
         color: 0xffe6c2,
-        emissive: 0xffc66e,
-        emissiveIntensity: 1.85,
+        emissive: initState.study.cityWindowColor,
+        emissiveIntensity: initState.rimOn ? Math.max(0.06, 1.85 * initState.rimDimmer) : 0.03,
         roughness: 0.25,
       })
     );
     const rimTube = new THREE.Mesh(track(new THREE.CylinderGeometry(0.022, 0.022, 0.72, 12)), rimTubeMat);
     rimTube.position.set(0, 1.88, 0.04);
     rimTube.rotation.z = 0.55;
+    rimTube.userData.interactiveType = 'rim';
     rimStandGroup.add(rimTube);
+
+    const rimBeamMat = track(
+      new THREE.MeshBasicMaterial({
+        color: initState.study.cityWindowColor,
+        transparent: true,
+        opacity: initState.rimOn ? 0.068 * initState.rimDimmer : 0,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    const rimBeamCone = new THREE.Mesh(track(new THREE.ConeGeometry(0.82, 2.55, 16, 1, true)), rimBeamMat);
+    rimBeamCone.rotation.x = -Math.PI / 2;
+    rimBeamCone.position.set(0, 1.88, 1.32);
+    rimStandGroup.add(rimBeamCone);
+    rimStandGroup.lookAt(TALENT_X, 0, TALENT_Z);
     scene.add(rimStandGroup);
 
-    // 5-Point Cinematography Lighting Rig (Key + Rim + Window + Practical Lamp + Bounce/NegFill)
+    // Atmospheric Floating Cinema Dust Motes inside Light Beams (1 Draw Call, Zero GC)
+    const DUST_COUNT = 52;
+    const dustPositions = new Float32Array(DUST_COUNT * 3);
+    const dustBase = new Float32Array(DUST_COUNT * 3);
+    const dustPhases = new Float32Array(DUST_COUNT);
+    for (let i = 0; i < DUST_COUNT; i++) {
+      const bx = -2.4 + ((i * 73) % 100) / 100 * 4.5;
+      const by = 0.35 + ((i * 41) % 100) / 100 * 2.15;
+      const bz = -2.0 + ((i * 89) % 100) / 100 * 3.8;
+      dustBase[i * 3] = bx;
+      dustBase[i * 3 + 1] = by;
+      dustBase[i * 3 + 2] = bz;
+      dustPositions[i * 3] = bx;
+      dustPositions[i * 3 + 1] = by;
+      dustPositions[i * 3 + 2] = bz;
+      dustPhases[i] = i * 0.63;
+    }
+    const dustGeo = track(new THREE.BufferGeometry());
+    const dustPosAttr = new THREE.BufferAttribute(dustPositions, 3);
+    dustGeo.setAttribute('position', dustPosAttr);
+    const dustMat = track(
+      new THREE.PointsMaterial({
+        color: 0xf7e3c4,
+        size: isSoftwareGl ? 0.032 : 0.026,
+        transparent: true,
+        opacity: 0.25,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+    dustPoints.frustumCulled = false;
+    scene.add(dustPoints);
+
+    const raycastTargets: THREE.Object3D[] = [
+      lampBase,
+      lampStem,
+      lampShade,
+      lampBulb,
+      rimPole,
+      rimTube,
+      windowHitPlane,
+      ...slatMeshes,
+      slate,
+      slateArm,
+      torsoMesh,
+      headMesh,
+    ];
+
+    // 5-Point Cinematography Lighting Rig (Calibrated So Subject & Every Light Source Read Clearly)
     const hemiLight = new THREE.HemisphereLight(
-      stateRef.current.study.ambientSky,
-      stateRef.current.study.ambientGround,
-      0.92
+      initState.study.ambientSky,
+      initState.study.ambientGround,
+      initState.negFill ? 0.62 : 1.1
     );
     scene.add(hemiLight);
 
     const keyLight = new THREE.SpotLight(
       initialKeyColor,
-      stateRef.current.study.keyIntensity,
+      initState.keyOn ? initState.study.keyIntensity * initState.keyDimmer : 0,
       18,
-      Math.PI / 4.6,
-      0.58,
-      1.55
+      Math.PI / 4.2,
+      0.64,
+      1.45
     );
-    keyLight.position.set(stateRef.current.lightPos.x, 2.25, stateRef.current.lightPos.z);
+    keyLight.position.set(initState.lightPos.x, 2.25, initState.lightPos.z);
     keyLight.target.position.copy(_lookCurrent);
-    keyLight.castShadow = !isSoftwareGl;
+    keyLight.castShadow = !isSoftwareGl && initState.keyOn && initState.keyDimmer > 0.01;
     keyLight.shadow.mapSize.set(512, 512);
     keyLight.shadow.bias = -0.0005;
     keyLight.shadow.normalBias = 0.02;
@@ -2022,44 +2289,96 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     scene.add(keyLight.target);
 
     // Hair / Shoulder Rim SpotLight (3-point separation)
-    const rimLight = new THREE.SpotLight(0xffd296, 26, 10, Math.PI / 5, 0.65, 1.6);
+    const rimLight = new THREE.SpotLight(
+      initState.study.cityWindowColor,
+      initState.rimOn ? 38 * initState.rimDimmer : 0,
+      11,
+      Math.PI / 4.6,
+      0.65,
+      1.45
+    );
     rimLight.position.set(RIM_X, 1.98, RIM_Z);
-    rimLight.target.position.set(TALENT_X, 1.22, TALENT_Z);
+    rimLight.target.position.set(TALENT_X, 1.18, TALENT_Z);
     scene.add(rimLight);
     scene.add(rimLight.target);
 
     // Exterior motivated window light
-    const windowRimLight = new THREE.DirectionalLight(0x9ec5e6, 0.95);
+    const windowRimLight = new THREE.DirectionalLight(
+      initState.study.cityWindowColor,
+      initState.windowOn ? 1.55 : 0
+    );
     windowRimLight.position.set(-7.2, 2.8, 0.15);
     windowRimLight.target.position.set(0.6, 0.4, -0.1);
     scene.add(windowRimLight);
     scene.add(windowRimLight.target);
 
     const fillLight = new THREE.DirectionalLight(
-      stateRef.current.study.fillColor,
-      stateRef.current.study.fillIntensity * 0.2
+      initState.study.fillColor,
+      initState.negFill ? 0.18 : initState.study.fillIntensity
     );
     fillLight.position.set(3.2, 2.4, 2.8);
     scene.add(fillLight);
 
     const practicalPoint = new THREE.PointLight(
       0xffc66e,
-      stateRef.current.study.lampIntensity * 0.18,
-      4.8,
-      2
+      initState.lampOn ? initState.study.lampIntensity * 0.42 * initState.lampDimmer : 0,
+      5.2,
+      1.65
     );
-    practicalPoint.position.set(-0.5, 1.05, -0.66);
+    practicalPoint.position.set(-0.48, 1.05, -0.66);
     scene.add(practicalPoint);
 
-    // Coalesced On-Demand + Smooth Dolly Render Loop
+    // Coalesced On-Demand + rAF-Throttled Dolly Render Loop + Context Recovery
     let renderBusy = false;
     let renderDirty = false;
     let lastTs = performance.now();
+    let lastDrawTs = 0;
 
+    const canRenderNow = () => !disposed && !contextLost && isViewportVisible && docVisible;
+
+    // Second-Order Physics State Variables (Camera Track Spring + Flick Coast + Prop Pendulums)
     const curCamPos = new THREE.Vector3(stateRef.current.camPos.x, initialH, stateRef.current.camPos.z);
+    let camVelX = 0;
+    let camVelY = 0;
+    let camVelZ = 0;
     const curLightPos = new THREE.Vector3(stateRef.current.lightPos.x, 2.25, stateRef.current.lightPos.z);
+    let lightVelX = 0;
+    let lightVelZ = 0;
+    let lampSwayX = 0;
+    let lampSwayVelX = 0;
+    let lampSwayZ = 0;
+    let lampSwayVelZ = 0;
     let curFov = focalToVerticalFov(stateRef.current.focal);
     let curActorRot = facingToRadians(stateRef.current.actorFacing);
+    let actorRotVel = 0;
+    let headLagYaw = 0;
+    let headLagVel = 0;
+    let blindAngle = initialBlindRot;
+    let blindVel = 0;
+    let shadeSwing = 0;
+    let shadeSwingVel = 0;
+    let rimPoleWobble = 0;
+    let rimPoleVel = 0;
+    let slateAngle = -0.04;
+    let slateVel = 0;
+    let reelSpinVel = 0;
+    let physicsClock = 0;
+    let prevWindowOn = stateRef.current.windowOn;
+    let prevLampOn = stateRef.current.lampOn;
+    let prevRimOn = stateRef.current.rimOn;
+
+    triggerSlateClapRef.current = () => {
+      slateAngle = -0.58;
+      slateVel = 8.4;
+      requestRender();
+    };
+
+    triggerImpulseRef.current = (kind: 'lamp' | 'rim' | 'reel') => {
+      if (kind === 'lamp') shadeSwingVel += 2.6;
+      else if (kind === 'rim') rimPoleVel += 2.2;
+      else reelSpinVel += 4.2;
+      requestRender();
+    };
 
     const afterDraw = (cb: () => void) => {
       try {
@@ -2071,7 +2390,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
         const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         gl.flush();
         const poll = () => {
-          if (disposed) return;
+          if (disposed || contextLost) return;
           const status = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
           if (status === gl.UNSIGNALED) {
             frameId = window.setTimeout(poll, 5);
@@ -2124,8 +2443,10 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
         keyOn: kOn,
         keyDimmer: kDim,
         rimOn: rOn,
+        rimDimmer: rDim,
         windowOn: wOn,
         lampOn: lOn,
+        lampDimmer: lDim,
         negFill: nFill,
         dollyMode: dm,
         viewMode: vm,
@@ -2133,36 +2454,124 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
         lightPos: lp,
       } = stateRef.current;
 
+      physicsClock += dt;
+
+      // Trigger natural mechanical impulses when studio fixtures switch states
+      if (wOn !== prevWindowOn) {
+        prevWindowOn = wOn;
+        blindVel += wOn ? -1.4 : 1.4;
+      }
+      if (lOn !== prevLampOn) {
+        prevLampOn = lOn;
+        shadeSwingVel += lOn ? 2.4 : -2.0;
+      }
+      if (rOn !== prevRimOn) {
+        prevRimOn = rOn;
+        rimPoleVel += rOn ? 1.8 : -1.5;
+      }
+
+      // Inertial Flick-to-Coast Camera Orbit Physics when released after swipe
+      let activeCamX = cp.x;
+      let activeCamZ = cp.z;
+      const coastSpeed = Math.abs(orbitAngularVelRef.current);
+      const isCoasting = coastSpeed > 0.008 && !orbitDragRef.current.active && vm === 'lens';
+      if (isCoasting) {
+        const dAng = orbitAngularVelRef.current * dt;
+        const rx = cp.x - TALENT_X;
+        const rz = cp.z - TALENT_Z;
+        const cos = Math.cos(dAng);
+        const sin = Math.sin(dAng);
+        const nextCam = clampCamOutsideActor(
+          TALENT_X + rx * cos - rz * sin,
+          TALENT_Z + rx * sin + rz * cos
+        );
+        // If blocked softly against a room wall, damp angular impulse sharply
+        if (Math.hypot(nextCam.x - cp.x, nextCam.z - cp.z) < 0.001) {
+          orbitAngularVelRef.current *= 0.25;
+        } else {
+          stateRef.current.camPos = nextCam;
+          activeCamX = nextCam.x;
+          activeCamZ = nextCam.z;
+        }
+        orbitAngularVelRef.current *= Math.exp(-5.4 * dt);
+        if (Math.abs(orbitAngularVelRef.current) <= 0.015) {
+          orbitAngularVelRef.current = 0;
+          setCamPos(nextCam);
+        }
+      }
+
+      const lightDampRate = 11;
       const keyHex = KELVIN_MAP[kv].color;
       hemiLight.color.setHex(st.ambientSky);
       hemiLight.groundColor.setHex(st.ambientGround);
-      hemiLight.intensity = nFill ? 0.36 : 0.96;
+      const anyActiveSource = kOn || rOn || wOn || lOn;
+      const targetHemi = !anyActiveSource ? 0.36 : nFill ? 0.62 : 1.1;
+      hemiLight.intensity = THREE.MathUtils.damp(hemiLight.intensity, targetHemi, lightDampRate, dt);
 
       keyLight.color.setHex(keyHex);
-      keyLight.intensity = kOn ? st.keyIntensity * kDim : 0;
-      keyLight.castShadow = !isSoftwareGl && kOn;
+      const targetKey = kOn ? st.keyIntensity * kDim : 0;
+      const targetKeyEmit = kOn ? Math.max(0.08, 2.4 * kDim) : 0.03;
+      const targetBeamOp = kOn ? (vm === 'overview' ? 0.105 : 0.028) * kDim : 0;
+      keyLight.intensity = THREE.MathUtils.damp(keyLight.intensity, targetKey, lightDampRate, dt);
+      keyLight.castShadow = !isSoftwareGl && keyLight.intensity > 0.25;
       lampEmitterMat.emissive.setHex(keyHex);
-      lampEmitterMat.emissiveIntensity = kOn ? 2.2 * kDim : 0.03;
+      lampEmitterMat.emissiveIntensity = THREE.MathUtils.damp(
+        lampEmitterMat.emissiveIntensity,
+        targetKeyEmit,
+        lightDampRate,
+        dt
+      );
       beamMat.color.setHex(keyHex);
-      beamMat.opacity = kOn ? 0.075 * kDim : 0;
+      beamMat.opacity = THREE.MathUtils.damp(beamMat.opacity, targetBeamOp, lightDampRate, dt);
 
       rimLight.color.setHex(st.cityWindowColor);
-      rimLight.intensity = rOn ? 26 : 0;
+      const targetRim = rOn ? 38 * rDim : 0;
+      const targetRimEmit = rOn ? Math.max(0.08, 2.0 * rDim) : 0.03;
+      const targetRimBeamOp = rOn ? 0.072 * rDim : 0;
+      rimLight.intensity = THREE.MathUtils.damp(rimLight.intensity, targetRim, lightDampRate, dt);
       rimTubeMat.emissive.setHex(st.cityWindowColor);
-      rimTubeMat.emissiveIntensity = rOn ? 1.85 : 0.03;
+      rimTubeMat.emissiveIntensity = THREE.MathUtils.damp(
+        rimTubeMat.emissiveIntensity,
+        targetRimEmit,
+        lightDampRate,
+        dt
+      );
+      rimBeamMat.color.setHex(st.cityWindowColor);
+      rimBeamMat.opacity = THREE.MathUtils.damp(rimBeamMat.opacity, targetRimBeamOp, lightDampRate, dt);
 
       fillLight.color.setHex(st.fillColor);
-      fillLight.intensity = nFill ? 0 : st.fillIntensity * 0.22;
+      const targetFill = !anyActiveSource ? 0.14 : nFill ? 0.18 : st.fillIntensity;
+      fillLight.intensity = THREE.MathUtils.damp(fillLight.intensity, targetFill, lightDampRate, dt);
 
       windowRimLight.color.setHex(st.cityWindowColor);
-      windowRimLight.intensity = wOn ? 1.0 : 0;
+      const targetWin = wOn ? 1.55 : 0;
+      const targetWinBeamOp = wOn ? 0.062 : 0;
+      const targetCityEmit = wOn ? 1.9 : 0.12;
+      windowRimLight.intensity = THREE.MathUtils.damp(windowRimLight.intensity, targetWin, lightDampRate, dt);
       windowBeamMat.color.setHex(st.cityWindowColor);
-      windowBeamMat.opacity = wOn ? 0.044 : 0;
+      windowBeamMat.opacity = THREE.MathUtils.damp(windowBeamMat.opacity, targetWinBeamOp, lightDampRate, dt);
       cityWindowMat.emissive.setHex(st.cityWindowColor);
-      cityWindowMat.emissiveIntensity = wOn ? 1.45 : 0.05;
+      cityWindowMat.emissiveIntensity = THREE.MathUtils.damp(
+        cityWindowMat.emissiveIntensity,
+        targetCityEmit,
+        lightDampRate,
+        dt
+      );
 
-      practicalPoint.intensity = lOn ? st.lampIntensity * 0.18 : 0;
-      bulbMat.emissiveIntensity = lOn ? 1.9 : 0.03;
+      const targetLamp = lOn ? st.lampIntensity * 0.42 * lDim : 0;
+      const targetBulbEmit = lOn ? Math.max(0.08, 2.2 * lDim) : 0.03;
+      practicalPoint.intensity = THREE.MathUtils.damp(
+        practicalPoint.intensity,
+        targetLamp,
+        lightDampRate,
+        dt
+      );
+      bulbMat.emissiveIntensity = THREE.MathUtils.damp(
+        bulbMat.emissiveIntensity,
+        targetBulbEmit,
+        lightDampRate,
+        dt
+      );
 
       if (scene.background instanceof THREE.Color) {
         scene.background.setHex(st.fogColor);
@@ -2171,59 +2580,169 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
         scene.fog.color.setHex(st.fogColor);
       }
 
-      let dollyX = cp.x;
-      let dollyZ = cp.z;
+      // Camera Rig Motion: Static / Dolly Push / Arc / Organic Handheld Physics
+      let dollyX = activeCamX;
+      let dollyZ = activeCamZ;
+      let handheldBobY = 0;
+      let handheldSwayX = 0;
+      let handheldRoll = 0;
       const dollyActive = dm !== 'static' && vm === 'lens';
       if (dollyActive) {
-        dollyPhaseRef.current += dt * 0.65;
+        dollyPhaseRef.current += dt * (dm === 'handheld' ? 1.35 : 0.65);
         const p = dollyPhaseRef.current;
         if (dm === 'push') {
           const s = 0.5 - 0.5 * Math.cos(p);
-          dollyX = cp.x + (TALENT_X - cp.x) * s * 0.34;
-          dollyZ = cp.z + (TALENT_Z - cp.z) * s * 0.34;
-        } else {
+          dollyX = activeCamX + (TALENT_X - activeCamX) * s * 0.34;
+          dollyZ = activeCamZ + (TALENT_Z - activeCamZ) * s * 0.34;
+        } else if (dm === 'arc') {
           const ang = Math.sin(p) * 0.34;
-          const rx = cp.x - TALENT_X;
-          const rz = cp.z - TALENT_Z;
+          const rx = activeCamX - TALENT_X;
+          const rz = activeCamZ - TALENT_Z;
           const clamped = clampCamOutsideActor(
             TALENT_X + rx * Math.cos(ang) - rz * Math.sin(ang),
             TALENT_Z + rx * Math.sin(ang) + rz * Math.cos(ang)
           );
           dollyX = clamped.x;
           dollyZ = clamped.z;
+        } else if (dm === 'handheld') {
+          // Multi-harmonic shoulder breathing & gentle weight shift physics
+          handheldSwayX = Math.sin(p) * 0.032 + Math.sin(p * 2.17) * 0.014;
+          handheldBobY = Math.sin(p * 1.43) * 0.024 + Math.cos(p * 0.72) * 0.014;
+          handheldRoll = Math.sin(p * 0.88) * 0.014;
+          dollyX = activeCamX + handheldSwayX;
+          dollyZ = activeCamZ + Math.cos(p * 0.91) * 0.022;
         }
       }
 
       const camH = heightPresetToMeters(ch);
-      const targetCam = vm === 'overview' ? _camGoal.set(3.4, 3.6, 4.1) : _camGoal.set(dollyX, camH, dollyZ);
+      const targetCam =
+        vm === 'overview'
+          ? _camGoal.set(3.4, 3.6, 4.1)
+          : _camGoal.set(dollyX, camH + handheldBobY, dollyZ);
       _lightGoal.set(lp.x, 2.25, lp.z);
       const targetFov = vm === 'overview' ? 46 : focalToVerticalFov(fl);
       const targetLook =
         vm === 'overview'
           ? _lookGoal.copy(_overviewTarget)
-          : _lookGoal.set(0.02, coverageLookTargetY(cov), -0.15);
+          : _lookGoal.set(
+              0.02 + handheldSwayX * 0.45,
+              coverageLookTargetY(cov) + handheldBobY * 0.55,
+              -0.15
+            );
+
+      // Second-order mass-spring camera dolly/track solver (zero GC)
+      const camStiffness = 122;
+      const camDamping = 20;
+      const sx = stepSpring(curCamPos.x, camVelX, targetCam.x, camStiffness, camDamping, dt);
+      curCamPos.x = sx.pos;
+      camVelX = sx.vel;
+      const sy = stepSpring(curCamPos.y, camVelY, targetCam.y, camStiffness, camDamping, dt);
+      curCamPos.y = sy.pos;
+      camVelY = sy.vel;
+      const sz = stepSpring(curCamPos.z, camVelZ, targetCam.z, camStiffness, camDamping, dt);
+      curCamPos.z = sz.pos;
+      camVelZ = sz.vel;
+
+      syncLiveSvgMarkers(curCamPos.x, curCamPos.z, fl, dollyActive || isCoasting);
 
       const dampRate = 12;
-      curCamPos.x = THREE.MathUtils.damp(curCamPos.x, targetCam.x, dampRate, dt);
-      curCamPos.y = THREE.MathUtils.damp(curCamPos.y, targetCam.y, dampRate, dt);
-      curCamPos.z = THREE.MathUtils.damp(curCamPos.z, targetCam.z, dampRate, dt);
-
-      syncLiveSvgMarkers(curCamPos.x, curCamPos.z, fl, dollyActive);
-
       _lookCurrent.x = THREE.MathUtils.damp(_lookCurrent.x, targetLook.x, dampRate, dt);
       _lookCurrent.y = THREE.MathUtils.damp(_lookCurrent.y, targetLook.y, dampRate, dt);
       _lookCurrent.z = THREE.MathUtils.damp(_lookCurrent.z, targetLook.z, dampRate, dt);
-
-      curLightPos.x = THREE.MathUtils.damp(curLightPos.x, _lightGoal.x, dampRate, dt);
-      curLightPos.z = THREE.MathUtils.damp(curLightPos.z, _lightGoal.z, dampRate, dt);
       curFov = THREE.MathUtils.damp(curFov, targetFov, dampRate, dt);
 
+      // Key Light C-Stand Mass-Spring + Head Pendulum Inertia
+      const slx = stepSpring(curLightPos.x, lightVelX, _lightGoal.x, 118, 18.5, dt);
+      curLightPos.x = slx.pos;
+      lightVelX = slx.vel;
+      const slz = stepSpring(curLightPos.z, lightVelZ, _lightGoal.z, 118, 18.5, dt);
+      curLightPos.z = slz.pos;
+      lightVelZ = slz.vel;
+
+      const pendulumTargetZ = THREE.MathUtils.clamp(-lightVelX * 0.085, -0.28, 0.28);
+      const pendulumTargetX = THREE.MathUtils.clamp(lightVelZ * 0.085, -0.28, 0.28);
+      const lpz = stepSpring(lampSwayZ, lampSwayVelZ, pendulumTargetZ, 95, 7.5, dt);
+      lampSwayZ = lpz.pos;
+      lampSwayVelZ = lpz.vel;
+      const lpx = stepSpring(lampSwayX, lampSwayVelX, pendulumTargetX, 95, 7.5, dt);
+      lampSwayX = lpx.pos;
+      lampSwayVelX = lpx.vel;
+
+      // Seated Actor Swivel Spring + Secondary Head Follow-Through
       const goalActorRot = facingToRadians(af);
-      curActorRot = THREE.MathUtils.damp(curActorRot, goalActorRot, 10, dt);
+      const sa = stepSpring(curActorRot, actorRotVel, goalActorRot, 92, 14.5, dt);
+      curActorRot = sa.pos;
+      actorRotVel = sa.vel;
       actorBody.rotation.y = curActorRot;
+      actorBody.rotation.z = THREE.MathUtils.clamp(-actorRotVel * 0.022, -0.06, 0.06);
+
+      const sh = stepSpring(headLagYaw, headLagVel, -actorRotVel * 0.07, 130, 12, dt);
+      headLagYaw = sh.pos;
+      headLagVel = sh.vel;
+      headGroup.rotation.y = headLagYaw;
+      headGroup.rotation.x = 0.11 + Math.sin(physicsClock * 1.45) * 0.014;
+
+      // Venetian Blinds Spring + Leaf Airflow Flutter
+      const targetBlindRot = wOn ? 0.2 : 1.08;
+      const sb = stepSpring(blindAngle, blindVel, targetBlindRot, 120, 12.5, dt);
+      blindAngle = sb.pos;
+      blindVel = sb.vel;
+      for (let i = 0; i < slatMeshes.length; i++) {
+        slatMeshes[i].rotation.z = blindAngle;
+      }
+
+      const windImpulse = Math.abs(blindVel) * 0.085;
+      for (let i = 0; i < leafGroupMeshes.length; i++) {
+        const lm = leafGroupMeshes[i];
+        lm.rotation.x =
+          (lm.userData.baseRotX as number) +
+          Math.sin(physicsClock * 1.8 + (lm.userData.phase as number)) * (0.018 + windImpulse);
+      }
+
+      // Practical Brass Lamp Shade Pendulum + Rim LED Pole Flex + Film Reel Inertia
+      const ss = stepSpring(shadeSwing, shadeSwingVel, 0, 140, 8.2, dt);
+      shadeSwing = ss.pos;
+      shadeSwingVel = ss.vel;
+      lampShadePivot.rotation.z = -0.35 + shadeSwing;
+
+      const sr = stepSpring(rimPoleWobble, rimPoleVel, 0, 135, 8.5, dt);
+      rimPoleWobble = sr.pos;
+      rimPoleVel = sr.vel;
+      rimStandGroup.rotation.z = rimPoleWobble * 0.05;
+
+      // Clapperboard Stick Physical Snap & Bounce
+      const sc = stepSpring(slateAngle, slateVel, -0.04, 240, 16, dt);
+      slateAngle = sc.pos;
+      slateVel = sc.vel;
+      slateArmPivot.rotation.x = Math.min(0.02, slateAngle);
+
+      if (Math.abs(reelSpinVel) > 0.01) {
+        filmReel.rotation.z += reelSpinVel * dt;
+        reelSpinVel *= Math.exp(-2.8 * dt);
+      }
+
+      // Airborne Cinema Dust Motes Convection Physics (active whenever studio illumination exists)
+      const totalRoomLight =
+        keyLight.intensity / 60 + rimLight.intensity / 30 + windowRimLight.intensity + practicalPoint.intensity / 5;
+      const dustVisible = totalRoomLight > 0.05;
+      dustPoints.visible = dustVisible;
+      if (dustVisible) {
+        dustMat.opacity = Math.min(0.38, totalRoomLight * 0.14);
+        for (let i = 0; i < DUST_COUNT; i++) {
+          const ph = dustPhases[i];
+          const rise = ((physicsClock * 0.06 + i * 0.07) % 1.0) - 0.5;
+          dustPositions[i * 3] = dustBase[i * 3] + Math.sin(physicsClock * 0.55 + ph) * 0.09;
+          dustPositions[i * 3 + 1] = dustBase[i * 3 + 1] + rise * 0.32;
+          dustPositions[i * 3 + 2] = dustBase[i * 3 + 2] + Math.cos(physicsClock * 0.48 + ph) * 0.09;
+        }
+        dustPosAttr.needsUpdate = true;
+      }
 
       camera.position.copy(curCamPos);
       camera.lookAt(_lookCurrent);
+      if (Math.abs(handheldRoll) > 0.0002) {
+        camera.rotateZ(handheldRoll);
+      }
       if (Math.abs(camera.fov - curFov) > 0.01) {
         camera.fov = curFov;
         camera.updateProjectionMatrix();
@@ -2232,7 +2751,10 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
       keyLight.position.copy(curLightPos);
       lightStandGroup.position.set(curLightPos.x, 0, curLightPos.z);
       lampHeadGroup.lookAt(_lookCurrent);
-      beamCone.visible = vm === 'overview' && kOn;
+      lampHeadPivot.rotation.set(lampSwayX, 0, lampSwayZ);
+      beamCone.visible = beamMat.opacity > 0.002;
+      rimBeamCone.visible = vm === 'overview' && rimBeamMat.opacity > 0.002;
+      windowBeam.visible = windowBeamMat.opacity > 0.002;
 
       cameraRigGroup.visible = vm === 'overview';
       cameraRigGroup.position.set(dollyX, 0, dollyZ);
@@ -2249,8 +2771,38 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
       const distLight = Math.hypot(curLightPos.x - _lightGoal.x, curLightPos.z - _lightGoal.z);
       const diffFov = Math.abs(curFov - targetFov);
       const diffActor = Math.abs(curActorRot - goalActorRot);
+      const springsActive =
+        isCoasting ||
+        Math.abs(camVelX) > 0.01 ||
+        Math.abs(camVelY) > 0.01 ||
+        Math.abs(camVelZ) > 0.01 ||
+        Math.abs(lightVelX) > 0.01 ||
+        Math.abs(lightVelZ) > 0.01 ||
+        Math.abs(lampSwayZ) > 0.004 ||
+        Math.abs(lampSwayVelZ) > 0.01 ||
+        Math.abs(blindVel) > 0.01 ||
+        Math.abs(blindAngle - targetBlindRot) > 0.005 ||
+        Math.abs(shadeSwing) > 0.004 ||
+        Math.abs(shadeSwingVel) > 0.01 ||
+        Math.abs(rimPoleWobble) > 0.004 ||
+        Math.abs(rimPoleVel) > 0.01 ||
+        Math.abs(slateAngle + 0.04) > 0.004 ||
+        Math.abs(slateVel) > 0.01 ||
+        Math.abs(headLagYaw) > 0.004 ||
+        Math.abs(actorRotVel) > 0.01 ||
+        Math.abs(reelSpinVel) > 0.01 ||
+        (dustVisible && dm !== 'static');
+      const lightsSettling =
+        Math.abs(keyLight.intensity - targetKey) > 0.08 ||
+        Math.abs(rimLight.intensity - targetRim) > 0.06 ||
+        Math.abs(practicalPoint.intensity - targetLamp) > 0.02 ||
+        Math.abs(windowRimLight.intensity - targetWin) > 0.01 ||
+        Math.abs(fillLight.intensity - targetFill) > 0.02 ||
+        Math.abs(hemiLight.intensity - targetHemi) > 0.01;
       return (
         dollyActive ||
+        springsActive ||
+        lightsSettling ||
         distCam > 0.006 ||
         distLook > 0.006 ||
         distLight > 0.006 ||
@@ -2262,13 +2814,29 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     let markedReady = false;
     const requestRender = () => {
       if (disposed) return;
+      if (!canRenderNow()) {
+        renderDirty = true;
+        return;
+      }
       if (renderBusy) {
         renderDirty = true;
         return;
       }
       renderBusy = true;
-      frameId = window.requestAnimationFrame((now) => {
-        if (disposed) return;
+
+      const step = (now: number) => {
+        if (!canRenderNow()) {
+          renderBusy = false;
+          if (!disposed) renderDirty = true;
+          return;
+        }
+        // Adaptive rAF throttling: cap hardware draws to ~60fps (15ms) and passive dolly to ~38fps (26ms)
+        const minInterval = stateRef.current.dollyMode !== 'static' && !renderDirty ? 26 : 15;
+        if (lastDrawTs !== 0 && now - lastDrawTs < minInterval) {
+          frameId = window.requestAnimationFrame(step);
+          return;
+        }
+        lastDrawTs = now;
         renderDirty = false;
         const dt = Math.min(0.05, Math.max(0.004, (now - lastTs) / 1000));
         lastTs = now;
@@ -2281,27 +2849,80 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
 
         const done = () => {
           renderBusy = false;
-          if (!disposed && (renderDirty || needsMore)) {
+          if (canRenderNow() && (renderDirty || needsMore)) {
             requestRender();
+          } else if (!disposed && (renderDirty || needsMore)) {
+            renderDirty = true;
           }
         };
         if (isSoftwareGl) afterDraw(done);
         else done();
-      });
+      };
+
+      frameId = window.requestAnimationFrame(step);
     };
 
     requestRenderRef.current = requestRender;
     snapFrameRef.current = () => {
+      if (disposed || contextLost) return null;
       syncSceneAndStep(0.016);
       renderer.render(scene, camera);
       return captureWithAspectGate(renderer.domElement, stateRef.current.aspect);
     };
 
+    raycastTapRef.current = (clientX: number, clientY: number) => {
+      if (disposed || contextLost) return null;
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return null;
+      _pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      _pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      _raycaster.setFromCamera(_pointerNdc, camera);
+      const hits = _raycaster.intersectObjects(raycastTargets, false);
+      if (hits.length === 0) return null;
+      const kind = hits[0].object.userData.interactiveType as
+        | 'lamp'
+        | 'rim'
+        | 'window'
+        | 'clapper'
+        | 'actor'
+        | undefined;
+      return kind ?? null;
+    };
+
+    const resumeIfVisible = () => {
+      if (canRenderNow() && renderDirty) {
+        lastTs = performance.now();
+        requestRender();
+      }
+    };
+
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      renderBusy = false;
+      renderDirty = true;
+      if (frameId) {
+        window.cancelAnimationFrame(frameId);
+        window.clearTimeout(frameId);
+        frameId = 0;
+      }
+    };
+
+    const handleContextRestored = () => {
+      if (disposed) return;
+      contextLost = false;
+      setSceneReady(false);
+      setContextEpoch((epoch) => epoch + 1);
+    };
+
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
+    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored, false);
+
     requestRender();
 
     const handleResize = () => {
       const parent = mountRef.current;
-      if (!parent || disposed) return;
+      if (!parent || disposed || contextLost) return;
       const w = Math.max(320, parent.clientWidth);
       const h = Math.max(180, parent.clientHeight);
       camera.aspect = w / h;
@@ -2310,13 +2931,35 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
       requestRender();
     };
 
+    const handleVisibilityChange = () => {
+      docVisible = !document.hidden;
+      if (docVisible) resumeIfVisible();
+    };
+
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              isViewportVisible = entries.some((entry) => entry.isIntersecting);
+              if (isViewportVisible) resumeIfVisible();
+            },
+            { threshold: 0.02 }
+          )
+        : null;
+    io?.observe(container);
+
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null;
     ro?.observe(container);
     window.addEventListener('resize', handleResize);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     cleanupScene = () => {
+      io?.disconnect();
       ro?.disconnect();
       window.removeEventListener('resize', handleResize);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
       disposables.forEach((d) => d.dispose());
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
@@ -2334,7 +2977,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
       }
       cleanupScene();
     };
-  }, []);
+  }, [contextEpoch]);
 
   useEffect(() => {
     requestRenderRef.current();
@@ -2348,13 +2991,16 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     keyOn,
     keyDimmer,
     rimOn,
+    rimDimmer,
     windowOn,
     lampOn,
+    lampDimmer,
     negFill,
     dollyMode,
     viewMode,
     camPos,
     lightPos,
+    contextEpoch,
   ]);
 
   const handleSelectCoverage = useCallback((nextCov: CoveragePreset) => {
@@ -2391,12 +3037,79 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     setKeyOn(true);
     setKeyDimmer(1);
     setRimOn(true);
+    setRimDimmer(0.85);
     setWindowOn(true);
     setLampOn(nextId !== 'deakins');
+    setLampDimmer(nextId !== 'deakins' ? 0.85 : 0);
     setNegFill(nextId === 'deakins');
+    lastNonZeroDimmerRef.current = { key: 1, rim: 0.85, lamp: 0.85 };
     setCamPos(found.defaultCam);
     setLightPos(found.defaultLight);
     setViewMode('lens');
+  }, []);
+
+  const handleApplyLightingPreset = useCallback((presetId: LightingPresetId) => {
+    const preset = STUDIO_LIGHTING_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setKeyOn(preset.keyOn);
+    setKeyDimmer(preset.keyDimmer);
+    setRimOn(preset.rimOn);
+    setRimDimmer(preset.rimDimmer);
+    setWindowOn(preset.windowOn);
+    setLampOn(preset.lampOn);
+    setLampDimmer(preset.lampDimmer);
+    setNegFill(preset.negFill);
+    if (preset.keyDimmer > 0) lastNonZeroDimmerRef.current.key = preset.keyDimmer;
+    if (preset.rimDimmer > 0) lastNonZeroDimmerRef.current.rim = preset.rimDimmer;
+    if (preset.lampDimmer > 0) lastNonZeroDimmerRef.current.lamp = preset.lampDimmer;
+  }, []);
+
+  const handleToggleChannel = useCallback(
+    (channel: 'key' | 'rim' | 'lamp') => {
+      if (channel === 'key') {
+        if (keyOn) {
+          if (keyDimmer > 0) lastNonZeroDimmerRef.current.key = keyDimmer;
+          setKeyOn(false);
+        } else {
+          setKeyOn(true);
+          if (keyDimmer <= 0) setKeyDimmer(lastNonZeroDimmerRef.current.key || 0.85);
+        }
+      } else if (channel === 'rim') {
+        if (rimOn) {
+          if (rimDimmer > 0) lastNonZeroDimmerRef.current.rim = rimDimmer;
+          setRimOn(false);
+        } else {
+          setRimOn(true);
+          if (rimDimmer <= 0) setRimDimmer(lastNonZeroDimmerRef.current.rim || 0.8);
+        }
+      } else {
+        if (lampOn) {
+          if (lampDimmer > 0) lastNonZeroDimmerRef.current.lamp = lampDimmer;
+          setLampOn(false);
+        } else {
+          setLampOn(true);
+          if (lampDimmer <= 0) setLampDimmer(lastNonZeroDimmerRef.current.lamp || 0.85);
+        }
+      }
+    },
+    [keyDimmer, keyOn, lampDimmer, lampOn, rimDimmer, rimOn]
+  );
+
+  const handleDimmerSlide = useCallback((channel: 'key' | 'rim' | 'lamp', pct: number) => {
+    const clamped = Math.max(0, Math.min(1, Number((pct / 100).toFixed(2))));
+    if (channel === 'key') {
+      setKeyDimmer(clamped);
+      setKeyOn(clamped > 0);
+      if (clamped > 0) lastNonZeroDimmerRef.current.key = clamped;
+    } else if (channel === 'rim') {
+      setRimDimmer(clamped);
+      setRimOn(clamped > 0);
+      if (clamped > 0) lastNonZeroDimmerRef.current.rim = clamped;
+    } else {
+      setLampDimmer(clamped);
+      setLampOn(clamped > 0);
+      if (clamped > 0) lastNonZeroDimmerRef.current.lamp = clamped;
+    }
   }, []);
 
   const updateFloorplanDrag = useCallback(
@@ -2421,9 +3134,24 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
   useEffect(() => {
     if (!draggingHandle) return;
     const onMove = (e: PointerEvent) => {
-      updateFloorplanDrag(e.clientX, e.clientY, draggingHandle);
+      floorplanPendingRef.current = { x: e.clientX, y: e.clientY, handle: draggingHandle };
+      if (floorplanRafRef.current !== null) return;
+      floorplanRafRef.current = window.requestAnimationFrame(() => {
+        floorplanRafRef.current = null;
+        const pending = floorplanPendingRef.current;
+        if (!pending) return;
+        floorplanPendingRef.current = null;
+        updateFloorplanDrag(pending.x, pending.y, pending.handle);
+      });
     };
-    const onUp = () => setDraggingHandle(null);
+    const onUp = () => {
+      if (floorplanRafRef.current !== null) {
+        window.cancelAnimationFrame(floorplanRafRef.current);
+        floorplanRafRef.current = null;
+      }
+      floorplanPendingRef.current = null;
+      setDraggingHandle(null);
+    };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
@@ -2431,36 +3159,17 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
+      if (floorplanRafRef.current !== null) {
+        window.cancelAnimationFrame(floorplanRafRef.current);
+        floorplanRafRef.current = null;
+      }
     };
   }, [draggingHandle, updateFloorplanDrag]);
 
-  const handleViewportPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button')) return;
-    orbitDragRef.current = { active: true, lastX: e.clientX };
-  }, []);
-
-  const handleViewportPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if (!orbitDragRef.current.active) return;
-    const dx = e.clientX - orbitDragRef.current.lastX;
-    if (Math.abs(dx) < 1) return;
-    orbitDragRef.current.lastX = e.clientX;
-    const deltaAngle = -dx * 0.0065;
-
-    setCamPos((prev) => {
-      const rx = prev.x - TALENT_X;
-      const rz = prev.z - TALENT_Z;
-      const cos = Math.cos(deltaAngle);
-      const sin = Math.sin(deltaAngle);
-      return clampCamOutsideActor(TALENT_X + rx * cos - rz * sin, TALENT_Z + rx * sin + rz * cos);
-    });
-  }, []);
-
-  const stopViewportDrag = useCallback(() => {
-    orbitDragRef.current.active = false;
-  }, []);
-
   const handleSnapShot = useCallback(() => {
     setShutterFlash(true);
+    triggerSlateClapRef.current();
+    triggerHaptic(10);
     playShutterClick(soundEnabled);
     window.setTimeout(() => setShutterFlash(false), 140);
 
@@ -2482,8 +3191,10 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
         keyOn,
         keyDimmer,
         rimOn,
+        rimDimmer,
         windowOn,
         lampOn,
+        lampDimmer,
         negFill,
         camPos: { ...camPos },
         lightPos: { ...lightPos },
@@ -2502,14 +3213,150 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     kelvin,
     keyDimmer,
     keyOn,
+    lampDimmer,
     lampOn,
     lightPos,
     negFill,
+    rimDimmer,
     rimOn,
     shotCounter,
     soundEnabled,
     windowOn,
   ]);
+
+  const handleViewportPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    orbitAngularVelRef.current = 0;
+    const now = performance.now();
+    orbitDragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      lastTs: now,
+      moved: false,
+    };
+  }, []);
+
+  const handleViewportPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const drag = orbitDragRef.current;
+      if (!drag.active) return;
+      const dx = e.clientX - drag.lastX;
+      const dy = e.clientY - drag.lastY;
+      if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 6) {
+        drag.moved = true;
+      }
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+
+      const now = performance.now();
+      const dtSec = Math.max(0.008, (now - drag.lastTs) / 1000);
+      drag.lastX = e.clientX;
+      drag.lastY = e.clientY;
+      drag.lastTs = now;
+
+      if (viewportDragMode === 'orbit') {
+        const instAngVel = (-dx * 0.0068) / dtSec;
+        orbitAngularVelRef.current = orbitAngularVelRef.current * 0.45 + THREE.MathUtils.clamp(instAngVel, -5.5, 5.5) * 0.55;
+      }
+
+      orbitDeltaRef.current.dx += dx;
+      orbitDeltaRef.current.dy += dy;
+
+      if (orbitRafRef.current !== null) return;
+      orbitRafRef.current = window.requestAnimationFrame(() => {
+        orbitRafRef.current = null;
+        const { dx: totalDx, dy: totalDy } = orbitDeltaRef.current;
+        orbitDeltaRef.current.dx = 0;
+        orbitDeltaRef.current.dy = 0;
+
+        if (viewportDragMode === 'key') {
+          setLightPos((prev) => ({
+            x: Number(Math.max(ROOM_MIN_X, Math.min(ROOM_MAX_X, prev.x + totalDx * 0.014)).toFixed(2)),
+            z: Number(Math.max(ROOM_MIN_Z, Math.min(ROOM_MAX_Z, prev.z + totalDy * 0.014)).toFixed(2)),
+          }));
+          if (!stateRef.current.keyOn) {
+            setKeyOn(true);
+            setKeyDimmer(lastNonZeroDimmerRef.current.key || 1);
+          }
+          return;
+        }
+
+        if (Math.abs(totalDx) < 0.5) return;
+        const deltaAngle = -totalDx * 0.0068;
+        setCamPos((prev) => {
+          const rx = prev.x - TALENT_X;
+          const rz = prev.z - TALENT_Z;
+          const cos = Math.cos(deltaAngle);
+          const sin = Math.sin(deltaAngle);
+          return clampCamOutsideActor(TALENT_X + rx * cos - rz * sin, TALENT_Z + rx * sin + rz * cos);
+        });
+      });
+    },
+    [viewportDragMode]
+  );
+
+  const handleViewportPointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const drag = orbitDragRef.current;
+      const wasActive = drag.active;
+      const wasTap = wasActive && !drag.moved;
+      drag.active = false;
+      orbitDeltaRef.current.dx = 0;
+      orbitDeltaRef.current.dy = 0;
+      if (orbitRafRef.current !== null) {
+        window.cancelAnimationFrame(orbitRafRef.current);
+        orbitRafRef.current = null;
+      }
+
+      if (wasTap) {
+        orbitAngularVelRef.current = 0;
+        const hit = raycastTapRef.current(e.clientX, e.clientY);
+        if (hit) {
+          triggerHaptic(8);
+          if (hit === 'lamp') {
+            handleToggleChannel('lamp');
+            triggerImpulseRef.current('lamp');
+            showTapFeedback(stateRef.current.lampOn ? 'Lamp switched off' : 'Lamp switched on');
+          } else if (hit === 'rim') {
+            handleToggleChannel('rim');
+            triggerImpulseRef.current('rim');
+            showTapFeedback(stateRef.current.rimOn ? 'Rim LED off' : 'Rim LED on');
+          } else if (hit === 'window') {
+            setWindowOn((v) => !v);
+            showTapFeedback(stateRef.current.windowOn ? 'Blinds closed' : 'Window light open');
+          } else if (hit === 'clapper') {
+            handleSnapShot();
+            showTapFeedback('Slate snapped to strip');
+          } else if (hit === 'actor') {
+            triggerImpulseRef.current('reel');
+            setActorFacing(
+              (prev) => FACING_ORDER[(FACING_ORDER.indexOf(prev) + 1) % FACING_ORDER.length]
+            );
+            showTapFeedback('Rotated subject look');
+          }
+        }
+        return;
+      }
+
+      // Kick render loop so post-release flick inertia coasts cleanly
+      if (wasActive && viewportDragMode === 'orbit' && Math.abs(orbitAngularVelRef.current) > 0.08) {
+        requestRenderRef.current();
+      }
+    },
+    [handleSnapShot, handleToggleChannel, showTapFeedback, viewportDragMode]
+  );
+
+  const stopViewportDrag = useCallback(() => {
+    orbitDragRef.current.active = false;
+    orbitDeltaRef.current.dx = 0;
+    orbitDeltaRef.current.dy = 0;
+    if (orbitRafRef.current !== null) {
+      window.cancelAnimationFrame(orbitRafRef.current);
+      orbitRafRef.current = null;
+    }
+  }, []);
 
   const handleLoadShot = useCallback((shot: StoryboardShot) => {
     setActiveStudyId(shot.studyId);
@@ -2522,8 +3369,10 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
     setKeyOn(shot.keyOn);
     setKeyDimmer(shot.keyDimmer);
     setRimOn(shot.rimOn);
+    setRimDimmer(shot.rimDimmer);
     setWindowOn(shot.windowOn);
     setLampOn(shot.lampOn);
+    setLampDimmer(shot.lampDimmer);
     setNegFill(shot.negFill);
     setCamPos(shot.camPos);
     setLightPos(shot.lightPos);
@@ -2583,18 +3432,35 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
   const letterboxPct = aspect === '2.39' ? 12.8 : aspect === '1.85' ? 4.2 : 0;
   const pillarboxPct = aspect === '1.33' ? 12.5 : 0;
   const kelvinMeta = KELVIN_MAP[kelvin];
+  const winHex = `#${study.cityWindowColor.toString(16).padStart(6, '0')}`;
+
+  const activeLightingPresetId = useMemo<LightingPresetId | null>(() => {
+    const match = STUDIO_LIGHTING_PRESETS.find(
+      (p) =>
+        p.keyOn === keyOn &&
+        (!p.keyOn || Math.abs(p.keyDimmer - keyDimmer) < 0.03) &&
+        p.rimOn === rimOn &&
+        (!p.rimOn || Math.abs(p.rimDimmer - rimDimmer) < 0.03) &&
+        p.windowOn === windowOn &&
+        p.lampOn === lampOn &&
+        (!p.lampOn || Math.abs(p.lampDimmer - lampDimmer) < 0.03) &&
+        p.negFill === negFill
+    );
+    return match ? match.id : null;
+  }, [keyDimmer, keyOn, lampDimmer, lampOn, negFill, rimDimmer, rimOn, windowOn]);
+
   const activeLightTags = [
     keyOn ? `KEY ${Math.round(keyDimmer * 100)}%` : null,
-    rimOn ? 'RIM' : null,
+    rimOn ? `RIM ${Math.round(rimDimmer * 100)}%` : null,
     windowOn ? 'WIN' : null,
-    lampOn ? 'LAMP' : null,
+    lampOn ? `LAMP ${Math.round(lampDimmer * 100)}%` : null,
   ].filter(Boolean);
   const lightingBadge = activeLightTags.length > 0 ? activeLightTags.join(' · ') : 'BLACKOUT';
 
   return (
     <section
       aria-labelledby="mess-cinematography-heading"
-      className="border-b border-[var(--border-subtle)] py-12 sm:py-14 space-y-8 sm:space-y-9"
+      className="border-b border-[var(--border-subtle)] pb-12 sm:pb-14 space-y-8 sm:space-y-9"
     >
       {/* Editorial Section Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -2610,7 +3476,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
           </h4>
         </div>
         <p className="max-w-[46ch] text-[14.5px] leading-[1.74] text-[var(--text-secondary)]">
-          I love cameras, taking short videos, and pausing cinema just to study a single frame. Inspired by lensflare.io, this mini 2D-to-3D previs stage lets you move a camera and toggle studio lights to see how lens and shadow shape a shot.
+          I love cameras, taking short videos, and pausing cinema just to study a single frame. Inspired by lensflare.io, this mini 2D-to-3D previs stage lets you move the camera or key light, tap props in frame, and dial studio dimmers.
         </p>
       </div>
 
@@ -2629,22 +3495,32 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
             <button
               type="button"
               onClick={() =>
-                setDollyMode((m) => (m === 'static' ? 'push' : m === 'push' ? 'arc' : 'static'))
+                setDollyMode((m) =>
+                  m === 'static' ? 'push' : m === 'push' ? 'arc' : m === 'arc' ? 'handheld' : 'static'
+                )
               }
-              className={`inline-flex h-8 sm:h-7 items-center gap-1.5 rounded-md border px-2.5 font-mono-code text-[10.5px] transition-colors cursor-pointer ${
+              className={`inline-flex h-10 sm:h-7 items-center gap-1.5 rounded-md border px-2.5 font-mono-code text-[10.5px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 dollyMode !== 'static'
                   ? 'border-amber-400/45 bg-amber-400/15 text-amber-200'
                   : 'border-white/15 bg-white/5 text-[#e8dfd1] hover:bg-white/10'
               }`}
             >
               <Video className="size-3" aria-hidden="true" />
-              <span>{dollyMode === 'static' ? 'Dolly' : dollyMode === 'push' ? 'Push' : 'Arc'}</span>
+              <span>
+                {dollyMode === 'static'
+                  ? 'Tripod'
+                  : dollyMode === 'push'
+                    ? 'Push'
+                    : dollyMode === 'arc'
+                      ? 'Arc'
+                      : 'Handheld'}
+              </span>
             </button>
 
             <button
               type="button"
               onClick={() => setViewMode((v) => (v === 'lens' ? 'overview' : 'lens'))}
-              className="inline-flex h-8 sm:h-7 items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 font-mono-code text-[10.5px] text-[#e8dfd1] transition-colors hover:bg-white/10 cursor-pointer"
+              className="inline-flex h-10 sm:h-7 items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 font-mono-code text-[10.5px] text-[#e8dfd1] transition-colors hover:bg-white/10 cursor-pointer whitespace-nowrap shrink-0"
             >
               <Eye className="size-3" aria-hidden="true" />
               <span>{viewMode === 'lens' ? 'Set view' : 'Lens view'}</span>
@@ -2654,7 +3530,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
               type="button"
               onClick={() => handleSelectStudy(activeStudyId)}
               aria-label="Reset camera and light blocking"
-              className="inline-flex h-8 sm:h-7 items-center gap-1 rounded-md border border-white/15 bg-white/5 px-2 font-mono-code text-[10.5px] text-[#c7bfb2] transition-colors hover:text-white cursor-pointer"
+              className="inline-flex h-10 sm:h-7 items-center gap-1 rounded-md border border-white/15 bg-white/5 px-2.5 sm:px-2 font-mono-code text-[10.5px] text-[#c7bfb2] transition-colors hover:text-white cursor-pointer whitespace-nowrap shrink-0"
             >
               <RotateCcw className="size-3" aria-hidden="true" />
               <span className="hidden sm:inline">Reset</span>
@@ -2690,16 +3566,23 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                 y1="68"
                 x2="12"
                 y2="112"
-                stroke={windowOn ? '#7cb8e8' : 'rgba(255,255,255,0.2)'}
-                strokeWidth="3.5"
+                stroke={windowOn ? winHex : 'rgba(255,255,255,0.2)'}
+                strokeWidth="4"
               />
               {windowOn && (
-                <line x1="16" y1="90" x2="36" y2="90" stroke="rgba(124,184,232,0.55)" strokeWidth="1" strokeDasharray="2 2" />
+                <line x1="16" y1="90" x2="38" y2="90" stroke={winHex} strokeOpacity="0.65" strokeWidth="1.2" strokeDasharray="2 2" />
               )}
 
-              {/* Desk + Filmmaker Mark */}
+              {/* Desk + Practical Lamp + Filmmaker Mark */}
               <rect x="82" y="48" width="56" height="24" rx="2" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.25)" />
-              <circle cx={talentSvg.x} cy={talentSvg.y} r="7" fill="#c89170" stroke="#14110C" strokeWidth="1.5" />
+              <circle
+                cx="91"
+                cy="57"
+                r="4"
+                fill={lampOn ? '#ffc66e' : '#332d25'}
+                fillOpacity={lampOn ? 0.35 + lampDimmer * 0.65 : 1}
+              />
+              <circle cx={talentSvg.x} cy={talentSvg.y} r="7" fill="#dfa785" stroke="#14110C" strokeWidth="1.5" />
               <text x={talentSvg.x + 11} y={talentSvg.y + 3} fontSize="8" fill="#bfb6a8" fontFamily="monospace">
                 Actor
               </text>
@@ -2710,20 +3593,21 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                 y1={rimSvg.y}
                 x2={talentSvg.x}
                 y2={talentSvg.y}
-                stroke="#f59e0b"
-                strokeOpacity={rimOn ? 0.28 : 0.06}
-                strokeWidth="1"
+                stroke={winHex}
+                strokeOpacity={rimOn ? 0.12 + rimDimmer * 0.32 : 0.05}
+                strokeWidth="1.1"
                 strokeDasharray="2 3"
               />
               <circle
                 cx={rimSvg.x}
                 cy={rimSvg.y}
                 r="4.5"
-                fill={rimOn ? '#f6be68' : '#2a241d'}
+                fill={rimOn ? winHex : '#2a241d'}
+                fillOpacity={rimOn ? 0.4 + rimDimmer * 0.6 : 1}
                 stroke="#14110C"
                 strokeWidth="1.2"
               />
-              <text x={rimSvg.x + 7} y={rimSvg.y + 3} fontSize="7.5" fill={rimOn ? '#f6be68' : '#6f675c'} fontFamily="monospace">
+              <text x={rimSvg.x + 7} y={rimSvg.y + 3} fontSize="7.5" fill={rimOn ? winHex : '#6f675c'} fontFamily="monospace">
                 Rim
               </text>
 
@@ -2734,7 +3618,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                 x2={talentSvg.x}
                 y2={talentSvg.y}
                 stroke={kelvinMeta.hex}
-                strokeOpacity={keyOn ? 0.38 : 0.08}
+                strokeOpacity={keyOn ? 0.1 + keyDimmer * 0.34 : 0.07}
                 strokeWidth="1.2"
                 strokeDasharray="3 3"
               />
@@ -2746,28 +3630,29 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                 }}
                 className="cursor-grab active:cursor-grabbing"
               >
-                <circle cx={lightSvg.x} cy={lightSvg.y} r="20" fill="transparent" />
+                <circle cx={lightSvg.x} cy={lightSvg.y} r="24" fill="transparent" />
                 <circle
                   cx={lightSvg.x}
                   cy={lightSvg.y}
-                  r="13"
+                  r="14"
                   fill={kelvinMeta.hex}
-                  fillOpacity={!keyOn ? 0.06 : draggingHandle === 'light' ? 0.3 : 0.16}
+                  fillOpacity={!keyOn ? 0.05 : (draggingHandle === 'light' ? 0.34 : 0.2) * (0.4 + keyDimmer * 0.6)}
                 />
                 <circle
                   cx={lightSvg.x}
                   cy={lightSvg.y}
-                  r="6.5"
+                  r="7"
                   fill={keyOn ? kelvinMeta.hex : '#241f19'}
+                  fillOpacity={keyOn ? 0.4 + keyDimmer * 0.6 : 1}
                   stroke={keyOn ? '#14110C' : kelvinMeta.hex}
                   strokeWidth="1.5"
                 />
-                <text x={lightSvg.x - 10} y={lightSvg.y - 11} fontSize="8" fill={keyOn ? kelvinMeta.hex : '#787065'} fontFamily="monospace">
+                <text x={lightSvg.x - 10} y={lightSvg.y - 12} fontSize="8" fill={keyOn ? kelvinMeta.hex : '#787065'} fontFamily="monospace">
                   Key
                 </text>
               </g>
 
-              {/* Camera FOV Frustum Cone + Sightline + Live Dolly Ghost Cone */}
+              {/* Camera FOV Frustum Cone + Sightline + Live Dolly/Coast Ghost Cone */}
               <polygon points={conePoints} fill="rgba(234, 228, 218, 0.12)" stroke="rgba(234, 228, 218, 0.28)" strokeWidth="0.8" />
               <polygon
                 ref={liveCamConeRef}
@@ -2803,24 +3688,24 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                 }}
                 className="cursor-grab active:cursor-grabbing"
               >
-                <circle cx={camSvg.x} cy={camSvg.y} r="22" fill="transparent" />
+                <circle cx={camSvg.x} cy={camSvg.y} r="24" fill="transparent" />
                 <circle
                   cx={camSvg.x}
                   cy={camSvg.y}
-                  r="13"
-                  fill={draggingHandle === 'camera' ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.1)'}
+                  r="14"
+                  fill={draggingHandle === 'camera' ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.1)'}
                 />
                 <rect
-                  x={camSvg.x - 6}
-                  y={camSvg.y - 6}
-                  width="12"
-                  height="12"
+                  x={camSvg.x - 6.5}
+                  y={camSvg.y - 6.5}
+                  width="13"
+                  height="13"
                   rx="2.5"
                   fill="#eae4da"
                   stroke="#14110C"
                   strokeWidth="1.5"
                 />
-                <text x={camSvg.x - 14} y={camSvg.y + 18} fontSize="8" fill="#eae4da" fontFamily="monospace">
+                <text x={camSvg.x - 14} y={camSvg.y + 19} fontSize="8" fill="#eae4da" fontFamily="monospace">
                   Cam {focal}mm
                 </text>
               </g>
@@ -2836,10 +3721,12 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
           <div
             onPointerDown={handleViewportPointerDown}
             onPointerMove={handleViewportPointerMove}
-            onPointerUp={stopViewportDrag}
+            onPointerUp={handleViewportPointerUp}
             onPointerCancel={stopViewportDrag}
             onPointerLeave={stopViewportDrag}
-            className="order-1 lg:order-2 relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-[#0e0c09] touch-pan-y cursor-grab active:cursor-grabbing select-none"
+            className={`order-1 lg:order-2 relative aspect-[4/3] sm:aspect-[16/9] w-full overflow-hidden bg-[#0e0c09] cursor-grab active:cursor-grabbing select-none ${
+              viewportDragMode === 'key' ? 'touch-none' : 'touch-pan-y'
+            }`}
           >
             <div
               ref={mountRef}
@@ -2911,35 +3798,55 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
               )}
             </div>
 
-            {/* Static Viewfinder Badge + Reticle + Snap Storyboard Button (Zero backdrop-blur over WebGL) */}
-            <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-3.5 sm:px-4 py-2.5 font-mono-code text-[10.5px] text-white/85">
+            {/* Static Viewfinder Badge + Tap Feedback (Zero backdrop-blur over WebGL) */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-3 sm:px-4 py-2 font-mono-code text-[10px] sm:text-[10.5px] text-white/85">
               <span className="rounded bg-black/65 px-2 py-0.5 tabular-nums truncate">
                 {viewMode === 'lens'
                   ? `${focal}mm · ${aspect} · ${lightingBadge}`
                   : '3D SET OVERVIEW'}
               </span>
-              <span className="rounded bg-black/65 px-2 py-0.5 hidden sm:inline shrink-0">
-                Drag sideways to orbit camera
+              <span className="rounded bg-black/65 px-2 py-0.5 shrink-0">
+                {tapHint ??
+                  (viewportDragMode === 'key'
+                    ? 'Drag frame to aim key light'
+                    : 'Flick to orbit · tap props')}
               </span>
             </div>
 
-            <div className="absolute inset-x-3 bottom-3 z-20 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setReticle((r) => (r === 'thirds' ? 'cross' : r === 'cross' ? 'off' : 'thirds'))
-                }
-                aria-label={`Framing guide: ${reticle}`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/20 bg-black/70 px-2.5 font-mono-code text-[10px] text-white/90 transition-colors hover:border-white/45 cursor-pointer"
-              >
-                <Grid3x3 className="size-3" aria-hidden="true" />
-                <span className="capitalize">{reticle}</span>
-              </button>
+            {/* Mobile-Friendly Bottom Viewfinder Toolbar */}
+            <div className="absolute inset-x-2.5 sm:inset-x-3 bottom-2.5 sm:bottom-3 z-20 flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setReticle((r) => (r === 'thirds' ? 'cross' : r === 'cross' ? 'off' : 'thirds'))
+                  }
+                  aria-label={`Framing guide: ${reticle}`}
+                  className="inline-flex h-10 sm:h-8 items-center gap-1.5 rounded-full border border-white/20 bg-black/75 px-3 sm:px-2.5 font-mono-code text-[10.5px] sm:text-[10px] text-white/90 transition-colors hover:border-white/45 cursor-pointer whitespace-nowrap"
+                >
+                  <Grid3x3 className="size-3.5 sm:size-3" aria-hidden="true" />
+                  <span className="capitalize">{reticle}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setViewportDragMode((m) => (m === 'orbit' ? 'key' : 'orbit'))}
+                  aria-pressed={viewportDragMode === 'key'}
+                  className={`inline-flex h-10 sm:h-8 items-center gap-1.5 rounded-full border px-3 sm:px-2.5 font-mono-code text-[10.5px] sm:text-[10px] transition-colors cursor-pointer whitespace-nowrap ${
+                    viewportDragMode === 'key'
+                      ? 'border-amber-400/60 bg-amber-400/25 text-amber-100'
+                      : 'border-white/20 bg-black/75 text-white/90 hover:border-white/45'
+                  }`}
+                >
+                  <Move className="size-3.5 sm:size-3" aria-hidden="true" />
+                  <span>{viewportDragMode === 'key' ? 'Touch: Move Key' : 'Touch: Orbit'}</span>
+                </button>
+              </div>
 
               <button
                 type="button"
                 onClick={handleSnapShot}
-                className="inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-full border border-white/25 bg-[#eae4da] px-3.5 sm:px-3 font-mono-code text-[11px] sm:text-[10.5px] font-medium text-[#14110C] transition-transform active:scale-95 hover:bg-white cursor-pointer"
+                className="inline-flex h-10 sm:h-8 items-center gap-1.5 rounded-full border border-white/25 bg-[#eae4da] px-3.5 sm:px-3 font-mono-code text-[11px] sm:text-[10.5px] font-medium text-[#14110C] transition-transform active:scale-95 hover:bg-white cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Camera className="size-3.5 sm:size-3" aria-hidden="true" />
                 <span>Add to storyboard</span>
@@ -2948,8 +3855,8 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
           </div>
         </div>
 
-        {/* Camera + Gaffer Lighting Console (Mobile 36px Targets) */}
-        <div className="space-y-2 border-t border-white/10 bg-[#110e0a] px-3.5 sm:px-4 py-2.5">
+        {/* Camera + Gaffer Lighting Console (Mobile 44px Touch Targets) */}
+        <div className="space-y-2.5 border-t border-white/10 bg-[#110e0a] px-3.5 sm:px-4 py-3 sm:py-2.5">
           {/* Row 1: Lens + Coverage + Angle + Gate */}
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
@@ -2962,7 +3869,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                     setFocal(mm);
                     setViewMode('lens');
                   }}
-                  className={`h-9 sm:h-7 shrink-0 rounded px-2.5 sm:px-2 font-mono-code text-[11px] tabular-nums transition-colors cursor-pointer ${
+                  className={`h-11 sm:h-7 shrink-0 rounded px-3 sm:px-2 font-mono-code text-[11px] tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
                     focal === mm
                       ? 'bg-[#eae4da] text-[#14110C] font-medium'
                       : 'text-[#b5ada0] hover:bg-white/10 hover:text-white'
@@ -2980,7 +3887,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectCoverage(opt.id)}
-                  className={`h-9 sm:h-7 shrink-0 rounded px-2.5 sm:px-2 font-mono-code text-[11px] transition-colors cursor-pointer ${
+                  className={`h-11 sm:h-7 shrink-0 rounded px-3 sm:px-2 font-mono-code text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
                     coverage === opt.id
                       ? 'bg-white/15 text-white border border-white/25'
                       : 'text-[#b5ada0] hover:text-white'
@@ -3001,7 +3908,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                     setCamHeight(opt.id);
                     setViewMode('lens');
                   }}
-                  className={`h-9 sm:h-7 shrink-0 rounded px-2.5 sm:px-2 font-mono-code text-[11px] transition-colors cursor-pointer ${
+                  className={`h-11 sm:h-7 shrink-0 rounded px-3 sm:px-2 font-mono-code text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
                     camHeight === opt.id
                       ? 'bg-white/15 text-white border border-white/25'
                       : 'text-[#b5ada0] hover:text-white'
@@ -3019,7 +3926,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                   key={opt.id}
                   type="button"
                   onClick={() => setAspect(opt.id)}
-                  className={`h-9 sm:h-7 shrink-0 rounded px-2.5 sm:px-2 font-mono-code text-[11px] tabular-nums transition-colors cursor-pointer ${
+                  className={`h-11 sm:h-7 shrink-0 rounded px-3 sm:px-2 font-mono-code text-[11px] tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
                     aspect === opt.id
                       ? 'bg-white/15 text-white border border-white/25'
                       : 'text-[#b5ada0] hover:text-white'
@@ -3031,31 +3938,40 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
             </div>
           </div>
 
-          {/* Row 2: Gaffer Lighting Rig (Individual Light Switches + Dimmer + Contrast + Actor Pose) */}
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-white/5 pt-2">
+          {/* Row 2: Studio Lighting Presets + Ambient/Window/Actor Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-white/5 pt-2.5 sm:pt-2">
+            <div className="flex items-center gap-1.5 sm:gap-1 overflow-x-auto no-scrollbar">
+              <span className="font-mono-code text-[10px] text-[#8f877b] mr-1 shrink-0">LIGHTING</span>
+              {STUDIO_LIGHTING_PRESETS.map((preset) => {
+                const isActive = activeLightingPresetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(6);
+                      handleApplyLightingPreset(preset.id);
+                    }}
+                    className={`h-11 sm:h-7 shrink-0 rounded px-3 sm:px-2 font-mono-code text-[10.5px] transition-colors cursor-pointer whitespace-nowrap ${
+                      isActive
+                        ? 'border border-amber-400/50 bg-amber-400/18 text-amber-200 font-medium'
+                        : 'border border-white/10 text-[#b5ada0] hover:border-white/25 hover:text-white'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <span className="font-mono-code text-[10px] text-[#8f877b] mr-0.5 shrink-0">LIGHTS</span>
-
-              <button
-                type="button"
-                onClick={() => setKeyOn((v) => !v)}
-                className={`inline-flex h-9 sm:h-7 shrink-0 items-center gap-1.5 rounded px-2.5 sm:px-2 font-mono-code text-[10.5px] transition-colors cursor-pointer ${
-                  keyOn
-                    ? 'border border-amber-400/45 bg-amber-400/15 text-amber-200'
-                    : 'border border-white/12 text-[#8f877b] hover:text-white'
-                }`}
-              >
-                <Zap className="size-3" aria-hidden="true" />
-                <span>{keyOn ? 'Key On' : 'Key Off'}</span>
-              </button>
-
               <button
                 type="button"
                 onClick={() =>
                   setKelvin((prev) => KELVIN_ORDER[(KELVIN_ORDER.indexOf(prev) + 1) % KELVIN_ORDER.length])
                 }
                 disabled={!keyOn}
-                className={`inline-flex h-9 sm:h-7 shrink-0 items-center gap-1.5 rounded border border-white/12 px-2.5 sm:px-2 font-mono-code text-[10.5px] transition-colors tabular-nums ${
+                className={`inline-flex h-11 sm:h-7 shrink-0 items-center gap-1.5 rounded border border-white/12 px-3 sm:px-2 font-mono-code text-[10.5px] transition-colors tabular-nums whitespace-nowrap ${
                   keyOn
                     ? 'text-[#e8dfd1] hover:border-white/25 cursor-pointer'
                     : 'text-[#6c655c] opacity-55 cursor-not-allowed'
@@ -3071,36 +3987,11 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
 
               <button
                 type="button"
-                onClick={() =>
-                  setKeyDimmer((d) => DIMMER_ORDER[(DIMMER_ORDER.indexOf(d) + 1) % DIMMER_ORDER.length])
-                }
-                disabled={!keyOn}
-                className={`inline-flex h-9 sm:h-7 shrink-0 items-center rounded border border-white/12 px-2.5 sm:px-2 font-mono-code text-[10.5px] tabular-nums transition-colors ${
-                  keyOn
-                    ? 'text-[#e8dfd1] hover:border-white/25 cursor-pointer'
-                    : 'text-[#6c655c] opacity-55 cursor-not-allowed'
-                }`}
-              >
-                <span>Dim {Math.round(keyDimmer * 100)}%</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setRimOn((v) => !v)}
-                className={`inline-flex h-9 sm:h-7 shrink-0 items-center gap-1 rounded px-2.5 sm:px-2 font-mono-code text-[10.5px] transition-colors cursor-pointer ${
-                  rimOn
-                    ? 'border border-amber-300/40 bg-amber-300/12 text-amber-100'
-                    : 'border border-white/12 text-[#8f877b] hover:text-white'
-                }`}
-              >
-                <Sparkles className="size-3" aria-hidden="true" />
-                <span>{rimOn ? 'Rim On' : 'Rim Off'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setWindowOn((v) => !v)}
-                className={`inline-flex h-9 sm:h-7 shrink-0 items-center gap-1 rounded px-2.5 sm:px-2 font-mono-code text-[10.5px] transition-colors cursor-pointer ${
+                onClick={() => {
+                  triggerHaptic(6);
+                  setWindowOn((v) => !v);
+                }}
+                className={`inline-flex h-11 sm:h-7 shrink-0 items-center gap-1 rounded px-3 sm:px-2 font-mono-code text-[10.5px] transition-colors cursor-pointer whitespace-nowrap ${
                   windowOn
                     ? 'border border-sky-400/40 bg-sky-400/12 text-sky-200'
                     : 'border border-white/12 text-[#8f877b] hover:text-white'
@@ -3112,21 +4003,8 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
 
               <button
                 type="button"
-                onClick={() => setLampOn((v) => !v)}
-                className={`inline-flex h-9 sm:h-7 shrink-0 items-center gap-1 rounded px-2.5 sm:px-2 font-mono-code text-[10.5px] transition-colors cursor-pointer ${
-                  lampOn
-                    ? 'border border-amber-400/45 bg-amber-400/15 text-amber-200'
-                    : 'border border-white/12 text-[#8f877b] hover:text-white'
-                }`}
-              >
-                <Lightbulb className="size-3" aria-hidden="true" />
-                <span>{lampOn ? 'Lamp On' : 'Lamp Off'}</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={() => setNegFill((v) => !v)}
-                className={`inline-flex h-9 sm:h-7 shrink-0 items-center gap-1 rounded px-2.5 sm:px-2 font-mono-code text-[10.5px] transition-colors cursor-pointer ${
+                className={`inline-flex h-11 sm:h-7 shrink-0 items-center gap-1 rounded px-3 sm:px-2 font-mono-code text-[10.5px] transition-colors cursor-pointer whitespace-nowrap ${
                   negFill
                     ? 'border border-white/40 bg-white/15 text-white'
                     : 'border border-white/12 text-[#b5ada0] hover:text-white'
@@ -3135,20 +4013,96 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                 <Contrast className="size-3" aria-hidden="true" />
                 <span>{negFill ? 'Neg Fill' : 'Bounce'}</span>
               </button>
-            </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                setActorFacing(
-                  (prev) => FACING_ORDER[(FACING_ORDER.indexOf(prev) + 1) % FACING_ORDER.length]
-                )
-              }
-              className="inline-flex h-9 sm:h-7 shrink-0 items-center gap-1 rounded border border-white/12 px-2.5 sm:px-2 font-mono-code text-[10.5px] text-[#e8dfd1] transition-colors hover:border-white/25 cursor-pointer"
-            >
-              <User className="size-3" aria-hidden="true" />
-              <span className="capitalize">Face: {actorFacing}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setActorFacing(
+                    (prev) => FACING_ORDER[(FACING_ORDER.indexOf(prev) + 1) % FACING_ORDER.length]
+                  )
+                }
+                className="inline-flex h-11 sm:h-7 shrink-0 items-center gap-1 rounded border border-white/12 px-3 sm:px-2 font-mono-code text-[10.5px] text-[#e8dfd1] transition-colors hover:border-white/25 cursor-pointer whitespace-nowrap"
+              >
+                <User className="size-3" aria-hidden="true" />
+                <span className="capitalize">Face: {actorFacing}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Row 3: Interactive Gaffer Dimmer Rack (44px Touch Buttons + Wide Dimmer Faders) */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t border-white/5 pt-2.5 sm:pt-2">
+            {(
+              [
+                {
+                  id: 'key' as const,
+                  label: 'Key',
+                  on: keyOn,
+                  dimmer: keyDimmer,
+                  icon: Zap,
+                  accentClass: 'border-amber-400/45 bg-amber-400/15 text-amber-200',
+                  rangeClass: 'accent-amber-400',
+                },
+                {
+                  id: 'rim' as const,
+                  label: 'Rim LED',
+                  on: rimOn,
+                  dimmer: rimDimmer,
+                  icon: Sparkles,
+                  accentClass: 'border-amber-300/40 bg-amber-300/12 text-amber-100',
+                  rangeClass: 'accent-amber-300',
+                },
+                {
+                  id: 'lamp' as const,
+                  label: 'Brass Lamp',
+                  on: lampOn,
+                  dimmer: lampDimmer,
+                  icon: Lightbulb,
+                  accentClass: 'border-amber-400/45 bg-amber-400/15 text-amber-200',
+                  rangeClass: 'accent-amber-400',
+                },
+              ] as const
+            ).map((ch) => {
+              const Icon = ch.icon;
+              const pct = ch.on ? Math.round(ch.dimmer * 100) : 0;
+              return (
+                <div
+                  key={ch.id}
+                  className="flex items-center gap-2.5 rounded-md border border-white/10 bg-[#17130e] px-2.5 py-1.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(6);
+                      handleToggleChannel(ch.id);
+                    }}
+                    aria-pressed={ch.on}
+                    className={`inline-flex h-10 sm:h-6 shrink-0 items-center gap-1 rounded px-2.5 sm:px-2 font-mono-code text-[10.5px] sm:text-[10px] transition-colors cursor-pointer whitespace-nowrap ${
+                      ch.on
+                        ? `border ${ch.accentClass}`
+                        : 'border border-white/12 text-[#8f877b] hover:text-white'
+                    }`}
+                  >
+                    <Icon className="size-3.5 sm:size-3" aria-hidden="true" />
+                    <span>{ch.label}</span>
+                  </button>
+
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={pct}
+                    aria-label={`${ch.label} dimmer`}
+                    onChange={(e) => handleDimmerSlide(ch.id, Number(e.target.value))}
+                    className={`h-8 sm:h-5 w-full min-w-0 cursor-pointer touch-pan-x rounded-full bg-white/15 ${ch.rangeClass}`}
+                  />
+
+                  <span className="w-9 shrink-0 text-right font-mono-code text-[10.5px] sm:text-[10px] text-[#c7bfb2] tabular-nums">
+                    {ch.on ? `${pct}%` : 'OFF'}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
