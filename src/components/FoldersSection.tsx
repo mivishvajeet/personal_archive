@@ -33,6 +33,9 @@ const MessiReel = lazy(() =>
 const PlaylistRack = lazy(() =>
   import('./PlaylistRack').then((m) => ({ default: m.PlaylistRack }))
 );
+const ViewfinderStudy = lazy(() =>
+  import('./ViewfinderStudy').then((m) => ({ default: m.ViewfinderStudy }))
+);
 
 export type ArchiveRoomId = 'rack' | 'listening' | 'frame' | 'grandstand';
 export type PhotoChapter = 'all' | 'roads' | 'gatherings' | 'quiet';
@@ -1895,8 +1898,8 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                     <h3 className="font-serif-editorial text-[54px] sm:text-[72px] leading-[0.94] tracking-[-0.03em] text-[var(--text-primary)]">
                       Mess
                     </h3>
-                    <p className="max-w-[40ch] text-[15px] leading-[1.68] text-[var(--text-secondary)]">
-                      A quiet corner for the sport I stay up late to watch, the way of thinking I try to hold onto, and the books that stay open on my table.
+                    <p className="max-w-[42ch] text-[15px] leading-[1.68] text-[var(--text-secondary)]">
+                      A quiet corner for the sport I stay up late to watch, the way of thinking I try to hold onto, the frames I pause on, and the books that stay open on my table.
                     </p>
                   </div>
                 </header>
@@ -1936,6 +1939,15 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                     </div>
                   </div>
                 </section>
+
+                {/* Behind the Viewfinder — Interactive Cinematography & Frame Observation */}
+                <Suspense
+                  fallback={
+                    <div className="my-14 aspect-[16/9] w-full rounded-[10px] bg-[var(--bg-secondary)]" />
+                  }
+                >
+                  <ViewfinderStudy soundEnabled={soundEnabled} />
+                </Suspense>
 
                 {/* Philosophy I Follow — and Why I Follow It */}
                 <section className="border-b border-[var(--border-subtle)] py-14 space-y-9">
