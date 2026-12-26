@@ -101,7 +101,7 @@ export const PORTFOLIO_CONFIG = {
     name: 'Vishvajeet Dhawale',
     shortName: 'Vishvajeet',
     roleLine: 'Data & Software Engineering',
-    headline: 'I build things, explore ideas and occasionally make sense of data.',
+    headline: 'Jack of all trades, master of none',
     intro:
       'I work across data engineering, analytics, and software development—building practical pipelines, tools, and small web products from curiosity outward.',
     secondaryIntro:

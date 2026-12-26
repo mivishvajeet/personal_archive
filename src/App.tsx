@@ -1210,7 +1210,7 @@ export function App() {
               </div>
 
               <p className="hero-reveal-2 font-sans not-italic text-[15.5px] sm:text-[19.5px] lg:text-[21px] font-normal leading-[1.38] sm:leading-[1.35] tracking-[-0.02em] sm:tracking-[-0.025em] text-[var(--text-primary)]/90 text-balance max-w-[36ch] sm:max-w-[38ch]">
-                I build things, explore ideas, and occasionally make sense of data.
+                {personal.headline}
               </p>
             </div>
           </section>
