@@ -33,8 +33,9 @@ const MessiReel = lazy(() =>
 const PlaylistRack = lazy(() =>
   import('./PlaylistRack').then((m) => ({ default: m.PlaylistRack }))
 );
+const loadViewfinderStudy = () => import('./ViewfinderStudy');
 const ViewfinderStudy = lazy(() =>
-  import('./ViewfinderStudy').then((m) => ({ default: m.ViewfinderStudy }))
+  loadViewfinderStudy().then((m) => ({ default: m.ViewfinderStudy }))
 );
 
 export type ArchiveRoomId = 'rack' | 'listening' | 'frame' | 'grandstand';
@@ -843,7 +844,11 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
   const roomScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    const idleTimer = window.setTimeout(() => {
+      void loadViewfinderStudy();
+    }, 900);
     return () => {
+      window.clearTimeout(idleTimer);
       if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
       if (deckTimerRef.current) window.clearTimeout(deckTimerRef.current);
     };
@@ -1235,26 +1240,32 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
               ]}
             />
 
-            <FolderTile
-              room="grandstand"
-              label="Mess"
-              meta="Messi & Stoicism"
-              cursorLabel="Enter Mess"
-              cursorIcon="books"
-              expanded={activeRoom === 'grandstand'}
-              onOpen={() => onOpenRoom('grandstand')}
-              stack={
-                coverBooks.length >= 3
-                  ? coverBooks.map((b) => ({ src: b.coverUrl, objectPosition: 'center' }))
-                  : books.slice(0, 3).map((b) => ({
-                      kind: 'sleeve' as const,
-                      kicker: b.shelf,
-                      label: b.title,
-                      bg: b.spineBg,
-                      fg: b.spineText,
-                    }))
-              }
-            />
+            <div
+              onMouseEnter={() => void loadViewfinderStudy()}
+              onFocus={() => void loadViewfinderStudy()}
+              onTouchStart={() => void loadViewfinderStudy()}
+            >
+              <FolderTile
+                room="grandstand"
+                label="Mess"
+                meta="Messi & Stoicism"
+                cursorLabel="Enter Mess"
+                cursorIcon="books"
+                expanded={activeRoom === 'grandstand'}
+                onOpen={() => onOpenRoom('grandstand')}
+                stack={
+                  coverBooks.length >= 3
+                    ? coverBooks.map((b) => ({ src: b.coverUrl, objectPosition: 'center' }))
+                    : books.slice(0, 3).map((b) => ({
+                        kind: 'sleeve' as const,
+                        kicker: b.shelf,
+                        label: b.title,
+                        bg: b.spineBg,
+                        fg: b.spineText,
+                      }))
+                }
+              />
+            </div>
           </div>
         </div>
       </section>
