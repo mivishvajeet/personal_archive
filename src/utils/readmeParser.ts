@@ -115,6 +115,13 @@ function isBadgeUrl(url: string): boolean {
   );
 }
 
+function isLogoImage(url: string, alt: string): boolean {
+  if (/logo\.(?:svg|png|webp|jpe?g)(?:$|[?#])/i.test(url)) return true;
+  if (/\/[^/]*[-_]logo\.(?:svg|png|webp|jpe?g)(?:$|[?#])/i.test(url)) return true;
+  if (/\blogo\b/i.test(alt) && /\.svg(?:$|[?#])/i.test(url)) return true;
+  return false;
+}
+
 function isDividerLine(line: string): boolean {
   return /^---+$|^\*\*\*+$|^___+$/.test(line.trim());
 }
@@ -352,13 +359,17 @@ function parseBlocks(
       continue;
     }
 
-    // 7. Standalone Markdown image line (skip shields/CI badges, preserve real diagrams/screenshots)
+    // 7. Standalone Markdown image line (skip shields/CI badges and repo logo SVGs, preserve diagrams/screenshots)
     const singleImgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
     if (singleImgMatch) {
       const alt = singleImgMatch[1].trim();
       const rawUrl = singleImgMatch[2].trim();
       if (isBadgeUrl(rawUrl)) {
         extractedBadges.push({ label: alt || 'Badge', imageUrl: rawUrl });
+        i += 1;
+        continue;
+      }
+      if (isLogoImage(rawUrl, alt)) {
         i += 1;
         continue;
       }

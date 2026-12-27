@@ -484,6 +484,260 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
     };
   }, [days]);
 
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const gridWrapperRef = useRef<HTMLDivElement | null>(null);
+  const isOnscreenRef = useRef(true);
+  const dirtyRef = useRef(true);
+  const animRafRef = useRef(0);
+  const hoveredCellRef = useRef<{ col: number; row: number } | null>(null);
+  const highlightMapRef = useRef<Map<string, number>>(new Map());
+  const drawDataRef = useRef<{
+    weeks: (ContributionDay | null)[][];
+    palette: string[];
+    ringColor: string;
+    subtleColor: string;
+  }>({
+    weeks: [],
+    palette: LEVEL_COLORS[theme],
+    ringColor: theme === 'dark' ? '#ededeb' : '#0a0a0a',
+    subtleColor: theme === 'dark' ? '#242422' : '#e5e5e3',
+  });
+
+  const CELL_SIZE = 10;
+  const CELL_GAP = 3;
+  const CELL_STRIDE = CELL_SIZE + CELL_GAP;
+  const CELL_RADIUS = 2;
+  const CANVAS_PAD = 2;
+
+  const palette = LEVEL_COLORS[theme];
+
+  // Keep latest render inputs synchronized without recreating observers
+  drawDataRef.current.weeks = weeks;
+  drawDataRef.current.palette = palette;
+
+  const syncThemeColors = useCallback(() => {
+    const el = canvasRef.current;
+    if (!el || typeof window === 'undefined') return;
+    const cs = window.getComputedStyle(el);
+    const primary = cs.getPropertyValue('--text-primary').trim();
+    const subtle = cs.getPropertyValue('--border-subtle').trim();
+    drawDataRef.current.ringColor = primary || (theme === 'dark' ? '#ededeb' : '#0a0a0a');
+    drawDataRef.current.subtleColor = subtle || (theme === 'dark' ? '#242422' : '#e5e5e3');
+  }, [theme]);
+
+  const drawHeatmapCanvas = useCallback((): boolean => {
+    const canvas = canvasRef.current;
+    if (!canvas) return false;
+    if (!isOnscreenRef.current || document.hidden) {
+      dirtyRef.current = true;
+      return false;
+    }
+
+    const { weeks: gridWeeks, palette: pal, ringColor } = drawDataRef.current;
+    if (gridWeeks.length === 0) return false;
+
+    const gridW = gridWeeks.length * CELL_STRIDE - CELL_GAP;
+    const gridH = 7 * CELL_STRIDE - CELL_GAP;
+    const cssW = gridW + CANVAS_PAD * 2;
+    const cssH = gridH + CANVAS_PAD * 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(cssW * dpr);
+    const targetH = Math.round(cssH * dpr);
+
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      canvas.style.width = `${cssW}px`;
+      canvas.style.height = `${cssH}px`;
+    }
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return false;
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    const active = hoveredCellRef.current;
+    const animMap = highlightMapRef.current;
+    let needsMoreFrames = false;
+
+    // Advance per-cell hover/focus highlight ease without idle loops
+    if (active) {
+      const key = `${active.col}:${active.row}`;
+      if (!animMap.has(key)) animMap.set(key, 0.01);
+    }
+    for (const [key, val] of animMap) {
+      const isActiveKey = active ? key === `${active.col}:${active.row}` : false;
+      const target = isActiveKey ? 1 : 0;
+      const next = val + (target - val) * 0.34;
+      if (Math.abs(target - next) < 0.01) {
+        if (target === 0) {
+          animMap.delete(key);
+        } else {
+          animMap.set(key, 1);
+        }
+      } else {
+        animMap.set(key, next);
+        needsMoreFrames = true;
+      }
+    }
+
+    // Base pass: draw all non-elevated cells cleanly
+    for (let col = 0; col < gridWeeks.length; col += 1) {
+      const week = gridWeeks[col];
+      const baseX = CANVAS_PAD + col * CELL_STRIDE;
+      for (let row = 0; row < week.length; row += 1) {
+        const day = week[row];
+        if (!day) continue;
+        const boost = animMap.get(`${col}:${row}`) ?? 0;
+        if (boost > 0.02) continue;
+
+        ctx.fillStyle = pal[day.level] ?? pal[0];
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(baseX, CANVAS_PAD + row * CELL_STRIDE, CELL_SIZE, CELL_SIZE, CELL_RADIUS);
+        } else {
+          ctx.rect(baseX, CANVAS_PAD + row * CELL_STRIDE, CELL_SIZE, CELL_SIZE);
+        }
+        ctx.fill();
+      }
+    }
+
+    // Overlay pass: draw active/easing cells on top with subtle pop + crisp focus ring
+    for (const [key, boost] of animMap) {
+      if (boost <= 0.02) continue;
+      const [colStr, rowStr] = key.split(':');
+      const col = Number(colStr);
+      const row = Number(rowStr);
+      const day = gridWeeks[col]?.[row];
+      if (!day) continue;
+
+      const cx = CANVAS_PAD + col * CELL_STRIDE + CELL_SIZE * 0.5;
+      const cy = CANVAS_PAD + row * CELL_STRIDE + CELL_SIZE * 0.5;
+      const scaled = CELL_SIZE * (1 + boost * 0.25);
+      const half = scaled * 0.5;
+
+      ctx.fillStyle = pal[day.level] ?? pal[0];
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(cx - half, cy - half, scaled, scaled, CELL_RADIUS);
+      } else {
+        ctx.rect(cx - half, cy - half, scaled, scaled);
+      }
+      ctx.fill();
+
+      ctx.save();
+      ctx.globalAlpha = boost * 0.9;
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+    dirtyRef.current = false;
+    return needsMoreFrames;
+  }, []);
+
+  const scheduleCanvasFrame = useCallback(() => {
+    if (!isOnscreenRef.current || document.hidden) {
+      dirtyRef.current = true;
+      if (animRafRef.current) {
+        window.cancelAnimationFrame(animRafRef.current);
+        animRafRef.current = 0;
+      }
+      return;
+    }
+    if (animRafRef.current) return;
+
+    const tick = () => {
+      animRafRef.current = 0;
+      if (!isOnscreenRef.current || document.hidden) {
+        dirtyRef.current = true;
+        return;
+      }
+      const more = drawHeatmapCanvas();
+      if (more) {
+        animRafRef.current = window.requestAnimationFrame(tick);
+      }
+    };
+    animRafRef.current = window.requestAnimationFrame(tick);
+  }, [drawHeatmapCanvas]);
+
+  // Pause all canvas redraws/animations when offscreen or hidden; flush when visible
+  useEffect(() => {
+    const target = gridWrapperRef.current;
+    if (!target) return;
+
+    const obs =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              const visible = Boolean(entry?.isIntersecting);
+              isOnscreenRef.current = visible;
+              if (!visible) {
+                if (animRafRef.current) {
+                  window.cancelAnimationFrame(animRafRef.current);
+                  animRafRef.current = 0;
+                }
+              } else if (dirtyRef.current || highlightMapRef.current.size > 0) {
+                syncThemeColors();
+                scheduleCanvasFrame();
+              }
+            },
+            { rootMargin: '80px 0px' }
+          )
+        : null;
+    obs?.observe(target);
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (animRafRef.current) {
+          window.cancelAnimationFrame(animRafRef.current);
+          animRafRef.current = 0;
+        }
+      } else if (isOnscreenRef.current && (dirtyRef.current || highlightMapRef.current.size > 0)) {
+        syncThemeColors();
+        scheduleCanvasFrame();
+      }
+    };
+
+    const onResize = () => {
+      dirtyRef.current = true;
+      if (isOnscreenRef.current && !document.hidden) {
+        scheduleCanvasFrame();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('resize', onResize);
+
+    return () => {
+      if (animRafRef.current) {
+        window.cancelAnimationFrame(animRafRef.current);
+        animRafRef.current = 0;
+      }
+      obs?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [scheduleCanvasFrame, syncThemeColors]);
+
+  useEffect(() => {
+    hoveredCellRef.current = null;
+    highlightMapRef.current.clear();
+    setHoveredDay(null);
+  }, [selectedYear]);
+
+  useEffect(() => {
+    syncThemeColors();
+    dirtyRef.current = true;
+    if (weeks.length > 0 && isOnscreenRef.current && !document.hidden) {
+      drawHeatmapCanvas();
+    }
+  }, [weeks, theme, status, syncThemeColors, drawHeatmapCanvas]);
+
   useEffect(() => {
     const el = scrollContainerRef.current;
     if (!el || weeks.length === 0) return;
@@ -492,10 +746,99 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
     }
   }, [weeks.length, selectedYear]);
 
-  const palette = LEVEL_COLORS[theme];
+  const selectCanvasCell = useCallback(
+    (col: number, row: number) => {
+      const day = weeks[col]?.[row] ?? null;
+      const prev = hoveredCellRef.current;
+      if (!day) {
+        if (prev !== null) {
+          hoveredCellRef.current = null;
+          setHoveredDay(null);
+          scheduleCanvasFrame();
+        }
+        return;
+      }
+      if (!prev || prev.col !== col || prev.row !== row) {
+        hoveredCellRef.current = { col, row };
+        setHoveredDay(day);
+        scheduleCanvasFrame();
+      }
+    },
+    [weeks, scheduleCanvasFrame]
+  );
+
+  const handleCanvasPointer = useCallback(
+    (e: React.PointerEvent<HTMLCanvasElement>) => {
+      const canvas = canvasRef.current;
+      if (!canvas || weeks.length === 0) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left - CANVAS_PAD;
+      const y = e.clientY - rect.top - CANVAS_PAD;
+      if (x < 0 || y < 0) {
+        selectCanvasCell(-1, -1);
+        return;
+      }
+      const col = Math.floor(x / CELL_STRIDE);
+      const row = Math.floor(y / CELL_STRIDE);
+      const inSquareX = x - col * CELL_STRIDE <= CELL_SIZE;
+      const inSquareY = y - row * CELL_STRIDE <= CELL_SIZE;
+      if (!inSquareX || !inSquareY || col < 0 || col >= weeks.length || row < 0 || row >= 7) {
+        selectCanvasCell(-1, -1);
+        return;
+      }
+      selectCanvasCell(col, row);
+    },
+    [weeks.length, selectCanvasCell]
+  );
+
+  const handleCanvasPointerLeave = useCallback(() => {
+    if (hoveredCellRef.current !== null) {
+      hoveredCellRef.current = null;
+      setHoveredDay(null);
+      scheduleCanvasFrame();
+    }
+  }, [scheduleCanvasFrame]);
+
+  const handleCanvasKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLCanvasElement>) => {
+      if (weeks.length === 0) return;
+      const key = e.key;
+      if (key === 'Escape') {
+        handleCanvasPointerLeave();
+        return;
+      }
+      if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'ArrowUp' && key !== 'ArrowDown') {
+        return;
+      }
+      e.preventDefault();
+      let col = hoveredCellRef.current?.col ?? weeks.length - 1;
+      let row = hoveredCellRef.current?.row ?? 0;
+
+      if (!hoveredCellRef.current) {
+        while (row < 7 && !weeks[col]?.[row]) row += 1;
+        if (row >= 7) {
+          col = Math.max(0, col - 1);
+          row = 0;
+        }
+      } else if (key === 'ArrowLeft') {
+        col = Math.max(0, col - 1);
+      } else if (key === 'ArrowRight') {
+        col = Math.min(weeks.length - 1, col + 1);
+      } else if (key === 'ArrowUp') {
+        row = Math.max(0, row - 1);
+      } else if (key === 'ArrowDown') {
+        row = Math.min(6, row + 1);
+      }
+
+      if (weeks[col]?.[row]) {
+        selectCanvasCell(col, row);
+      }
+    },
+    [weeks, selectCanvasCell, handleCanvasPointerLeave]
+  );
 
   return (
-    <div className="space-y-3">
+    <div ref={gridWrapperRef} className="space-y-3">
       {/* Dynamic Year Selector + Live Refresh Control */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Select contribution timeframe">
@@ -587,13 +930,13 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
               {/* Month labels */}
               <div
                 className="relative h-4 mb-1 font-mono-code text-[10px] text-[var(--text-muted)] select-none"
-                style={{ width: `${weeks.length * 13}px` }}
+                style={{ width: `${weeks.length * CELL_STRIDE}px` }}
                 aria-hidden="true"
               >
                 {monthLabels.map((m) => (
                   <span
                     key={`${m.col}-${m.label}`}
-                    style={{ left: `${m.col * 13}px` }}
+                    style={{ left: `${m.col * CELL_STRIDE}px` }}
                     className="absolute top-0 leading-none"
                   >
                     {m.label}
@@ -601,44 +944,29 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
                 ))}
               </div>
 
-              {/* 7-row x N-week Daily Squares */}
-              <div
-                className="flex gap-[3px]"
-                role="grid"
-                aria-label={`Daily GitHub contributions for ${username}`}
-                onMouseLeave={() => setHoveredDay(null)}
-              >
-                {weeks.map((week, wIdx) => (
-                  <div key={wIdx} className="flex flex-col gap-[3px]" role="row">
-                    {week.map((day, dIdx) => {
-                      if (!day) {
-                        return <span key={dIdx} className="block w-[10px] h-[10px]" aria-hidden="true" />;
-                      }
-                      const isActive = hoveredDay?.date === day.date;
-                      return (
-                        <button
-                          key={day.date}
-                          type="button"
-                          onMouseEnter={() => setHoveredDay(day)}
-                          onFocus={() => setHoveredDay(day)}
-                          onClick={() => setHoveredDay(day)}
-                          aria-label={`${day.count} ${day.count === 1 ? 'contribution' : 'contributions'} on ${formatDateLabel(day.date)}`}
-                          style={{ backgroundColor: palette[day.level] ?? palette[0] }}
-                          className={`block w-[10px] h-[10px] rounded-[2px] cursor-pointer transition-transform duration-150 ${
-                            isActive ? 'scale-125 ring-1 ring-[var(--text-primary)]' : 'hover:scale-115'
-                          }`}
-                        />
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
+              {/* 7-row x N-week DPR Canvas Heatmap */}
+              <canvas
+                ref={canvasRef}
+                tabIndex={0}
+                role="img"
+                aria-label={
+                  hoveredDay
+                    ? `${hoveredDay.count} ${hoveredDay.count === 1 ? 'contribution' : 'contributions'} on ${formatDateLabel(hoveredDay.date)}`
+                    : `Daily GitHub contributions heatmap for ${username}: ${totalCount?.toLocaleString() ?? 0} contributions`
+                }
+                onPointerMove={handleCanvasPointer}
+                onPointerDown={handleCanvasPointer}
+                onPointerLeave={handleCanvasPointerLeave}
+                onKeyDown={handleCanvasKeyDown}
+                onBlur={handleCanvasPointerLeave}
+                className="-m-[2px] block cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] rounded-[4px]"
+              />
             </div>
           </div>
 
           {/* Dynamic Stats Readout + Intensity Legend */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono-code text-[11px] text-[var(--text-muted)]">
-            <span className="truncate">
+            <span className="truncate" aria-live="polite">
               {hoveredDay ? (
                 <>
                   <strong className="font-medium text-[var(--text-primary)]">

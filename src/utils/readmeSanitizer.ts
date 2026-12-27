@@ -147,11 +147,17 @@ export function cleanReadmeMarkdown(raw: string): string {
     }
   );
 
-  // 4. Convert remaining standalone <img ...> tags to Markdown images
+  // 4. Convert remaining standalone <img ...> tags to Markdown images (skip small brand logos)
   working = working.replace(/<img\b[^>\n]*\/?>/gi, (imgTag) => {
     const src = extractAttr(imgTag, 'src');
     if (!src) return '';
     const alt = decodeHtmlEntities(extractAttr(imgTag, 'alt'));
+    if (
+      /\/[^/]*[-_]?logo\.(?:svg|png|webp|jpe?g)(?:$|[?#])/i.test(src) ||
+      (/\blogo\b/i.test(alt) && /\.svg(?:$|[?#])/i.test(src))
+    ) {
+      return '';
+    }
     return `\n![${sanitizeField(alt)}](${src})\n`;
   });
 

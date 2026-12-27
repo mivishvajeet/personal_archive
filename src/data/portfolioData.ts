@@ -192,25 +192,25 @@ export const PORTFOLIO_CONFIG = {
       githubUrl: 'https://github.com/mivishvajeet/buildlog',
     },
     {
-      id: 'akath-prakashan',
+      id: 'lokdarpan',
       index: '03',
       year: '2026',
-      title: 'Akath Prakashan',
-      subtitle: 'Independent Marathi Literary Publishing House & Bookstore',
-      category: 'Product & Web',
+      title: 'LokDarpan',
+      subtitle: 'Mirror of Maharashtra’s Democracy — Electoral & Cabinet Observatory (1960–2026)',
+      category: 'Data Engineering',
       primary: true,
       description:
-        'An independent Marathi literary publishing house and bookstore rooted in Nanded and Pune—built to bring thoughtful books, distinctive voices, and Vachankatta closer to readers.',
+        'Unifies six decades of Maharashtra Assembly elections (1962–2026), audited pre/post-2008 constituency boundaries, 66 years of cabinets, and cooperative political economy in one reproducible observatory.',
       problemStatement:
-        'Independent regional publications often rely on fragmented social posts or non-searchable PDFs, making Marathi literature and backlists harder for readers to browse comfortably on phones and desktops.',
+        'Electoral returns, historical cabinets, delimitation-era shapefiles, and economic indicators scatter across disconnected PDFs and archives after every election cycle.',
       technicalApproach:
-        'Crafted a reading-first web experience prioritizing Devanagari legibility, calm monochrome editorial hierarchy, and fast navigation across published works, bookstore listings, and Vachankatta.',
-      technologies: ['Web Platform', 'Editorial Design', 'Marathi Typography', 'React'],
+        'Built an automated Python ingestion and QA pipeline feeding a lazy-loaded React, TypeScript, MapLibre GL, and Recharts research portal with strict zero-fabrication provenance.',
+      technologies: ['Python', 'TypeScript', 'React', 'MapLibre GL'],
       highlight:
-        'Clean, reading-first digital home tailored for Marathi publishing and long-form regional literature.',
+        'Six decades of Maharashtra public records with strict delimitation honesty and upstream provenance.',
       objectiveNote:
-        'Architectural Scope: Vernacular-friendly typography and structured publication discovery.',
-      githubUrl: 'https://github.com/mivishvajeet/akath-prakashan',
+        'Architectural Scope: Automated 42-test integrity pipeline paired with an editorial visual observatory.',
+      githubUrl: 'https://github.com/mivishvajeet/LokDarpan',
     },
     {
       id: 'side-b-of-life',
@@ -362,12 +362,12 @@ export const PORTFOLIO_CONFIG = {
         url: 'https://github.com/mivishvajeet/BharatMarg',
       },
       {
-        id: 'akath-publications',
-        title: 'Building Akath Publications',
-        role: 'Book publishing house · Online operations',
+        id: 'lokdarpan',
+        title: 'LokDarpan (लोकदर्पण)',
+        role: 'Maharashtra Electoral & Cabinet Observatory · Python & GIS',
         description:
-          'Managing online operations, digital storefront, and publishing workflows for an independent Marathi book publishing house.',
-        url: 'https://github.com/mivishvajeet/akath-prakashan',
+          'An open, non-partisan political-economy observatory mapping six decades of Maharashtra elections, delimitation boundaries, cabinets, and sugar cooperatives.',
+        url: 'https://github.com/mivishvajeet/LokDarpan',
       },
     ],
   },

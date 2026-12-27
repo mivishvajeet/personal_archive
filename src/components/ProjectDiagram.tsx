@@ -280,12 +280,12 @@ function AirlyticsDiagram() {
   );
 }
 
-function AkathDiagram() {
-  const nodes = [
-    { title: 'Author Portal', sub1: 'Manuscript intake', sub2: 'Resubmissions' },
-    { title: 'Editorial CMS', sub1: 'Books & excerpts', sub2: 'Orders & audit logs' },
-    { title: 'Storefront', sub1: 'Server-quoted cart', sub2: 'Checkout & tracking' },
-    { title: 'Vachankatta', sub1: 'Essays & lists', sub2: 'Reader library' },
+function LokDarpanDiagram() {
+  const layers = [
+    { title: 'Electoral Records', sub1: '14 general cycles', sub2: '87 by-elections (62–26)' },
+    { title: 'Dual-Era Maps', sub1: '288 pre/post-2008', sub2: '35 districts · QA audited' },
+    { title: '66-Yr Cabinets', sub1: '29 + 4 ministries', sub2: '36 CM terms · splits' },
+    { title: 'Pol. Economy', sub1: '252 sugar mills', sub2: '745 affidavits · Census' },
   ];
 
   return (
@@ -293,20 +293,20 @@ function AkathDiagram() {
       {/* Crisp mobile grid so text is never tiny */}
       <div className="sm:hidden space-y-2.5">
         <div className="grid grid-cols-2 gap-2">
-          {nodes.map((node, idx) => (
+          {layers.map((layer, idx) => (
             <div
-              key={node.title}
+              key={layer.title}
               className={`rounded-lg border bg-[var(--bg-canvas)] p-2.5 space-y-0.5 ${
                 idx === 1 ? 'border-[var(--text-primary)]/45' : 'border-[var(--border-subtle)]'
               }`}
             >
-              <p className="text-[12.5px] font-medium text-[var(--text-primary)]">{node.title}</p>
-              <p className="font-mono-code text-[10.5px] text-[var(--text-muted)]">{node.sub1}</p>
+              <p className="text-[12.5px] font-medium text-[var(--text-primary)]">{layer.title}</p>
+              <p className="font-mono-code text-[10.5px] text-[var(--text-muted)]">{layer.sub1}</p>
             </div>
           ))}
         </div>
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-center font-mono-code text-[11px] text-[var(--text-muted)]">
-          Express API (snapshot + Firebase) · Static GitHub Pages adapter
+          Python Pipeline (42 QA tests) · React + MapLibre + Recharts Observatory
         </div>
       </div>
 
@@ -315,13 +315,13 @@ function AkathDiagram() {
         viewBox="0 0 640 168"
         className="hidden sm:block w-full h-auto"
         role="img"
-        aria-label="Akath Publications publishing workflow connecting Author Workspace, CMS, dual runtime, and reader storefront"
+        aria-label="LokDarpan observatory architecture uniting electoral returns, dual-era delimitation maps, 66 years of cabinets, and political economy"
       >
         {[
-          { x: 14, y: 26, w: 140, h: 68, ...nodes[0] },
-          { x: 186, y: 26, w: 140, h: 68, ...nodes[1] },
-          { x: 358, y: 26, w: 132, h: 68, ...nodes[2] },
-          { x: 522, y: 26, w: 104, h: 68, ...nodes[3] },
+          { x: 14, y: 26, w: 140, h: 68, ...layers[0] },
+          { x: 186, y: 26, w: 140, h: 68, ...layers[1] },
+          { x: 358, y: 26, w: 132, h: 68, ...layers[2] },
+          { x: 522, y: 26, w: 104, h: 68, ...layers[3] },
         ].map((box, idx, arr) => (
           <g key={box.title}>
             <rect
@@ -335,7 +335,7 @@ function AkathDiagram() {
               strokeWidth={idx === 1 ? '1.2' : '1'}
             />
             <text
-              x={box.x + 12}
+              x={box.x + 11}
               y={box.y + 24}
               fill="var(--text-primary)"
               fontSize="11.5"
@@ -345,7 +345,7 @@ function AkathDiagram() {
               {box.title}
             </text>
             <text
-              x={box.x + 12}
+              x={box.x + 11}
               y={box.y + 42}
               fill="var(--text-muted)"
               fontSize="9.5"
@@ -354,7 +354,7 @@ function AkathDiagram() {
               {box.sub1}
             </text>
             <text
-              x={box.x + 12}
+              x={box.x + 11}
               y={box.y + 56}
               fill="var(--text-faint)"
               fontSize="9.5"
@@ -406,7 +406,7 @@ function AkathDiagram() {
           fontSize="10"
           fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
         >
-          Express API (snapshot + Firebase)  ·  Static GitHub Pages adapter
+          Python Pipeline (42 QA tests · Zero fabrication)  ·  React + MapLibre GL + Recharts Observatory
         </text>
       </svg>
     </div>
@@ -418,9 +418,9 @@ export const ProjectDiagram: React.FC<ProjectDiagramProps> = memo(({ slug, capti
     <figure className="space-y-2">
       <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 sm:p-5 overflow-hidden">
         {slug === 'bharatmarg' && <BharatMargDiagram />}
+        {slug === 'lokdarpan' && <LokDarpanDiagram />}
         {slug === 'nanded-health' && <NandedHealthDiagram />}
         {slug === 'airlytics' && <AirlyticsDiagram />}
-        {slug === 'akath-publications' && <AkathDiagram />}
       </div>
       <figcaption className="font-mono-code text-[11px] leading-[1.55] text-[var(--text-faint)]">
         {caption}

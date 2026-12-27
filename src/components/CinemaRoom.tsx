@@ -326,7 +326,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
   return (
     <div className="space-y-10">
       {/* Editorial Masthead — Purely Dynamic Letterboxd Profile */}
-      <header className="space-y-4">
+      <header className="space-y-5 border-b border-[var(--border-subtle)] pb-7">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1.5">
             <h3 className="font-serif-editorial text-[42px] sm:text-[54px] leading-[0.96] tracking-[-0.028em] text-[var(--text-primary)]">
@@ -394,6 +394,16 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Framed Personal Reflection on Cinema */}
+        <blockquote className="max-w-[64ch] rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/30 px-4 sm:px-5 py-4 space-y-2.5">
+          <p className="font-serif-editorial italic text-[19px] sm:text-[21px] leading-[1.38] text-[var(--text-primary)]">
+            Cinema gave me an escape route—a place to imagine, to see, and to feel.
+          </p>
+          <p className="text-[13.5px] sm:text-[14px] leading-[1.72] text-[var(--text-secondary)]">
+            To me, the art of cinema is the same as the art of painting. The artist takes a 2D medium and gives you the illusion of depth. If you look at any of the great paintings, you have the illusion of depth, which is part of the art. It is the same with great movies.
+          </p>
+        </blockquote>
 
         {/* Live Letterboxd Profile Stats */}
         <div

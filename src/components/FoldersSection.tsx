@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { FavoriteAlbum, InterestItem, ReadingShelfItem } from '../data/portfolioData';
 import type { CinemaCaseStudy } from '../data/cinemaCaseStudies';
+import { CosmicFooter } from './CosmicFooter';
 import { ReadingRoomShelf } from './ReadingRoomShelf';
 
 const VinylCrate = lazy(() =>
@@ -1418,9 +1419,9 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
               <div
                 key="rack-sheet"
                 ref={roomScrollRef}
-                className="folder-room-stage flex-1 overflow-y-auto px-4 sm:px-8 pt-6 pb-8 sm:py-9"
+                className="folder-room-stage flex-1 overflow-y-auto"
               >
-                <div className="mx-auto max-w-5xl">
+                <div className="mx-auto max-w-5xl px-4 sm:px-8 pt-6 pb-8 sm:py-9">
                   {/* Creative Archive Passport ID Card — featuring cropped physical print */}
                   {showPassportFeature && passportPhoto && (
                     <div className="mb-10 border-b border-[var(--border-subtle)] pb-9">
@@ -1573,6 +1574,11 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
 
                   <RoomPager current="rack" onSelect={(r) => onOpenRoom(r, true)} />
                 </div>
+                <CosmicFooter
+                  maxWidthClass="max-w-5xl"
+                  tagline="Simple is a choice."
+                  taglineEmoji="🪨"
+                />
               </div>
             ) : (
               <div
@@ -1795,9 +1801,10 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
             <div
               key="listening"
               ref={roomScrollRef}
-              className="folder-room-stage flex-1 overflow-y-auto px-5 sm:px-8 pt-6 pb-10 sm:py-10"
+              className="folder-room-stage flex-1 overflow-y-auto"
             >
-              <div className="mx-auto max-w-4xl">
+              <div className="flex min-h-full flex-col">
+                <div className="mx-auto w-full max-w-4xl flex-1 px-5 sm:px-8 pt-6 pb-10 sm:py-10">
                 {!activeAlbumId && (
                   <header className="mb-9 flex flex-col gap-5 border-b border-[var(--border-subtle)] pb-8 sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-3">
@@ -1849,6 +1856,12 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                 {!activeAlbumId && (
                   <RoomPager current="listening" onSelect={(r) => onOpenRoom(r, true)} />
                 )}
+                </div>
+                <CosmicFooter
+                  maxWidthClass="max-w-4xl"
+                  tagline="Time buries all certainties."
+                  taglineEmoji="⌛"
+                />
               </div>
             </div>
           )}
@@ -1895,9 +1908,9 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
             <div
               key="grandstand"
               ref={roomScrollRef}
-              className="folder-room-stage flex-1 overflow-y-auto px-5 sm:px-8 pt-6 pb-12 sm:py-12"
+              className="folder-room-stage flex-1 overflow-y-auto"
             >
-              <div className="mx-auto max-w-5xl">
+              <div className="mx-auto max-w-5xl px-5 sm:px-8 pt-6 pb-12 sm:py-12">
                 {/* Atmospheric Editorial Opening */}
                 <header className="relative mb-12 pb-9 border-b border-[var(--border-subtle)]">
                   <div
@@ -1961,7 +1974,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
 
                 {/* Minimal Philosophy — Simple Stoic Note & Marcus Aurelius */}
                 <section className="border-b border-[var(--border-subtle)] py-14">
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-start">
                     <div className="md:col-span-5 space-y-4">
                       <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
                         Stoicism
@@ -1974,22 +1987,16 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                       </p>
                     </div>
 
-                    <div className="md:col-span-7 md:border-l md:border-[var(--border-subtle)] md:pl-10 space-y-6">
+                    <div className="md:col-span-7 md:border-l md:border-[var(--border-subtle)] md:pl-10 space-y-5">
                       <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
                         Marcus Aurelius · Meditations
                       </p>
 
-                      <div className="space-y-5">
-                        <blockquote className="font-serif-editorial italic text-[20px] sm:text-[22px] leading-[1.38] text-[var(--text-primary)]">
-                          “You have power over your mind — not outside events. Realize this, and you will find strength.”
-                        </blockquote>
-                        <blockquote className="border-t border-[var(--border-subtle)] pt-5 font-serif-editorial italic text-[20px] sm:text-[22px] leading-[1.38] text-[var(--text-primary)]">
-                          “Waste no more time arguing about what a good man should be. Be one.”
-                        </blockquote>
-                        <blockquote className="border-t border-[var(--border-subtle)] pt-5 font-serif-editorial italic text-[20px] sm:text-[22px] leading-[1.38] text-[var(--text-primary)]">
-                          “The impediment to action advances action. What stands in the way becomes the way.”
-                        </blockquote>
-                      </div>
+                      <blockquote className="space-y-4 font-serif-editorial italic text-[21px] sm:text-[24px] leading-[1.42] tracking-[-0.014em] text-[var(--text-primary)]">
+                        <p>
+                          “Think of the life you have lived until now as over and, as a dead man, see what’s left as a bonus and live it according to Nature. Love the hand that fate deals you and play it as your own, for what could be more fitting?”
+                        </p>
+                      </blockquote>
                     </div>
                   </div>
                 </section>
@@ -2017,6 +2024,11 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
 
                 <RoomPager current="grandstand" onSelect={(r) => onOpenRoom(r, true)} />
               </div>
+              <CosmicFooter
+                maxWidthClass="max-w-5xl"
+                tagline="Ultimately, it comes down to taste"
+                taglineEmoji="🤌"
+              />
             </div>
           )}
 

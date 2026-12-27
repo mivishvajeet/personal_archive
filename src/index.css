@@ -774,8 +774,65 @@ footer[data-visible='true'] .vd-horizon-stage {
 .is-offscreen .satellite-beacon-anim,
 .is-offscreen .star-twinkle-anim,
 .is-offscreen .telemetry-flow-anim,
-.is-offscreen .telemetry-ping-anim {
+.is-offscreen .telemetry-ping-anim,
+.is-offscreen .cosmic-float-a,
+.is-offscreen .cosmic-float-b,
+.is-offscreen .cosmic-spin-slow {
   animation-play-state: paused !important;
+}
+
+@keyframes cosmic-float-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate3d(0, -3.5px, 0) rotate(4deg);
+  }
+}
+
+@keyframes cosmic-float-b {
+  0%,
+  100% {
+    transform: translate3d(-1px, 1.5px, 0) rotate(3deg);
+  }
+  50% {
+    transform: translate3d(1.5px, -3px, 0) rotate(-4deg);
+  }
+}
+
+@keyframes cosmic-spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cosmic-float-a {
+  animation: cosmic-float-a var(--cosmic-dur, 5.5s) ease-in-out var(--cosmic-delay, 0s) infinite;
+  will-change: transform;
+}
+
+.cosmic-float-b {
+  animation: cosmic-float-b var(--cosmic-dur, 6s) ease-in-out var(--cosmic-delay, 0s) infinite;
+  will-change: transform;
+}
+
+.cosmic-spin-slow {
+  animation: cosmic-spin-slow var(--cosmic-dur, 24s) linear var(--cosmic-delay, 0s) infinite;
+  will-change: transform;
+}
+
+.cosmic-pos {
+  left: var(--cx-mobile);
+}
+
+@media (min-width: 640px) {
+  .cosmic-pos {
+    left: var(--cx-desktop);
+  }
 }
 
 /* =========================================================================
@@ -2058,6 +2115,9 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   .star-twinkle-anim,
   .telemetry-flow-anim,
   .telemetry-ping-anim,
+  .cosmic-float-a,
+  .cosmic-float-b,
+  .cosmic-spin-slow,
   .vd-accordion,
   .vd-modal-backdrop,
   .vd-modal-panel {

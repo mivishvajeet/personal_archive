@@ -717,9 +717,9 @@ export async function createApp(options?: { attachVite?: boolean }) {
   const GITHUB_OWNER = 'mivishvajeet';
   const TOP_GITHUB_REPOS = [
     { slug: 'bharatmarg', repo: 'BharatMarg' },
+    { slug: 'lokdarpan', repo: 'LokDarpan' },
     { slug: 'nanded-health', repo: 'Nanded-Health' },
     { slug: 'airlytics', repo: 'Airlytics' },
-    { slug: 'akath-publications', repo: 'akath-prakashan' },
   ] as const;
 
   interface GithubProjectPayload {

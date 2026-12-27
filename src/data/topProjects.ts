@@ -24,9 +24,9 @@ export interface GithubRepoSnapshot {
 
 export type TopProjectSlug =
   | 'bharatmarg'
+  | 'lokdarpan'
   | 'nanded-health'
-  | 'airlytics'
-  | 'akath-publications';
+  | 'airlytics';
 
 export interface ProjectStat {
   value: string;
@@ -140,8 +140,84 @@ export const TOP_PROJECTS: TopProject[] = [
     forks: 0,
   },
   {
-    slug: 'nanded-health',
+    slug: 'lokdarpan',
     index: '02',
+    title: 'LokDarpan',
+    nativeTitle: 'लोकदर्पण',
+    tagline: 'Mirror of Maharashtra’s Democracy — Electoral & Cabinet Observatory (1960–2026)',
+    summary:
+      'Brings six decades of Maharashtra’s assembly elections (1962–2026), delimitation-honest pre- and post-2008 constituency maps, 66 years of cabinets, and cooperative political economy into one reproducible research observatory.',
+    repo: 'LokDarpan',
+    githubUrl: 'https://github.com/mivishvajeet/LokDarpan',
+    year: '2026',
+    primaryLanguage: 'TypeScript',
+    technologies: ['Python', 'TypeScript', 'React', 'MapLibre GL', 'Recharts', 'D3', 'SQLite'],
+    readTime: '6 min read',
+    stats: [
+      { value: '66 yrs', label: 'Cabinets (1960–2026)' },
+      { value: '288', label: 'Assembly constituencies' },
+      { value: '14 + 87', label: 'Elections & by-polls' },
+    ],
+    figureCaption:
+      'Fig. 02 — Six decades of ECI electoral cycles, dual-era delimitation boundaries, cabinets, and political economy unified under strict provenance.',
+    aboutHeading: 'Why we built LokDarpan',
+    aboutParagraphs: [
+      'Most election websites are built for election night: a bright map, a seat tally, and a winner’s photo. Forty-eight hours later the cycle moves on, and the historical record scatters back across disconnected ECI PDFs, academic CSV archives, pre- and post-2008 shapefiles, cooperative commission tables, and affidavit pages.',
+      'LokDarpan brings six decades of Maharashtra’s public record into one open, reproducible, non-partisan research observatory so researchers, journalists, students, and citizens can inspect any constituency, trace party splits, review 66 years of cabinets, and verify every figure’s upstream source in seconds.',
+    ],
+    whatWeBuilt: [
+      {
+        title: '14 Assembly Elections & 87 By-Elections (1962–2026)',
+        detail:
+          'Unified historical returns across all 288 constituencies alongside audited pre-2008 (TCPD) and post-2008 (DataMeet) polygons, an interactive equal-area cartogram toggle, and a synchronized Comparison Studio.',
+      },
+      {
+        title: '66 Years of Cabinets & Incumbency Models',
+        detail:
+          'Catalogued 29 historical ministries (1960–2014, 923 entries), 4 modern ministries (2014–2026), and 36 CM/President’s Rule terms alongside 7 TCPD pid-linked incumbency cycles (OOT AUC=0.798) and 2019→2024 candidate continuity matching.',
+      },
+      {
+        title: 'Political Economy, Caste Surveys & 1972 Forensic Audit',
+        detail:
+          'Integrated 252 cooperative sugar mills, Census 2011 district aggregates, 745 ADR/MyNeta winner affidavits, CSDS–Lokniti survey headlines, and a forensic audit restoring 23 verified women winners from the 1972 ECI StatReport PDF.',
+      },
+      {
+        title: 'Reproducible Pipeline & Editorial Observatory UI',
+        detail:
+          'Backed by a Python ingestion and spatial-QA pipeline (42 automated data-integrity tests) feeding a React, TypeScript, MapLibre GL, Recharts, and D3 web portal with full source attribution.',
+      },
+    ],
+    decisions: [
+      {
+        title: 'Strict delimitation boundary honesty (pre- vs. post-2008)',
+        detail:
+          'Pre-2008 (1978–2004) and post-2008 (2009+) polygons never mix, and zero seat-level swing metrics are fabricated across the 2008 delimitation break.',
+      },
+      {
+        title: 'Zero fabrication & clear separation of evidence types',
+        detail:
+          'Missing values stay NULL and render as Not available rather than zero, while official ECI counts, CSDS–Lokniti surveys, ADR declarations, and derived statistics remain visually distinct.',
+      },
+    ],
+    highlights: [
+      'Zero fabrication: missing data remains explicitly NULL with full upstream provenance links',
+      '42 automated Python geometry & data-integrity QA tests alongside frontend runtime tests',
+      'Synchronized multi-cycle comparison studio and equal-area cartogram views across 35 districts',
+    ],
+    fallbackLanguages: [
+      { name: 'HTML', bytes: 1139652, percent: 40 },
+      { name: 'TypeScript', bytes: 784149, percent: 28 },
+      { name: 'JavaScript', bytes: 516874, percent: 18 },
+      { name: 'Python', bytes: 371448, percent: 13 },
+      { name: 'CSS', bytes: 4676, percent: 1 },
+    ],
+    pushedAt: '2026-12-27T14:15:59Z',
+    stars: 0,
+    forks: 0,
+  },
+  {
+    slug: 'nanded-health',
+    index: '03',
     title: 'Nanded Health',
     nativeTitle: 'नांदेड आरोग्य नकाशा',
     tagline: 'Evidence-backed public-health atlas for Nanded district',
@@ -159,7 +235,7 @@ export const TOP_PROJECTS: TopProject[] = [
       { value: '60', label: 'IDSP bulletins (2010–26)' },
     ],
     figureCaption:
-      'Fig. 02 — Proportional record breakdown and verification pipeline across 114 sources and 24 datasets.',
+      'Fig. 03 — Proportional record breakdown and verification pipeline across 114 sources and 24 datasets.',
     aboutHeading: 'What Nanded Health is all about',
     aboutParagraphs: [
       'Citizens, students, researchers, journalists, and public-health teams trying to examine district health rely on scattered government directories, scanned PDF outbreak bulletins, Census tables, RTI budget manuals, and household surveys.',
@@ -216,7 +292,7 @@ export const TOP_PROJECTS: TopProject[] = [
   },
   {
     slug: 'airlytics',
-    index: '03',
+    index: '04',
     title: 'Airlytics',
     tagline: 'Free, local-first real-time flight telemetry & analytics',
     summary:
@@ -232,7 +308,7 @@ export const TOP_PROJECTS: TopProject[] = [
       { value: '15 min', label: 'Session windows' },
       { value: '5', label: 'Pipeline stages' },
     ],
-    figureCaption: 'Fig. 03 — Local-first medallion streaming architecture running entirely via Docker Compose.',
+    figureCaption: 'Fig. 04 — Local-first medallion streaming architecture running entirely via Docker Compose.',
     aboutHeading: 'What Airlytics solves',
     aboutParagraphs: [
       'Live aviation transponder feeds are noisy, high-frequency, and tough to compare across time intervals without durable ingestion, deduplication, and clean analytical modeling.',
@@ -284,81 +360,6 @@ export const TOP_PROJECTS: TopProject[] = [
       { name: 'Dockerfile', bytes: 1679, percent: 1 },
     ],
     pushedAt: '2026-12-01T16:59:51Z',
-    stars: 0,
-    forks: 0,
-  },
-  {
-    slug: 'akath-publications',
-    index: '04',
-    title: 'Akath Publications',
-    nativeTitle: 'अकथ प्रकाशन',
-    tagline: 'Independent Marathi literary publishing house & bookstore',
-    summary:
-      'A unified bilingual platform uniting Akath Prakashan’s website, book catalogue, server-calculated checkout, reader library, Vachankatta essays, author portal, and publishing CMS.',
-    repo: 'akath-prakashan',
-    githubUrl: 'https://github.com/mivishvajeet/akath-prakashan',
-    liveUrl: 'https://akathpublication.arthsankalp.com/',
-    year: '2026',
-    primaryLanguage: 'TypeScript',
-    technologies: ['React', 'TypeScript', 'Tailwind CSS', 'Express', 'Firebase', 'Vite'],
-    readTime: '4 min read',
-    stats: [
-      { value: '8', label: 'Core modules' },
-      { value: '2', label: 'Languages (MR / EN)' },
-      { value: '2', label: 'Hosting runtimes' },
-    ],
-    figureCaption: 'Fig. 04 — Unified publishing flow connecting authors, editorial CMS, storefront, and readers.',
-    aboutHeading: 'About Akath Prakashan',
-    aboutParagraphs: [
-      'Rooted in Nanded and Pune, Akath Prakashan is an independent Marathi literary publishing house built to bring thoughtful books, distinctive voices, and long-form conversations closer to readers.',
-      'Instead of splitting the catalogue, essays, reader accounts, and author submissions across separate tools and social posts, this platform brings every publishing workflow into one calm, Devanagari-first web application.',
-    ],
-    whatWeBuilt: [
-      {
-        title: 'Book Catalogue & Storefront',
-        detail:
-          'Browse published titles, inspect rich book detail pages, search the catalogue, manage a cart with server-calculated quotes, and step through checkout and order tracking.',
-      },
-      {
-        title: 'Vachankatta (वाचनकट्टा) & Reader Space',
-        detail:
-          'Editorial articles, reading lists, and first-page excerpts paired with reader reactions, accounts, wishlists, reviews, and saved addresses.',
-      },
-      {
-        title: 'Author Workspace & CMS',
-        detail:
-          'Dedicated author portal for manuscript submission and resubmission, alongside an administrative CMS covering books, authors, excerpts, promotions, orders, and audit logs.',
-      },
-      {
-        title: 'Dual Express & Static Hosting Architecture',
-        detail:
-          'Supports both an Express API runtime (using local snapshot persistence alongside Firebase Auth/Firestore integration) and a lightweight GitHub Pages static adapter for resilient deployment.',
-      },
-    ],
-    decisions: [
-      {
-        title: 'Server-calculated checkout quotes',
-        detail:
-          'Cart totals and promotions are computed server-side rather than trusting client state, protecting pricing integrity across orders.',
-      },
-      {
-        title: 'Devanagari-first bilingual typography',
-        detail:
-          'Line heights, spacing, and reading widths were tuned for Marathi script alongside English rather than treating Devanagari as a fallback font.',
-      },
-    ],
-    highlights: [
-      'Bilingual Marathi & English reading-first editorial interface',
-      'End-to-end publishing house workflows from manuscript to storefront',
-      'Installable responsive web experience with clean Devanagari typography',
-    ],
-    fallbackLanguages: [
-      { name: 'TypeScript', bytes: 2320842, percent: 94 },
-      { name: 'CSS', bytes: 85783, percent: 3 },
-      { name: 'JavaScript', bytes: 56475, percent: 2 },
-      { name: 'HTML', bytes: 9594, percent: 1 },
-    ],
-    pushedAt: '2026-12-15T16:15:53Z',
     stars: 0,
     forks: 0,
   },

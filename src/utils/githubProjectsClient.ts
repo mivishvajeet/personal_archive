@@ -2,7 +2,7 @@ import { GithubRepoSnapshot, TOP_PROJECTS, TopProject } from '../data/topProject
 import { cleanReadmeMarkdown } from './readmeSanitizer';
 
 const GITHUB_OWNER = 'mivishvajeet';
-const CLIENT_CACHE_KEY = 'vvd_github_projects_v4';
+const CLIENT_CACHE_KEY = 'vvd_github_projects_v5';
 const CLIENT_CACHE_TTL_MS = 60 * 1000;
 
 async function fetchWithTimeout(

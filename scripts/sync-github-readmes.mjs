@@ -9,9 +9,9 @@ const ROOT = path.resolve(__dirname, '..');
 
 const REPOS = [
   { slug: 'bharatmarg', repo: 'BharatMarg' },
+  { slug: 'lokdarpan', repo: 'LokDarpan' },
   { slug: 'nanded-health', repo: 'Nanded-Health' },
   { slug: 'airlytics', repo: 'Airlytics' },
-  { slug: 'akath-publications', repo: 'akath-prakashan' },
 ];
 
 const OWNER = 'mivishvajeet';
