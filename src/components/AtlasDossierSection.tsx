@@ -88,9 +88,9 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
       </div>
 
       {/* Kneeling Classical Figure + Proportionally Locked Crimson Work Folder */}
-      <div className="relative flex w-full justify-center px-3 sm:px-6 pt-[40%] sm:pt-[34%] md:pt-[250px] lg:pt-[280px] -mb-3 sm:-mb-6">
+      <div className="relative flex w-full justify-center px-0.5 sm:px-6 pt-[44%] sm:pt-[34%] md:pt-[250px] lg:pt-[280px] -mb-3 sm:-mb-6">
         <div
-          className="relative w-full max-w-[360px] sm:max-w-[520px] md:max-w-[660px] lg:max-w-[780px] aspect-[1024/682]"
+          className="relative w-full max-w-[440px] sm:max-w-[540px] md:max-w-[660px] lg:max-w-[780px] aspect-[1024/682]"
           onMouseEnter={() => setFolderOpen(true)}
           onMouseLeave={() => setFolderOpen(false)}
         >

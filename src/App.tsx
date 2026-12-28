@@ -14,6 +14,7 @@ import type { CommandItem } from './components/CommandPalette';
 import { ArchivalNav, ArchivalNavRoute } from './components/ArchivalNav';
 import { ArchivalHero } from './components/ArchivalHero';
 import { CredoSection } from './components/CredoSection';
+import { AboutPage } from './components/AboutPage';
 import { CareerLedgerSection } from './components/CareerLedgerSection';
 import { AtlasDossierSection } from './components/AtlasDossierSection';
 import { TechArchivePage } from './components/TechArchivePage';
@@ -33,6 +34,7 @@ const CommandPalette = lazy(() =>
 );
 
 const THEME_STORAGE_KEY = 'vvd_theme';
+const ABOUT_HASH = '#/about';
 const WORK_TECH_HASH = '#/work/tech';
 const WORK_VISUALS_HASH = '#/work/visuals';
 const CASE_STUDY_HASH_PREFIX = '#/cinema/';
@@ -47,10 +49,11 @@ const VALID_ROOMS: ReadonlySet<ArchiveRoomId> = new Set([
   'grandstand',
 ]);
 const VALID_VISUALS_TABS: ReadonlySet<VisualsTab> = new Set([
-  'gallery',
   'cinema',
   'music',
   'books',
+  'gallery',
+  'bookmarks',
 ]);
 const VALID_PHOTO_IDS: ReadonlySet<string> = new Set(ME_PHOTOS.map((p) => p.id));
 const VALID_ALBUM_IDS: ReadonlySet<string> = new Set(
@@ -58,6 +61,7 @@ const VALID_ALBUM_IDS: ReadonlySet<string> = new Set(
 );
 
 interface AppRoute {
+  aboutPage: boolean;
   workTech: boolean;
   workVisuals: boolean;
   visualsTab: VisualsTab;
@@ -71,6 +75,7 @@ interface AppRoute {
 }
 
 const EMPTY_ROUTE: AppRoute = {
+  aboutPage: false,
   workTech: false,
   workVisuals: false,
   visualsTab: 'cinema',
@@ -86,6 +91,10 @@ const EMPTY_ROUTE: AppRoute = {
 function parseAppRoute(hashValue: string): AppRoute {
   const clean = hashValue.trim();
   if (!clean || clean === '#' || clean === '#/') return EMPTY_ROUTE;
+
+  if (clean === ABOUT_HASH || clean.startsWith(`${ABOUT_HASH}/`)) {
+    return { ...EMPTY_ROUTE, aboutPage: true };
+  }
 
   if (clean === WORK_TECH_HASH || clean.startsWith(`${WORK_TECH_HASH}/`)) {
     return { ...EMPTY_ROUTE, workTech: true };
@@ -169,6 +178,7 @@ function parseAppRoute(hashValue: string): AppRoute {
 
 function getRouteUrl(route: AppRoute): string {
   const base = window.location.pathname + window.location.search;
+  if (route.aboutPage) return `${base}${ABOUT_HASH}`;
   if (route.workTech) return `${base}${WORK_TECH_HASH}`;
   if (route.workVisuals) {
     return route.visualsTab && route.visualsTab !== 'cinema'
@@ -217,6 +227,7 @@ export function App() {
     interests,
     readingRoom,
     favoriteAlbums,
+    bookmarks,
   } = PORTFOLIO_CONFIG;
 
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
@@ -263,7 +274,7 @@ export function App() {
       activeCaseStudySlug === BOLLYWOOD_CASE_STUDY.slug ||
       activeProject
   );
-  const isArchivePage = Boolean(route.workTech || route.workVisuals);
+  const isArchivePage = Boolean(route.aboutPage || route.workTech || route.workVisuals);
   const isHomeVisible = !isDedicatedPage && !isArchivePage;
 
   // Live GitHub metadata & README map for flagship repos
@@ -274,6 +285,7 @@ export function App() {
     const prev = routeRef.current;
     const replace = options?.replace ?? false;
     const leavingHome =
+      !prev.aboutPage &&
       !prev.workTech &&
       !prev.workVisuals &&
       !prev.room &&
@@ -281,7 +293,8 @@ export function App() {
       !prev.projectSlug &&
       !prev.writingPage &&
       Boolean(
-        next.workTech ||
+        next.aboutPage ||
+          next.workTech ||
           next.workVisuals ||
           next.room ||
           next.caseStudySlug ||
@@ -302,7 +315,14 @@ export function App() {
 
     setRoute(next);
 
-    if (next.workTech || next.workVisuals || next.projectSlug || next.writingPage || next.caseStudySlug) {
+    if (
+      next.aboutPage ||
+      next.workTech ||
+      next.workVisuals ||
+      next.projectSlug ||
+      next.writingPage ||
+      next.caseStudySlug
+    ) {
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
   }, []);
@@ -352,6 +372,11 @@ export function App() {
     },
     [goHome, isHomeVisible]
   );
+
+  const openAboutPage = useCallback(() => {
+    setCommandOpen(false);
+    applyRoute({ ...EMPTY_ROUTE, aboutPage: true });
+  }, [applyRoute]);
 
   const openTechArchive = useCallback(() => {
     setCommandOpen(false);
@@ -500,32 +525,36 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const path = route.workTech
-      ? '/work/tech'
-      : route.workVisuals
-        ? `/work/visuals/${route.visualsTab}`
-        : activeWritingPage
-          ? activeEssayId
-            ? `/writing/${activeEssayId}`
-            : '/writing'
-          : activeCaseStudySlug
-            ? `/cinema/${activeCaseStudySlug}`
-            : activeProject
-              ? `/project/${activeProject.slug}`
-              : activeRoom
-                ? `/folder/${activeRoom}`
-                : '/';
-    const title = route.workTech
-      ? 'Tech Archive — Vishvajeet Dhawale'
-      : route.workVisuals
-        ? 'Off the Rack — Vishvajeet Dhawale'
-        : activeWritingPage
-          ? 'How I Think, — Vishvajeet Dhawale'
-          : activeCaseStudySlug
-            ? `${BOLLYWOOD_CASE_STUDY.title} — Vishvajeet Dhawale`
-            : activeProject
-              ? `${activeProject.title} — Vishvajeet Dhawale`
-              : 'Vishvajeet Dhawale — Portfolio';
+    const path = route.aboutPage
+      ? '/about'
+      : route.workTech
+        ? '/work/tech'
+        : route.workVisuals
+          ? `/work/visuals/${route.visualsTab}`
+          : activeWritingPage
+            ? activeEssayId
+              ? `/writing/${activeEssayId}`
+              : '/writing'
+            : activeCaseStudySlug
+              ? `/cinema/${activeCaseStudySlug}`
+              : activeProject
+                ? `/project/${activeProject.slug}`
+                : activeRoom
+                  ? `/folder/${activeRoom}`
+                  : '/';
+    const title = route.aboutPage
+      ? 'About — Vishvajeet Dhawale'
+      : route.workTech
+        ? 'Tech Archive — Vishvajeet Dhawale'
+        : route.workVisuals
+          ? 'Off the Rack — Vishvajeet Dhawale'
+          : activeWritingPage
+            ? 'How I Think, — Vishvajeet Dhawale'
+            : activeCaseStudySlug
+              ? `${BOLLYWOOD_CASE_STUDY.title} — Vishvajeet Dhawale`
+              : activeProject
+                ? `${activeProject.title} — Vishvajeet Dhawale`
+                : 'Vishvajeet Dhawale — Portfolio';
     document.title = title;
     trackPageView(path, title);
   }, [
@@ -534,6 +563,7 @@ export function App() {
     activeProject,
     activeRoom,
     activeWritingPage,
+    route.aboutPage,
     route.visualsTab,
     route.workTech,
     route.workVisuals,
@@ -737,15 +767,18 @@ export function App() {
     window.setTimeout(() => setCopiedEmail(false), 2000);
   }, [personal.email]);
 
-  const navActiveRoute: ArchivalNavRoute = route.workTech
-    ? 'tech'
-    : route.workVisuals
-      ? 'visuals'
-      : 'home';
+  const navActiveRoute: ArchivalNavRoute = route.aboutPage
+    ? 'about'
+    : route.workTech
+      ? 'tech'
+      : route.workVisuals
+        ? 'visuals'
+        : 'home';
 
   const commandItems = useMemo<CommandItem[]>(
     () => [
       { id: 'home', label: 'Home', group: 'Sections', hint: '#/', onSelect: () => goHome() },
+      { id: 'about', label: 'About', group: 'Sections', hint: '#/about', onSelect: openAboutPage },
       { id: 'experience', label: 'Experience Ledger', group: 'Sections', hint: '#experience', onSelect: () => jumpToSection('experience') },
       { id: 'tech-archive', label: 'Tech Archive (All Projects)', group: 'Sections', hint: '#/work/tech', onSelect: openTechArchive },
       { id: 'visuals-archive', label: 'Off the Rack', group: 'Sections', hint: '#/work/visuals', onSelect: () => openVisualsArchive('cinema') },
@@ -760,6 +793,7 @@ export function App() {
       { id: 'room-cinema', label: 'Cinema & Letterboxd', group: 'Folders', hint: 'Off the Rack', onSelect: () => openVisualsArchive('cinema') },
       { id: 'room-music', label: 'Vinyl Crate & Playlists', group: 'Folders', hint: 'Off the Rack', onSelect: () => openVisualsArchive('music') },
       { id: 'room-books', label: 'Reading Shelf & Writing', group: 'Folders', hint: 'Off the Rack', onSelect: () => openVisualsArchive('books') },
+      { id: 'room-bookmarks', label: 'Bookmarks & Saved Links', group: 'Folders', hint: 'Off the Rack', onSelect: () => openVisualsArchive('bookmarks') },
       { id: 'writing-page', label: 'Open How I Think, (Writing)', group: 'Folders', hint: '#/writing', onSelect: () => openWritingPage() },
       { id: 'cinema-case-study', label: 'Case Study: Bollywood Big-Budget Movies', group: 'Cinema', hint: '2024–2026', onSelect: () => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug) },
       {
@@ -778,6 +812,7 @@ export function App() {
       handleCopyEmail,
       jumpToSection,
       liveRepos,
+      openAboutPage,
       openCaseStudy,
       openProjectPage,
       openTechArchive,
@@ -835,17 +870,45 @@ export function App() {
             brandName="U good bruh?"
             activeRoute={navActiveRoute}
             activeSection={activeSection}
+            activeVisualsTab={route.workVisuals ? route.visualsTab : ''}
             theme={theme}
             onGoHome={() => goHome()}
+            onOpenAbout={openAboutPage}
             onJumpToSection={jumpToSection}
             onOpenTech={openTechArchive}
             onOpenVisuals={() => openVisualsArchive('cinema')}
+            onOpenBookmarks={() => openVisualsArchive('bookmarks')}
             onOpenCommand={() => setCommandOpen(true)}
             onToggleTheme={toggleTheme}
           />
 
           <main id="main-content" className="relative z-[1]">
-            {route.workTech ? (
+            {route.aboutPage ? (
+              <>
+                <AboutPage
+                  name={personal.name}
+                  location={personal.location}
+                  leadParagraphs={about.leadParagraphs}
+                  paragraphs={about.paragraphs}
+                  closingLine={about.closingLine}
+                  onBack={() => goHome()}
+                  onOpenWriting={() => openWritingPage()}
+                  onOpenOffTheRack={() => openVisualsArchive('cinema')}
+                />
+                <footer className="w-full border-t border-[var(--border-subtle)] bg-[var(--bg-footer)] py-8 px-5 sm:px-8 lg:px-10">
+                  <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                    <p>&copy; 2026 {personal.name} · {personal.location}</p>
+                    <button
+                      type="button"
+                      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                      className="hover:text-[var(--accent)] transition-colors cursor-pointer"
+                    >
+                      Top &uarr;
+                    </button>
+                  </div>
+                </footer>
+              </>
+            ) : route.workTech ? (
               <>
                 <TechArchivePage
                   liveRepos={liveRepos}
@@ -877,6 +940,7 @@ export function App() {
                   interests={interests}
                   albums={favoriteAlbums}
                   books={readingRoom.books}
+                  bookmarks={bookmarks}
                   letterboxdUrl={personal.letterboxd}
                   onBack={() => goHome()}
                   onOpenTech={openTechArchive}

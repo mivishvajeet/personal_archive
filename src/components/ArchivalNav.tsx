@@ -1,26 +1,30 @@
 import React, { useEffect, useState } from 'react';
-import { Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { Menu, Moon, Sun, X } from 'lucide-react';
 
-export type ArchivalNavRoute = 'home' | 'tech' | 'visuals';
+export type ArchivalNavRoute = 'home' | 'about' | 'tech' | 'visuals';
 
 interface ArchivalNavProps {
   brandName?: string;
   activeRoute: ArchivalNavRoute;
   activeSection?: string;
+  activeVisualsTab?: string;
   theme: 'light' | 'dark';
   onGoHome: () => void;
+  onOpenAbout?: () => void;
   onJumpToSection: (sectionId: string) => void;
   onOpenTech: () => void;
   onOpenVisuals: () => void;
+  onOpenBookmarks?: () => void;
   onOpenCommand: () => void;
   onToggleTheme: (origin?: { x: number; y: number }) => void;
 }
 
 const DESKTOP_LINKS: Array<{
   label: string;
-  key: 'home' | 'experience' | 'tech' | 'visuals' | 'contact';
+  key: 'home' | 'about' | 'experience' | 'tech' | 'visuals' | 'contact';
 }> = [
   { label: 'Home', key: 'home' },
+  { label: 'About', key: 'about' },
   { label: 'Experience', key: 'experience' },
   { label: 'Tech', key: 'tech' },
   { label: 'Off the Rack', key: 'visuals' },
@@ -30,25 +34,29 @@ const DESKTOP_LINKS: Array<{
 const MOBILE_LINKS: Array<{
   num: string;
   label: string;
-  key: 'home' | 'experience' | 'tech' | 'visuals' | 'contact';
+  key: 'home' | 'about' | 'experience' | 'tech' | 'visuals' | 'bookmarks' | 'contact';
 }> = [
   { num: '01', label: 'Home', key: 'home' },
-  { num: '02', label: 'Experience', key: 'experience' },
-  { num: '03', label: 'Tech', key: 'tech' },
-  { num: '04', label: 'Off the Rack', key: 'visuals' },
-  { num: '05', label: 'Contact', key: 'contact' },
+  { num: '02', label: 'About', key: 'about' },
+  { num: '03', label: 'Experience', key: 'experience' },
+  { num: '04', label: 'Tech', key: 'tech' },
+  { num: '05', label: 'Off the Rack', key: 'visuals' },
+  { num: '06', label: 'Bookmarks', key: 'bookmarks' },
+  { num: '07', label: 'Contact', key: 'contact' },
 ];
 
 export const ArchivalNav: React.FC<ArchivalNavProps> = ({
   brandName = 'U good bruh?',
   activeRoute,
   activeSection = '',
+  activeVisualsTab = '',
   theme,
   onGoHome,
+  onOpenAbout,
   onJumpToSection,
   onOpenTech,
   onOpenVisuals,
-  onOpenCommand,
+  onOpenBookmarks,
   onToggleTheme,
 }) => {
   const [scrolled, setScrolled] = useState(false);
@@ -70,7 +78,7 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileOpen]);
 
-  const handleLink = (key: 'home' | 'experience' | 'tech' | 'visuals' | 'contact') => {
+  const handleLink = (key: 'home' | 'about' | 'experience' | 'tech' | 'visuals' | 'bookmarks' | 'contact') => {
     setMobileOpen(false);
     if (key === 'home') {
       if (activeRoute === 'home') {
@@ -78,6 +86,10 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
       } else {
         onGoHome();
       }
+      return;
+    }
+    if (key === 'about') {
+      onOpenAbout?.();
       return;
     }
     if (key === 'tech') {
@@ -88,6 +100,10 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
       onOpenVisuals();
       return;
     }
+    if (key === 'bookmarks') {
+      onOpenBookmarks?.();
+      return;
+    }
     if (key === 'experience') {
       onJumpToSection('experience');
       return;
@@ -95,10 +111,12 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
     onJumpToSection('contact');
   };
 
-  const isKeyActive = (key: 'home' | 'experience' | 'tech' | 'visuals' | 'contact') =>
+  const isKeyActive = (key: 'home' | 'about' | 'experience' | 'tech' | 'visuals' | 'bookmarks' | 'contact') =>
     (key === 'home' && activeRoute === 'home' && !activeSection) ||
+    (key === 'about' && activeRoute === 'about') ||
     (key === 'tech' && activeRoute === 'tech') ||
-    (key === 'visuals' && activeRoute === 'visuals') ||
+    (key === 'visuals' && activeRoute === 'visuals' && activeVisualsTab !== 'bookmarks') ||
+    (key === 'bookmarks' && activeRoute === 'visuals' && activeVisualsTab === 'bookmarks') ||
     (key === 'experience' && activeRoute === 'home' && activeSection === 'experience') ||
     (key === 'contact' && activeRoute === 'home' && activeSection === 'contact');
 
@@ -151,17 +169,8 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
           </ul>
         </nav>
 
-        {/* Right: Quiet Utilities + Mobile Circular Trigger */}
+        {/* Right: Theme Toggle + Mobile Circular Trigger */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenCommand}
-            aria-label="Search archive (Command K)"
-            title="Search archive (⌘K)"
-            className="inline-flex size-9 items-center justify-center rounded-full text-[var(--text-primary)]/70 hover:text-[var(--accent)] hover:bg-[var(--bg-secondary)]/60 transition-colors cursor-pointer"
-          >
-            <Search className="size-4" strokeWidth={1.7} aria-hidden="true" />
-          </button>
           <button
             type="button"
             onClick={(e) => {

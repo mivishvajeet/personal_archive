@@ -48,13 +48,22 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
               &gt;
             </span>
           </div>
+
+          <div className="mt-4 sm:mt-5 space-y-0.5 font-sans not-italic text-center">
+            <p className="text-[12px] sm:text-[13px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)]/60">
+              Human
+            </p>
+            <p className="text-[14px] sm:text-[15.5px] font-normal tracking-[-0.01em] text-[var(--text-primary)]/75">
+              Just a person interested in everything
+            </p>
+          </div>
         </div>
       </div>
 
       {/* Reaching Hands Row — Aligned Midlines, Balanced on Mobile & Desktop */}
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-x-0 top-[47%] sm:top-[42%] md:top-[38%] lg:top-[35%] xl:top-[34%] z-20 flex items-center justify-between"
+        className="pointer-events-none select-none absolute inset-x-0 top-[50%] sm:top-[45%] md:top-[41%] lg:top-[38%] xl:top-[37%] z-20 flex items-center justify-between"
       >
         {/* Left Reaching Hand */}
         <div className="archival-hand-left -ml-[6%] sm:-ml-[4%] md:-ml-[3%] lg:-ml-[2%] w-[43%] max-w-[215px] sm:w-[32%] sm:max-w-[250px] md:w-[27%] md:max-w-[285px] lg:w-[24%] lg:max-w-[360px] xl:max-w-[440px] 2xl:max-w-[480px] shrink-0">

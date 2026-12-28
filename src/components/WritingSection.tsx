@@ -15,8 +15,8 @@ export const WritingSection: React.FC<WritingSectionProps> = ({ onOpenWritingPag
       aria-labelledby="writing-heading"
     >
       {/* Section Header */}
-      <div className="vd-section-heading flex items-center justify-between gap-3">
-        <span className="font-mono-code text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+      <div className="flex items-center justify-between gap-3 pb-4">
+        <span className="font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
           Writing
         </span>
         <span className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
@@ -25,7 +25,7 @@ export const WritingSection: React.FC<WritingSectionProps> = ({ onOpenWritingPag
       </div>
 
       {/* Compact Editorial Gateway — Clicking "How I Think," opens the dedicated Writing page */}
-      <div className="px-4 sm:px-6 pt-8 sm:pt-9 pb-6 sm:pb-7 border-b border-[var(--border-subtle)]">
+      <div className="pt-2 pb-8 border-b border-[var(--border-subtle)]">
         <button
           type="button"
           onClick={() => onOpenWritingPage()}
@@ -34,12 +34,12 @@ export const WritingSection: React.FC<WritingSectionProps> = ({ onOpenWritingPag
         >
           <h2
             id="writing-heading"
-            className="font-serif-editorial text-[42px] sm:text-[54px] font-normal leading-[1] tracking-[-0.025em] text-[var(--text-primary)] group-hover:underline decoration-[var(--border-strong)] underline-offset-8"
+            className="font-serif-editorial text-[42px] sm:text-[54px] font-normal leading-[1] tracking-[-0.025em] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors"
           >
             How I Think,
           </h2>
           <ArrowUpRight
-            className="size-6 sm:size-7 text-[var(--text-muted)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--text-primary)] shrink-0"
+            className="size-6 sm:size-7 text-[var(--text-muted)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)] shrink-0"
             aria-hidden="true"
           />
         </button>
@@ -49,8 +49,8 @@ export const WritingSection: React.FC<WritingSectionProps> = ({ onOpenWritingPag
         </p>
       </div>
 
-      {/* Quiet Article Index Preview — first 4 items on home; opens Writing page for all */}
-      <div className="divide-y divide-[var(--border-subtle)]">
+      {/* Minimal Hairline Article Index */}
+      <div className="divide-y divide-[var(--border-subtle)] border-b border-[var(--border-subtle)]">
         {WRITING_ESSAYS.slice(0, 4).map((essay) =>
           essay.externalUrl ? (
             <a
@@ -59,14 +59,14 @@ export const WritingSection: React.FC<WritingSectionProps> = ({ onOpenWritingPag
               target="_blank"
               rel="noopener noreferrer"
               data-cursor="Open external link"
-              className="group flex w-full items-baseline gap-3.5 sm:gap-4 px-4 sm:px-6 py-4 text-left transition-colors duration-200 hover:bg-[var(--bg-surface)]/75 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="group flex w-full items-baseline gap-4 py-4.5 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
-              <span className="shrink-0 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+              <span className="shrink-0 font-mono-code text-[11px] text-[var(--text-faint)] group-hover:text-[var(--accent)] transition-colors tabular-nums">
                 {essay.number}
               </span>
-              <span className="min-w-0 flex-1 inline-flex items-baseline gap-1.5 text-[15px] font-normal leading-[1.4] text-[var(--text-primary)] group-hover:underline decoration-[var(--border-strong)] underline-offset-4 truncate">
+              <span className="min-w-0 flex-1 inline-flex items-baseline gap-1.5 font-serif-editorial text-[21px] sm:text-[23px] font-normal leading-[1.2] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors truncate">
                 <span className="truncate">{essay.title}</span>
-                <ArrowUpRight className="size-3.5 shrink-0 text-[var(--text-faint)]" aria-hidden="true" />
+                <ArrowUpRight className="size-3.5 shrink-0 text-[var(--text-faint)] group-hover:text-[var(--accent)]" aria-hidden="true" />
               </span>
               <span className="hidden sm:inline shrink-0 font-mono-code text-[10.5px] text-[var(--text-faint)]">
                 {essay.categoryLabel}
@@ -81,12 +81,12 @@ export const WritingSection: React.FC<WritingSectionProps> = ({ onOpenWritingPag
               type="button"
               onClick={() => onOpenWritingPage(essay.id)}
               data-cursor="Open article"
-              className="group flex w-full items-baseline gap-3.5 sm:gap-4 px-4 sm:px-6 py-4 text-left transition-colors duration-200 hover:bg-[var(--bg-surface)]/75 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer"
+              className="group flex w-full items-baseline gap-4 py-4.5 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer"
             >
-              <span className="shrink-0 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+              <span className="shrink-0 font-mono-code text-[11px] text-[var(--text-faint)] group-hover:text-[var(--accent)] transition-colors tabular-nums">
                 {essay.number}
               </span>
-              <span className="min-w-0 flex-1 text-[15px] font-normal leading-[1.4] text-[var(--text-primary)] group-hover:underline decoration-[var(--border-strong)] underline-offset-4 truncate">
+              <span className="min-w-0 flex-1 font-serif-editorial text-[21px] sm:text-[23px] font-normal leading-[1.2] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors truncate">
                 {essay.title}
               </span>
               <span className="hidden sm:inline shrink-0 font-mono-code text-[10.5px] text-[var(--text-faint)]">
@@ -101,11 +101,11 @@ export const WritingSection: React.FC<WritingSectionProps> = ({ onOpenWritingPag
       </div>
 
       {WRITING_ESSAYS.length > 4 && (
-        <div className="px-4 sm:px-6 pt-3 pb-1">
+        <div className="pt-4">
           <button
             type="button"
             onClick={() => onOpenWritingPage()}
-            className="inline-flex cursor-pointer items-center gap-1.5 font-mono-code text-[11px] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+            className="inline-flex cursor-pointer items-center gap-1.5 font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--text-muted)] transition-colors hover:text-[var(--accent)]"
           >
             <span>View all {WRITING_ESSAYS.length} articles</span>
             <ArrowUpRight className="size-3" aria-hidden="true" />

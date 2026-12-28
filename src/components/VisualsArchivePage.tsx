@@ -1,9 +1,10 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { ME_PHOTOS, MePhoto } from './FoldersSection';
-import type { FavoriteAlbum, InterestItem, ReadingShelfItem } from '../data/portfolioData';
+import type { BookmarkItem, FavoriteAlbum, InterestItem, ReadingShelfItem } from '../data/portfolioData';
 import { WritingSection } from './WritingSection';
 import { ReadingRoomShelf } from './ReadingRoomShelf';
+import { BookmarksSection } from './BookmarksSection';
 
 const CinemaRoom = lazy(() =>
   import('./CinemaRoom').then((m) => ({ default: m.CinemaRoom }))
@@ -15,7 +16,7 @@ const PlaylistRack = lazy(() =>
   import('./PlaylistRack').then((m) => ({ default: m.PlaylistRack }))
 );
 
-export type VisualsTab = 'gallery' | 'cinema' | 'music' | 'books';
+export type VisualsTab = 'cinema' | 'music' | 'books' | 'gallery' | 'bookmarks';
 
 interface VisualsArchivePageProps {
   initialTab?: VisualsTab;
@@ -23,6 +24,7 @@ interface VisualsArchivePageProps {
   interests: InterestItem[];
   albums: FavoriteAlbum[];
   books: ReadingShelfItem[];
+  bookmarks: BookmarkItem[];
   letterboxdUrl: string;
   onBack: () => void;
   onOpenTech: () => void;
@@ -36,6 +38,7 @@ const TABS: Array<{ id: VisualsTab; num: string; label: string }> = [
   { id: 'music', num: '02', label: 'Music' },
   { id: 'books', num: '03', label: 'Writing' },
   { id: 'gallery', num: '04', label: 'Gallery' },
+  { id: 'bookmarks', num: '05', label: 'Bookmarks' },
 ];
 
 export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
@@ -44,6 +47,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
   interests,
   albums,
   books,
+  bookmarks,
   letterboxdUrl,
   onBack,
   onOpenTech,
@@ -241,8 +245,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
           )}
 
           {tab === 'cinema' && (
-            <section aria-label="Cinema room" className="archival-fade-up space-y-8">
-
+            <section aria-label="Cinema room" className="archival-fade-up">
               <Suspense
                 fallback={
                   <p className="py-12 font-mono-code text-[12px] text-[var(--text-muted)]">
@@ -250,19 +253,17 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                   </p>
                 }
               >
-                <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-2 sm:p-6">
-                  <CinemaRoom
-                    cinemaInterest={cinemaInterest}
-                    letterboxdUrl={letterboxdUrl}
-                    onOpenCaseStudy={onOpenCaseStudy}
-                  />
-                </div>
+                <CinemaRoom
+                  cinemaInterest={cinemaInterest}
+                  letterboxdUrl={letterboxdUrl}
+                  onOpenCaseStudy={onOpenCaseStudy}
+                />
               </Suspense>
             </section>
           )}
 
           {tab === 'music' && (
-            <section aria-label="Music and vinyl crate" className="archival-fade-up space-y-12">
+            <section aria-label="Music and vinyl crate" className="archival-fade-up space-y-16">
               <Suspense
                 fallback={
                   <p className="py-12 font-mono-code text-[12px] text-[var(--text-muted)]">
@@ -270,16 +271,14 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                   </p>
                 }
               >
-                <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-3 sm:p-6">
-                  <VinylCrate
-                    albums={albums}
-                    activeAlbumId={activeAlbumId}
-                    onOpenAlbum={(id) => setActiveAlbumId(id)}
-                    onCloseAlbum={() => setActiveAlbumId(null)}
-                  />
-                </div>
+                <VinylCrate
+                  albums={albums}
+                  activeAlbumId={activeAlbumId}
+                  onOpenAlbum={(id) => setActiveAlbumId(id)}
+                  onCloseAlbum={() => setActiveAlbumId(null)}
+                />
 
-                <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-3 sm:p-6">
+                <div className="pt-10 border-t border-[var(--border-subtle)]">
                   <PlaylistRack theme={theme} />
                 </div>
               </Suspense>
@@ -287,24 +286,22 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
           )}
 
           {tab === 'books' && (
-            <section aria-label="Books, philosophy and writing" className="archival-fade-up space-y-12">
-              {/* Philosophy Quote */}
-              <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-8">
-                <blockquote className="max-w-3xl border-l-2 border-[var(--accent)] pl-5 sm:pl-7 py-1 space-y-4">
-                  <p className="font-mono-code text-[10.5px] uppercase tracking-[0.16em] text-[var(--accent)]">
-                    Philosophy · Stoic Reminder
-                  </p>
-                  <p className="font-serif-editorial text-[clamp(1.35rem,2.35vw,1.9rem)] leading-[1.32] text-[var(--text-primary)]">
-                    &ldquo;Think of the life you have lived until now as over and, as a dead man, see what&rsquo;s left as a bonus and live it according to Nature. Love the hand that fate deals you and play it as your own, for what could be more fitting?&rdquo;
-                  </p>
-                  <footer className="font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                    — Marcus Aurelius · Meditations
-                  </footer>
-                </blockquote>
-              </div>
+            <section aria-label="Books, philosophy and writing" className="archival-fade-up space-y-16">
+              {/* Philosophy Quote — open on parchment */}
+              <blockquote className="max-w-3xl border-l-2 border-[var(--accent)] pl-5 sm:pl-7 py-1 space-y-4">
+                <p className="font-mono-code text-[10.5px] uppercase tracking-[0.16em] text-[var(--accent)]">
+                  Philosophy · Stoic Reminder
+                </p>
+                <p className="font-serif-editorial text-[clamp(1.35rem,2.35vw,1.9rem)] leading-[1.32] text-[var(--text-primary)]">
+                  &ldquo;Think of the life you have lived until now as over and, as a dead man, see what&rsquo;s left as a bonus and live it according to Nature. Love the hand that fate deals you and play it as your own, for what could be more fitting?&rdquo;
+                </p>
+                <footer className="font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                  — Marcus Aurelius · Meditations
+                </footer>
+              </blockquote>
 
-              {/* Interactive 3D Reading Shelf */}
-              <div className="space-y-4">
+              {/* Interactive 3D Reading Shelf — open on parchment */}
+              <div className="space-y-4 pt-6 border-t border-[var(--border-subtle)]">
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="font-serif-editorial text-[34px] leading-none text-[var(--text-primary)]">
                     Reading <span className="italic text-[var(--accent)]">Shelf</span>
@@ -313,16 +310,20 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                     {books.length} books
                   </span>
                 </div>
-                <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-4 sm:px-6 pt-5 pb-6 overflow-hidden">
+                <div className="overflow-hidden pt-2 pb-4">
                   <ReadingRoomShelf books={books} />
                 </div>
               </div>
 
-              {/* Writing Essays Index */}
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+              {/* Writing Essays Index — minimal open hairline list */}
+              <div className="pt-6 border-t border-[var(--border-subtle)]">
                 <WritingSection onOpenWritingPage={onOpenWritingPage} />
               </div>
             </section>
+          )}
+
+          {tab === 'bookmarks' && (
+            <BookmarksSection bookmarks={bookmarks} />
           )}
         </div>
       </div>

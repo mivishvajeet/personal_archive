@@ -93,19 +93,19 @@
     --bg-paper-bright: #2a2926;
     --bg-section-bar: rgba(255, 255, 255, 0.02);
     --bg-footer: #0e0e0d;
-    --text-primary: #ededeb;
-    --text-secondary: #c9c8c3;
-    --text-muted: #8f8e88;
-    --text-faint: #73726d;
-    --accent: #e1dcc3;
-    --accent-hover: #f5efe0;
+    --text-primary: #f6f2e9;
+    --text-secondary: #ddd5c3;
+    --text-muted: #b5aa94;
+    --text-faint: #8a806c;
+    --accent: #d4b87e;
+    --accent-hover: #e5cea0;
     --accent-ink: #0e0e0d;
-    --accent-soft: rgba(225, 220, 195, 0.12);
-    --accent-warm: #c9c8c3;
-    --accent-mint: #ededeb;
-    --border-subtle: #242422;
-    --border-strong: #3a3a37;
-    --focus-ring: #e1dcc3;
+    --accent-soft: rgba(212, 184, 126, 0.12);
+    --accent-warm: #ddd5c3;
+    --accent-mint: #f6f2e9;
+    --border-subtle: rgba(212, 184, 126, 0.14);
+    --border-strong: rgba(212, 184, 126, 0.28);
+    --focus-ring: #d4b87e;
 
     /* Dark Liquid-Glass Cursor Tokens */
     --glass-fill: rgba(34, 34, 32, 0.52);
@@ -2204,6 +2204,22 @@ footer[data-dreaming='true'] .star-twinkle-anim {
 
 .dark .archival-cloud-art {
   filter: brightness(0.32) contrast(1.15) saturate(0.6);
+}
+
+/* Seamless background merge for Bookmarks classical oil painting (zero sticker edge) */
+.archival-merge-plate {
+  -webkit-mask-image: radial-gradient(ellipse 80% 74% at 50% 48%, #000 40%, rgba(0, 0, 0, 0.62) 66%, transparent 96%);
+  mask-image: radial-gradient(ellipse 80% 74% at 50% 48%, #000 40%, rgba(0, 0, 0, 0.62) 66%, transparent 96%);
+  mix-blend-mode: multiply;
+  opacity: 0.9;
+  filter: sepia(0.08) contrast(0.98) saturate(0.92);
+  transition: filter 400ms ease, opacity 400ms ease;
+}
+
+.dark .archival-merge-plate {
+  mix-blend-mode: lighten;
+  opacity: 0.88;
+  filter: brightness(0.92) contrast(1.12) saturate(0.9);
 }
 
 /* Tactile Atlas Work Folder variables — Exact Reference Oxblood Crimson */

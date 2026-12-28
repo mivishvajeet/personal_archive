@@ -47,15 +47,6 @@ export const CredoSection: React.FC<CredoSectionProps> = ({
               </p>
             </blockquote>
           </div>
-
-          {leadParagraphs.length > 0 && (
-            <p className="max-w-[46ch] pt-1 font-sans text-[14px] leading-[1.7] text-[var(--text-primary)]/68">
-              {leadParagraphs[0]}{' '}
-              <span className="font-serif-editorial italic text-[17px] text-[var(--text-primary)]/85">
-                {closingLine}
-              </span>
-            </p>
-          )}
         </div>
 
         {/* Right: Exact Reference Corner-Tick Archival Mat with User's Childhood Photo */}
