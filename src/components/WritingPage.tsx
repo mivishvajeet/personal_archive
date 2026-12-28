@@ -378,14 +378,17 @@ export const WritingPage: React.FC<WritingPageProps> = ({
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 sm:px-8 pb-16">
         {/* Editorial Opening Header */}
-        <section className="pt-26 sm:pt-34 pb-10 sm:pb-12 border-b border-[var(--border-subtle)]">
-          <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
-            Personal essays &amp; notes · {WRITING_ESSAYS.length} pieces
-          </p>
-          <h1 className="mt-4 font-serif-editorial text-[48px] sm:text-[72px] font-normal leading-[0.98] tracking-[-0.03em] text-[var(--text-primary)] text-balance">
+        <section className="pt-26 sm:pt-34 pb-10 sm:pb-12 border-b border-[var(--border-subtle)] max-w-2xl">
+          <div className="flex items-center gap-2.5">
+            <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+            <span className="font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
+              Personal essays &amp; notes · {WRITING_ESSAYS.length} pieces
+            </span>
+          </div>
+          <h1 className="mt-4 font-serif-editorial text-[48px] sm:text-[68px] font-normal leading-[0.98] tracking-[-0.03em] text-[var(--text-primary)] text-balance">
             How I Think,
           </h1>
-          <p className="mt-5 max-w-[58ch] text-[15.5px] sm:text-[17px] leading-[1.7] text-[var(--text-secondary)]">
+          <p className="mt-5 max-w-[54ch] text-[15.5px] sm:text-[17px] leading-[1.7] text-[var(--text-secondary)]">
             A quiet shelf of things I return to: reflections on life, solitude, nostalgia, philosophy, small anchors worth keeping, and the Indian films that taught me how to pay attention.
           </p>
         </section>

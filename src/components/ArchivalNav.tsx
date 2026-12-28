@@ -111,11 +111,11 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
       }`}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8 md:px-10">
-        {/* Left: Playful Greeting Brand */}
+        {/* Left: Exact Reference Brand Greeting (non-italic, matching size) */}
         <button
           type="button"
           onClick={() => handleLink('home')}
-          className="group inline-flex items-center gap-2 whitespace-nowrap shrink-0 font-serif-editorial italic text-[22px] sm:text-[24px] leading-none tracking-[-0.01em] text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]"
+          className="group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 font-sans text-sm font-medium tracking-[-0.015em] md:text-[15px] leading-none text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]"
           aria-label="Home"
         >
           <span>{brandName}</span>

@@ -123,21 +123,21 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
         </div>
 
         {/* Masthead */}
-        <header className="py-12 sm:py-16 space-y-5 max-w-3xl">
+        <header className="py-12 sm:py-16 max-w-3xl space-y-5">
           <div className="flex items-center gap-2.5">
             <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
             <span className="font-sans text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-primary)]/60">
-              Dossier 01 · Engineering Archive
+              Dossier 01 · Selected Four
             </span>
           </div>
-          <h1 className="font-sans text-[44px] sm:text-[58px] lg:text-[68px] font-bold leading-[0.98] tracking-[-0.04em] text-[var(--text-primary)]">
+          <h1 className="font-sans text-[42px] sm:text-[56px] lg:text-[66px] font-bold leading-[0.98] tracking-[-0.04em] text-[var(--text-primary)]">
             Systems, Atlases &amp;{' '}
             <span className="font-serif-editorial italic font-normal tracking-[-0.015em] underline decoration-[var(--accent)]/60 decoration-[1.5px] underline-offset-[6px]">
               Data Craft
             </span>
           </h1>
-          <p className="font-sans text-[15px] sm:text-[16px] leading-[1.7] text-[var(--text-primary)]/70 max-w-[60ch]">
-            A curated catalog of spatial public-interest atlases, streaming pipelines, reconciliation tools, and editorial software—each backed by a public repository and honest provenance.
+          <p className="font-sans text-[15px] sm:text-[16px] leading-[1.7] text-[var(--text-primary)]/70 max-w-[54ch]">
+            Four focused builds—public-interest spatial atlases, an electoral observatory, and a zero-cost streaming pipeline—each backed by a public repository and honest provenance.
           </p>
         </header>
 

@@ -823,18 +823,19 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
           <div
             ref={progressBarRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 -bottom-[1px] h-[1.5px] origin-left bg-[var(--text-primary)] will-change-transform"
+            className="pointer-events-none absolute inset-x-0 -bottom-[1px] h-[2px] origin-left bg-[var(--accent)] will-change-transform"
             style={{ transform: 'scaleX(0)' }}
           />
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-[48rem] px-4 sm:px-6 pt-22 sm:pt-24 pb-20">
+      <main className="relative z-10 mx-auto max-w-[48rem] px-4 sm:px-6 pt-24 sm:pt-28 pb-24">
         <article>
-          {/* Editorial Masthead */}
-          <header className="space-y-4 pb-7 border-b border-[var(--border-subtle)]">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--text-faint)] tabular-nums">
-              <span>Project {project.index}</span>
+          {/* Editorial Masthead — Refined Archival Quality */}
+          <header className="space-y-6 pb-8 border-b border-[var(--border-subtle)]">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-primary)]/55 tabular-nums">
+              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+              <span className="text-[var(--accent)]">Project {project.index}</span>
               <span aria-hidden="true">·</span>
               <span>{project.year}</span>
               <span aria-hidden="true">·</span>
@@ -843,41 +844,43 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
               <span>{parsedDoc.totalMinutes} min read</span>
             </div>
 
-            <div className="space-y-1.5">
-              <h1 className="font-sans text-[28px] sm:text-[40px] font-normal leading-[1.08] tracking-[-0.032em] text-[var(--text-primary)] text-balance">
+            <div className="space-y-2.5">
+              <h1 className="font-serif-editorial text-[42px] sm:text-[58px] font-normal leading-[1.0] tracking-[-0.025em] text-[var(--text-primary)] text-balance">
                 {project.title}
               </h1>
               {heroSubtitle && (
-                <p className="font-serif-editorial text-[19px] sm:text-[22px] leading-snug text-[var(--text-muted)]">
+                <p className="font-sans text-[16px] sm:text-[18px] font-medium leading-snug text-[var(--accent)]/85">
                   {heroSubtitle}
                 </p>
               )}
             </div>
 
-            <p className="max-w-[60ch] text-[15.5px] sm:text-[16.5px] leading-[1.68] text-[var(--text-secondary)]">
+            <p className="max-w-[62ch] text-[16px] sm:text-[17.5px] leading-[1.72] text-[var(--text-secondary)]">
               {heroLead}
             </p>
 
-            {/* Key Project Metrics & Links */}
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+            {/* Archival Metrics Ledger & Repository Actions */}
+            <div className="pt-4 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div className="grid grid-cols-3 gap-5 sm:gap-8">
                 {project.stats.map((st) => (
-                  <div key={st.label} className="flex items-baseline gap-1.5">
-                    <span className="font-mono-code text-[13px] font-medium tabular-nums text-[var(--text-primary)]">
+                  <div key={st.label}>
+                    <p className="font-serif-editorial text-[26px] sm:text-[30px] leading-none tabular-nums text-[var(--text-primary)]">
                       {st.value}
-                    </span>
-                    <span className="text-[12px] text-[var(--text-muted)]">{st.label}</span>
+                    </p>
+                    <p className="mt-1 font-mono-code text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                      {st.label}
+                    </p>
                   </div>
                 ))}
               </div>
 
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-4 shrink-0">
                 {liveSite && (
                   <a
                     href={liveSite}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--text-primary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:decoration-[var(--text-primary)]"
+                    className="group inline-flex items-center gap-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent)] underline decoration-[var(--accent)]/50 underline-offset-4 hover:decoration-[var(--accent)]"
                   >
                     <span>Live site</span>
                     <ArrowUpRight
@@ -890,10 +893,10 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
                   href={repoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-mono-code text-[11.5px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 font-mono-code text-[11px] text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
                 >
                   <Github className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Repository</span>
+                  <span>GitHub</span>
                   {pushedAt && (
                     <span className="hidden sm:inline text-[var(--text-faint)]">
                       · {formatRepoDate(pushedAt)}

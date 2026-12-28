@@ -8,6 +8,13 @@ interface AtlasDossierSectionProps {
   onOpenVisuals: () => void;
 }
 
+/**
+ * Exact reference Selected Work composition:
+ * Deep oxblood crimson (#570b0b) folder perched proportionally on the kneeling
+ * classical figure's raised hands. Because the folder width, position, and fanned
+ * cream paper cards are all percentage-scoped to the statue's aspect-[1024/682]
+ * frame, proportions stay anatomically exact from 360px mobile to 4K monitors.
+ */
 export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
   techCount,
   visualsCount,
@@ -34,7 +41,7 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
 
           <h2
             id="work-heading"
-            className="font-sans text-[42px] font-medium leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)] sm:text-[52px] lg:text-[62px]"
+            className="font-sans text-[40px] font-medium leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)] sm:text-[52px] lg:text-[62px]"
           >
             Selected{' '}
             <span className="font-serif-editorial italic font-normal tracking-[-0.015em] underline decoration-[var(--accent)]/60 decoration-[1.5px] underline-offset-[6px]">
@@ -80,10 +87,10 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
         </header>
       </div>
 
-      {/* Kneeling Classical Atlas Figure Holding the Interactive Cream Work Folder */}
-      <div className="relative flex w-full justify-center pt-[165px] sm:pt-[196px] md:pt-[228px] -mb-4 sm:-mb-7">
+      {/* Kneeling Classical Figure + Proportionally Locked Crimson Work Folder */}
+      <div className="relative flex w-full justify-center px-3 sm:px-6 pt-[28%] sm:pt-[24%] md:pt-[210px] lg:pt-[230px] -mb-3 sm:-mb-6">
         <div
-          className="relative shrink-0 w-[min(92vw,580px)] md:w-[min(86vw,780px)] aspect-[1024/682]"
+          className="relative w-full max-w-[340px] sm:max-w-[500px] md:max-w-[660px] lg:max-w-[780px] aspect-[1024/682]"
           onMouseEnter={() => setFolderOpen(true)}
           onMouseLeave={() => setFolderOpen(false)}
         >
@@ -98,136 +105,127 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
             className="archival-plinth-art pointer-events-none select-none absolute inset-0 z-0 h-full w-full object-contain opacity-95"
           />
 
-          {/* Tactile Cream Folder Perched Directly Above His Raised Hands */}
-          <div
-            className="absolute left-1/2 z-10 -translate-x-1/2"
-            style={{ top: 'clamp(-178px, -21vw, -124px)' }}
-          >
-            <div className="relative h-[168px] w-[198px] sm:h-[188px] sm:w-[222px] [perspective:900px]">
-              {/* Folder Back Plate with Tab ("Work") */}
-              <button
-                type="button"
-                aria-expanded={folderOpen}
-                aria-label={folderOpen ? 'Close work dossier folder' : 'Open work dossier folder'}
-                onClick={() => setFolderOpen((prev) => !prev)}
-                className="absolute inset-0 cursor-pointer bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]"
-              >
-                <svg
-                  viewBox="0 0 222 188"
-                  className="h-full w-full drop-shadow-[0_14px_24px_rgba(33,28,23,0.18)]"
-                  aria-hidden="true"
-                >
-                  <defs>
-                    <linearGradient id="atlasFolderBack" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--folder-inside-top)" />
-                      <stop offset="100%" stopColor="var(--folder-inside-bottom)" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M 0 30 Q 0 19 11 19 L 112 19 C 126 19 126 1 140 1 L 178 1 C 192 1 192 19 206 19 L 211 19 Q 222 19 222 30 L 222 176 Q 222 187 211 187 L 11 187 Q 0 187 0 176 Z"
-                    fill="url(#atlasFolderBack)"
-                    stroke="rgba(33,28,23,0.18)"
-                    strokeWidth="1"
-                  />
-                </svg>
-                <span
-                  className="pointer-events-none absolute top-[3px] left-[126px] sm:left-[138px] w-[58px] text-center font-sans text-[10px] font-semibold tracking-[0.01em]"
-                  style={{ color: 'var(--folder-tab-ink)' }}
-                >
-                  Work
-                </span>
-              </button>
+          {/* Crimson Folder Locked Proportionally Above His Raised Palms (29% of statue width!) */}
+          <div className="absolute left-[50.1%] bottom-[79%] z-10 w-[30%] -translate-x-1/2 aspect-[201.6/176.4] [perspective:900px]">
+            {/* Ground Contact Shadow */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-[6%] -bottom-[5%] z-[1] h-[14%] rounded-full bg-[#181628]/25 blur-[6px]"
+            />
 
-              {/* Paper Card 01 — Tech Archive (Fans Out Left) */}
-              <button
-                type="button"
-                onClick={onOpenTech}
-                aria-label="Open Tech Archive"
-                className="absolute left-1/2 bottom-[22px] z-[6] flex h-[156px] w-[124px] sm:h-[172px] sm:w-[138px] -translate-x-1/2 flex-col justify-between rounded-[7px] border border-[#211c17]/15 bg-[#f0eadd] p-3 text-left text-[#211c17] shadow-[0_10px_24px_-10px_rgba(33,28,23,0.34)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer hover:z-[25] hover:border-[#570b0b]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#570b0b]"
-                style={{
-                  transform: folderOpen
-                    ? 'translate(-78px, -74px) rotate(-11deg)'
-                    : 'translate(-20px, -16px) rotate(-4deg)',
-                }}
-              >
-                <div className="flex items-start justify-between">
-                  <span className="font-sans text-[9px] font-medium uppercase tracking-[0.14em] text-[#570b0b]/85 tabular-nums">
-                    01
-                  </span>
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#211c17]/20 text-[#570b0b]">
-                    <CodeXml className="h-2.5 w-2.5" aria-hidden="true" />
-                  </span>
-                </div>
-
-                <div className="space-y-1.5">
-                  <span className="block h-px w-full bg-[#211c17]/15" aria-hidden="true" />
-                  <span className="block font-serif-editorial italic text-[20px] leading-[1.05] text-[#211c17]">
-                    Tech
-                  </span>
-                  <span className="block font-sans text-[10px] leading-[1.35] text-[#211c17]/65">
-                    {techCount} atlases, data pipelines &amp; engineering builds
-                  </span>
-                </div>
-              </button>
-
-              {/* Paper Card 02 — Creative / Visuals (Fans Out Right) */}
-              <button
-                type="button"
-                onClick={onOpenVisuals}
-                aria-label="Open Creative and Visuals Archive"
-                className="absolute left-1/2 bottom-[22px] z-[7] flex h-[156px] w-[124px] sm:h-[172px] sm:w-[138px] -translate-x-1/2 flex-col justify-between rounded-[7px] border border-[#211c17]/15 bg-[#f5efe0] p-3 text-left text-[#211c17] shadow-[0_10px_24px_-10px_rgba(33,28,23,0.34)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer hover:z-[25] hover:border-[#570b0b]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#570b0b]"
-                style={{
-                  transform: folderOpen
-                    ? 'translate(78px, -78px) rotate(10deg)'
-                    : 'translate(22px, -22px) rotate(4.5deg)',
-                }}
-              >
-                <div className="flex items-start justify-between">
-                  <span className="font-sans text-[9px] font-medium uppercase tracking-[0.14em] text-[#570b0b]/85 tabular-nums">
-                    02
-                  </span>
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#211c17]/20 text-[#570b0b]">
-                    <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-                  </span>
-                </div>
-
-                <div className="space-y-1.5">
-                  <span className="block h-px w-full bg-[#211c17]/15" aria-hidden="true" />
-                  <span className="block font-serif-editorial italic text-[19px] leading-[1.05] text-[#211c17]">
-                    Visuals
-                  </span>
-                  <span className="block font-sans text-[10px] leading-[1.35] text-[#211c17]/65">
-                    {visualsCount} frames, cinema, vinyl &amp; essays
-                  </span>
-                </div>
-              </button>
-
-              {/* Folder Front Cover Flap — Tilts Open on Hover / Tap */}
-              <button
-                type="button"
+            {/* Back Plate + Tab ("Work") — Exact Oxblood Crimson */}
+            <button
+              type="button"
+              aria-expanded={folderOpen}
+              aria-label={folderOpen ? 'Close work dossier folder' : 'Open work dossier folder'}
+              onClick={() => setFolderOpen((prev) => !prev)}
+              className="absolute inset-0 z-[4] cursor-pointer bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]"
+            >
+              <svg
+                viewBox="0 0 201.6 176.4"
+                className="h-full w-full drop-shadow-[0_10px_20px_rgba(24,18,16,0.22)]"
                 aria-hidden="true"
-                tabIndex={-1}
-                onClick={() => setFolderOpen((prev) => !prev)}
-                className="pointer-events-auto absolute inset-x-0 bottom-0 z-[15] h-[142px] sm:h-[158px] origin-bottom rounded-[11px] border border-[#211c17]/18 shadow-[0_18px_36px_-18px_rgba(33,28,23,0.42)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer flex flex-col items-center justify-between py-4 px-4"
-                style={{
-                  background: 'linear-gradient(180deg, var(--folder-front-top), var(--folder-front-bottom))',
-                  transform: folderOpen ? 'rotateX(-28deg) scaleY(0.94)' : 'rotateX(0deg)',
-                }}
               >
-                <span className="w-full flex items-center justify-between font-sans text-[8.5px] uppercase tracking-[0.2em] text-[var(--text-primary)]/45">
-                  <span>Index</span>
-                  <span>01 · 02</span>
-                </span>
+                <defs>
+                  <linearGradient id="atlasCrimsonBack" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--folder-inside-top)" />
+                    <stop offset="100%" stopColor="var(--folder-inside-bottom)" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M 0 28.8 Q 0 18 10.8 18 L 98.82 18 C 112.32 18 112.32 0 125.82 0 L 159.3 0 C 172.8 0 172.8 18 186.3 18 L 190.8 18 Q 201.6 18 201.6 28.8 L 201.6 165.6 Q 201.6 176.4 190.8 176.4 L 10.8 176.4 Q 0 176.4 0 165.6 Z"
+                  fill="url(#atlasCrimsonBack)"
+                />
+              </svg>
+              <span
+                className="pointer-events-none absolute top-[1.5%] left-[57%] w-[28%] text-center font-sans font-semibold leading-none tracking-[-0.01em] text-[clamp(7px,1.05vw,11px)]"
+                style={{ color: 'var(--folder-tab-ink)' }}
+              >
+                Work
+              </span>
+            </button>
 
-                <span className="font-serif-editorial italic text-[26px] sm:text-[30px] leading-none text-[var(--text-primary)]/85">
-                  Archive
+            {/* Cream Paper Card 01 — Tech (Proportional to folder, fans smoothly left-up) */}
+            <button
+              type="button"
+              onClick={onOpenTech}
+              aria-label="Open Tech Archive"
+              className="absolute left-1/2 bottom-[10%] z-[6] flex h-[82%] w-[56%] -translate-x-1/2 flex-col justify-between rounded-[6px] border border-[#211c17]/12 bg-[#f0eadd] p-[6%] text-left text-[#211c17] shadow-[0_12px_26px_-10px_rgba(33,28,23,0.34)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer hover:z-[25] hover:border-[#570b0b]/45"
+              style={{
+                transform: folderOpen
+                  ? 'translate(-72%, -58%) rotate(-12deg)'
+                  : 'translate(-12%, -10%) rotate(-3.5deg)',
+              }}
+            >
+              <div className="flex items-start justify-between gap-1">
+                <span className="font-sans font-medium uppercase tracking-[0.12em] text-[#570b0b]/85 tabular-nums text-[clamp(6px,0.85vw,9.5px)]">
+                  01
                 </span>
+                <span className="inline-flex h-[clamp(12px,1.8vw,20px)] w-[clamp(12px,1.8vw,20px)] items-center justify-center rounded-full border border-[#211c17]/20 text-[#570b0b] shrink-0">
+                  <CodeXml className="h-[58%] w-[58%]" aria-hidden="true" />
+                </span>
+              </div>
 
-                <span className="font-sans text-[9px] font-medium uppercase tracking-[0.18em] text-[var(--accent)]/85">
-                  {folderOpen ? 'Pick a dossier ↑' : 'Hover or tap to open'}
+              <div className="space-y-[3%]">
+                <span className="block h-px w-full bg-[#211c17]/15" aria-hidden="true" />
+                <span className="block font-serif-editorial italic leading-[1.05] text-[#211c17] text-[clamp(9px,1.5vw,16px)]">
+                  Tech
                 </span>
-              </button>
-            </div>
+                <span className="hidden sm:block font-sans leading-[1.28] text-[#211c17]/65 text-[clamp(6.5px,0.85vw,9.5px)]">
+                  {techCount} featured builds
+                </span>
+              </div>
+            </button>
+
+            {/* Cream Paper Card 02 — Visuals (Proportional to folder, fans smoothly right-up) */}
+            <button
+              type="button"
+              onClick={onOpenVisuals}
+              aria-label="Open Creative and Visuals Archive"
+              className="absolute left-1/2 bottom-[10%] z-[7] flex h-[82%] w-[56%] -translate-x-1/2 flex-col justify-between rounded-[6px] border border-[#211c17]/12 bg-[#f5efe0] p-[6%] text-left text-[#211c17] shadow-[0_12px_26px_-10px_rgba(33,28,23,0.34)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer hover:z-[25] hover:border-[#570b0b]/45"
+              style={{
+                transform: folderOpen
+                  ? 'translate(72%, -62%) rotate(11deg)'
+                  : 'translate(14%, -13%) rotate(4deg)',
+              }}
+            >
+              <div className="flex items-start justify-between gap-1">
+                <span className="font-sans font-medium uppercase tracking-[0.12em] text-[#570b0b]/85 tabular-nums text-[clamp(6px,0.85vw,9.5px)]">
+                  02
+                </span>
+                <span className="inline-flex h-[clamp(12px,1.8vw,20px)] w-[clamp(12px,1.8vw,20px)] items-center justify-center rounded-full border border-[#211c17]/20 text-[#570b0b] shrink-0">
+                  <Sparkles className="h-[58%] w-[58%]" aria-hidden="true" />
+                </span>
+              </div>
+
+              <div className="space-y-[3%]">
+                <span className="block h-px w-full bg-[#211c17]/15" aria-hidden="true" />
+                <span className="block font-serif-editorial italic leading-[1.05] text-[#211c17] text-[clamp(9px,1.5vw,16px)]">
+                  Visuals
+                </span>
+                <span className="hidden sm:block font-sans leading-[1.28] text-[#211c17]/65 text-[clamp(6.5px,0.85vw,9.5px)]">
+                  {visualsCount} frames &amp; rooms
+                </span>
+              </div>
+            </button>
+
+            {/* Front Flap — Exact Deep Oxblood Crimson Gradient with Smooth 3D Hinge */}
+            <button
+              type="button"
+              aria-hidden="true"
+              tabIndex={-1}
+              onClick={() => setFolderOpen((prev) => !prev)}
+              className="pointer-events-auto absolute inset-x-0 bottom-0 z-[15] h-[63%] origin-bottom rounded-[clamp(6px,1vw,11px)] border border-white/10 shadow-[0_14px_28px_-14px_rgba(33,12,12,0.55),inset_0_1px_0_rgba(255,255,255,0.16)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer flex items-end justify-center pb-[7%]"
+              style={{
+                background:
+                  'linear-gradient(180deg, var(--folder-front-top), var(--folder-front-bottom))',
+                transform: folderOpen ? 'rotateX(-34deg)' : 'rotateX(0deg)',
+              }}
+            >
+              <span className="font-sans font-medium uppercase tracking-[0.2em] text-white/65 text-[clamp(5.5px,0.75vw,8.5px)]">
+                {folderOpen ? 'Select ↑' : 'Open'}
+              </span>
+            </button>
           </div>
         </div>
       </div>

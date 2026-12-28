@@ -119,22 +119,24 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
         </div>
 
         {/* Masthead */}
-        <header className="py-12 sm:py-16 space-y-5 max-w-3xl">
-          <div className="flex items-center gap-2.5">
-            <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
-            <span className="font-sans text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-primary)]/60">
-              Dossier 02 · Creative &amp; Visuals
-            </span>
+        <header className="py-12 sm:py-16">
+          <div className="max-w-3xl space-y-5">
+            <div className="flex items-center gap-2.5">
+              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+              <span className="font-sans text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-primary)]/60">
+                Dossier 02 · Creative &amp; Visuals
+              </span>
+            </div>
+            <h1 className="font-sans text-[42px] sm:text-[56px] lg:text-[66px] font-bold leading-[0.98] tracking-[-0.04em] text-[var(--text-primary)]">
+              Cinema, Sound,{' '}
+              <span className="font-serif-editorial italic font-normal tracking-[-0.015em] underline decoration-[var(--accent)]/60 decoration-[1.5px] underline-offset-[6px]">
+                Frames &amp; Words
+              </span>
+            </h1>
+            <p className="font-sans text-[15px] sm:text-[16px] leading-[1.7] text-[var(--text-primary)]/70 max-w-[60ch]">
+              Everything outside the spreadsheets and pipelines—road photographs, my live Letterboxd diary, Desi Hip-Hop and Marathi records, books that stuck around, and unfinished thoughts.
+            </p>
           </div>
-          <h1 className="font-sans text-[44px] sm:text-[58px] lg:text-[68px] font-bold leading-[0.98] tracking-[-0.04em] text-[var(--text-primary)]">
-            Cinema, Sound,{' '}
-            <span className="font-serif-editorial italic font-normal tracking-[-0.015em] underline decoration-[var(--accent)]/60 decoration-[1.5px] underline-offset-[6px]">
-              Frames &amp; Words
-            </span>
-          </h1>
-          <p className="font-sans text-[15px] sm:text-[16px] leading-[1.7] text-[var(--text-primary)]/70 max-w-[60ch]">
-            Everything outside the spreadsheets and pipelines—road photographs, my live Letterboxd diary, Desi Hip-Hop and Marathi records, books that stuck around, and unfinished thoughts.
-          </p>
         </header>
 
         {/* Segmented Editorial Tab Bar */}
@@ -239,7 +241,8 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
           )}
 
           {tab === 'cinema' && (
-            <section aria-label="Cinema room" className="archival-fade-up">
+            <section aria-label="Cinema room" className="archival-fade-up space-y-8">
+
               <Suspense
                 fallback={
                   <p className="py-12 font-mono-code text-[12px] text-[var(--text-muted)]">
@@ -286,17 +289,19 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
           {tab === 'books' && (
             <section aria-label="Books, philosophy and writing" className="archival-fade-up space-y-12">
               {/* Philosophy Quote */}
-              <blockquote className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] border-l-2 border-l-[var(--accent)] p-6 sm:p-9 max-w-4xl">
-                <p className="font-mono-code text-[10.5px] uppercase tracking-[0.16em] text-[var(--text-muted)] mb-3">
-                  Philosophy · Stoic Reminder
-                </p>
-                <p className="font-serif-editorial text-[clamp(1.45rem,2.7vw,2.15rem)] leading-[1.32] text-[var(--text-primary)]">
-                  &ldquo;Think of the life you have lived until now as over and, as a dead man, see what&rsquo;s left as a bonus and live it according to Nature. Love the hand that fate deals you and play it as your own, for what could be more fitting?&rdquo;
-                </p>
-                <footer className="mt-4 font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                  — Marcus Aurelius · Meditations
-                </footer>
-              </blockquote>
+              <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-8">
+                <blockquote className="max-w-3xl border-l-2 border-[var(--accent)] pl-5 sm:pl-7 py-1 space-y-4">
+                  <p className="font-mono-code text-[10.5px] uppercase tracking-[0.16em] text-[var(--accent)]">
+                    Philosophy · Stoic Reminder
+                  </p>
+                  <p className="font-serif-editorial text-[clamp(1.35rem,2.35vw,1.9rem)] leading-[1.32] text-[var(--text-primary)]">
+                    &ldquo;Think of the life you have lived until now as over and, as a dead man, see what&rsquo;s left as a bonus and live it according to Nature. Love the hand that fate deals you and play it as your own, for what could be more fitting?&rdquo;
+                  </p>
+                  <footer className="font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                    — Marcus Aurelius · Meditations
+                  </footer>
+                </blockquote>
+              </div>
 
               {/* Interactive 3D Reading Shelf */}
               <div className="space-y-4">

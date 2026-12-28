@@ -2205,25 +2205,29 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   filter: brightness(0.32) contrast(1.15) saturate(0.6);
 }
 
-/* Tactile Atlas Work Folder variables */
+/* Tactile Atlas Work Folder variables — Exact Reference Oxblood Crimson */
 :root {
-  --folder-back: #cfc8ab;
-  --folder-inside-top: #c8c0a0;
-  --folder-inside-bottom: #b3aa8a;
-  --folder-front-top: #efeadd;
-  --folder-front-bottom: #dfd9be;
-  --folder-tab-ink: #473c39;
-  --folder-paper: #f5efe0;
+  --folder-rgb: 87, 11, 11;
+  --folder-base: rgb(87, 11, 11);
+  --folder-front-top: rgb(107, 40, 40);
+  --folder-front-bottom: rgb(82, 10, 10);
+  --folder-inside-top: rgb(80, 10, 10);
+  --folder-inside-bottom: rgb(73, 9, 9);
+  --folder-tab-ink: rgba(255, 255, 255, 0.92);
+  --folder-paper: rgb(240, 234, 221);
+  --folder-paper-ink: rgb(33, 28, 23);
 }
 
 .dark {
-  --folder-back: #2b2926;
-  --folder-inside-top: #262421;
-  --folder-inside-bottom: #1b1917;
-  --folder-front-top: #383530;
-  --folder-front-bottom: #262420;
-  --folder-tab-ink: #d9d2bc;
-  --folder-paper: #e8e1cc;
+  --folder-rgb: 112, 22, 22;
+  --folder-base: rgb(112, 22, 22);
+  --folder-front-top: rgb(132, 42, 42);
+  --folder-front-bottom: rgb(92, 15, 15);
+  --folder-inside-top: rgb(84, 13, 13);
+  --folder-inside-bottom: rgb(68, 10, 10);
+  --folder-tab-ink: rgba(245, 239, 224, 0.94);
+  --folder-paper: rgb(240, 234, 221);
+  --folder-paper-ink: rgb(33, 28, 23);
 }
 
 @keyframes archival-fade-up {
