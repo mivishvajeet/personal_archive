@@ -73,7 +73,7 @@ interface AppRoute {
 const EMPTY_ROUTE: AppRoute = {
   workTech: false,
   workVisuals: false,
-  visualsTab: 'gallery',
+  visualsTab: 'cinema',
   room: null,
   photoId: null,
   albumId: null,
@@ -100,7 +100,7 @@ function parseAppRoute(hashValue: string): AppRoute {
       .toLowerCase();
     const tab: VisualsTab = VALID_VISUALS_TABS.has(rest as VisualsTab)
       ? (rest as VisualsTab)
-      : 'gallery';
+      : 'cinema';
     return { ...EMPTY_ROUTE, workVisuals: true, visualsTab: tab };
   }
 
@@ -171,7 +171,7 @@ function getRouteUrl(route: AppRoute): string {
   const base = window.location.pathname + window.location.search;
   if (route.workTech) return `${base}${WORK_TECH_HASH}`;
   if (route.workVisuals) {
-    return route.visualsTab && route.visualsTab !== 'gallery'
+    return route.visualsTab && route.visualsTab !== 'cinema'
       ? `${base}${WORK_VISUALS_HASH}/${route.visualsTab}`
       : `${base}${WORK_VISUALS_HASH}`;
   }
@@ -359,7 +359,7 @@ export function App() {
   }, [applyRoute]);
 
   const openVisualsArchive = useCallback(
-    (tab: VisualsTab = 'gallery') => {
+    (tab: VisualsTab = 'cinema') => {
       setCommandOpen(false);
       applyRoute({ ...EMPTY_ROUTE, workVisuals: true, visualsTab: tab });
     },
@@ -518,7 +518,7 @@ export function App() {
     const title = route.workTech
       ? 'Tech Archive — Vishvajeet Dhawale'
       : route.workVisuals
-        ? 'Creative & Visuals — Vishvajeet Dhawale'
+        ? 'Off the Rack — Vishvajeet Dhawale'
         : activeWritingPage
           ? 'How I Think, — Vishvajeet Dhawale'
           : activeCaseStudySlug
@@ -748,7 +748,7 @@ export function App() {
       { id: 'home', label: 'Home', group: 'Sections', hint: '#/', onSelect: () => goHome() },
       { id: 'experience', label: 'Experience Ledger', group: 'Sections', hint: '#experience', onSelect: () => jumpToSection('experience') },
       { id: 'tech-archive', label: 'Tech Archive (All Projects)', group: 'Sections', hint: '#/work/tech', onSelect: openTechArchive },
-      { id: 'visuals-archive', label: 'Creative & Visuals Archive', group: 'Sections', hint: '#/work/visuals', onSelect: () => openVisualsArchive('gallery') },
+      { id: 'visuals-archive', label: 'Off the Rack', group: 'Sections', hint: '#/work/visuals', onSelect: () => openVisualsArchive('cinema') },
       { id: 'contact', label: 'Contact', group: 'Sections', hint: '#contact', onSelect: () => jumpToSection('contact') },
       ...TOP_PROJECTS.map((project) => ({
         id: `project-${project.slug}`,
@@ -757,9 +757,9 @@ export function App() {
         hint: liveRepos[project.slug]?.language || project.primaryLanguage,
         onSelect: () => openProjectPage(project.slug),
       })),
-      { id: 'room-cinema', label: 'Cinema & Letterboxd', group: 'Folders', hint: 'Visuals', onSelect: () => openVisualsArchive('cinema') },
-      { id: 'room-music', label: 'Vinyl Crate & Playlists', group: 'Folders', hint: 'Visuals', onSelect: () => openVisualsArchive('music') },
-      { id: 'room-books', label: 'Reading Shelf & Writing', group: 'Folders', hint: 'Visuals', onSelect: () => openVisualsArchive('books') },
+      { id: 'room-cinema', label: 'Cinema & Letterboxd', group: 'Folders', hint: 'Off the Rack', onSelect: () => openVisualsArchive('cinema') },
+      { id: 'room-music', label: 'Vinyl Crate & Playlists', group: 'Folders', hint: 'Off the Rack', onSelect: () => openVisualsArchive('music') },
+      { id: 'room-books', label: 'Reading Shelf & Writing', group: 'Folders', hint: 'Off the Rack', onSelect: () => openVisualsArchive('books') },
       { id: 'writing-page', label: 'Open How I Think, (Writing)', group: 'Folders', hint: '#/writing', onSelect: () => openWritingPage() },
       { id: 'cinema-case-study', label: 'Case Study: Bollywood Big-Budget Movies', group: 'Cinema', hint: '2024–2026', onSelect: () => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug) },
       {
@@ -839,7 +839,7 @@ export function App() {
             onGoHome={() => goHome()}
             onJumpToSection={jumpToSection}
             onOpenTech={openTechArchive}
-            onOpenVisuals={() => openVisualsArchive('gallery')}
+            onOpenVisuals={() => openVisualsArchive('cinema')}
             onOpenCommand={() => setCommandOpen(true)}
             onToggleTheme={toggleTheme}
           />
@@ -854,7 +854,7 @@ export function App() {
                   theme={theme}
                   onBack={() => goHome()}
                   onOpenProject={openProjectPage}
-                  onOpenVisuals={() => openVisualsArchive('gallery')}
+                  onOpenVisuals={() => openVisualsArchive('cinema')}
                 />
                 <footer className="w-full border-t border-[var(--border-subtle)] bg-[var(--bg-footer)] py-8 px-5 sm:px-8 lg:px-10">
                   <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
@@ -915,7 +915,7 @@ export function App() {
                   techCount={TECH_ARCHIVE_ENTRIES.length}
                   visualsCount={ME_PHOTOS.filter((p) => p.kind !== 'video').length}
                   onOpenTech={openTechArchive}
-                  onOpenVisuals={() => openVisualsArchive('gallery')}
+                  onOpenVisuals={() => openVisualsArchive('cinema')}
                 />
 
                 {/* Quiet Reading Shelf Teaser — Grounds Atlas Plinth onto subtle hairline */}
@@ -973,7 +973,7 @@ export function App() {
                   onGoHome={() => goHome()}
                   onJumpToSection={jumpToSection}
                   onOpenTech={openTechArchive}
-                  onOpenVisuals={() => openVisualsArchive('gallery')}
+                  onOpenVisuals={() => openVisualsArchive('cinema')}
                 />
 
                 {/* Direct #/folder/:room overlay support preserved */}

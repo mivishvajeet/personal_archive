@@ -40,14 +40,11 @@ export const CredoSection: React.FC<CredoSectionProps> = ({
           </h2>
 
           <div className="flex items-start gap-4 pt-1">
-            <span className="mt-3 h-px w-5 shrink-0 bg-[var(--accent)]/60" aria-hidden="true" />
+            <span className="mt-4 h-px w-6 shrink-0 bg-[var(--accent)]/65" aria-hidden="true" />
             <blockquote className="space-y-3">
-              <p className="font-serif-editorial text-[20px] sm:text-[22px] italic leading-[1.35] tracking-[-0.01em] text-[var(--text-primary)]/80">
-                &ldquo;Think of the life you have lived until now as over and, as a dead man, see what&rsquo;s left as a bonus and live it according to Nature. Love the hand that fate deals you and play it as your own, for what could be more fitting?&rdquo;
+              <p className="font-serif-editorial text-[26px] sm:text-[32px] italic leading-[1.22] tracking-[-0.015em] text-[var(--text-primary)]/90">
+                &ldquo;We are born to create stuff.&rdquo;
               </p>
-              <footer className="font-sans text-[10.5px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)]/50">
-                Marcus Aurelius · Meditations
-              </footer>
             </blockquote>
           </div>
 

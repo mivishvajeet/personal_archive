@@ -135,6 +135,7 @@
     font-family: var(--font-sans);
     background-color: var(--bg-canvas);
     color: var(--text-primary);
+    scroll-behavior: smooth;
     scroll-padding-top: 96px;
     letter-spacing: -0.011em;
     overscroll-behavior-x: none;

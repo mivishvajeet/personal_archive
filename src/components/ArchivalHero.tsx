@@ -11,8 +11,8 @@ interface ArchivalHeroProps {
  * - Paired left & right Sistine hands inside a shared flex row strictly
  *   below the name and above the Renaissance frieze, aligned to the same
  *   visual midline across all breakpoints.
- * - Full-bleed Renaissance crowd frieze pinned flush to bottom-0 without
- *   top-cropping (image_348bcf08.png contains ~38.5% transparent headroom).
+ * - Full-bleed Renaissance crowd frieze scaled generously on mobile so the
+ *   figures anchor the lower viewport cleanly without a tall empty gap.
  */
 export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
   return (
@@ -24,7 +24,7 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
       {/* Centered Identity — Upper Clear Zone (centering decoupled from animation) */}
       <div
         id="home"
-        className="pointer-events-auto absolute inset-x-0 top-[18%] sm:top-[19%] md:top-[18%] lg:top-[17%] xl:top-[19%] z-30 flex justify-center px-4"
+        className="pointer-events-auto absolute inset-x-0 top-[21%] sm:top-[20%] md:top-[18%] lg:top-[17%] xl:top-[19%] z-30 flex justify-center px-4"
       >
         <div className="archival-fade-up max-w-full text-center">
           <p className="mb-1.5 sm:mb-2 font-sans text-[14px] sm:text-[16px] font-medium text-[var(--text-primary)]/70 md:text-[17px]">
@@ -38,7 +38,7 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
             >
               &lt;
             </span>
-            <h1 className="font-serif-editorial italic font-normal leading-[1.08] tracking-[-0.02em] underline decoration-[1px] underline-offset-[5px] md:underline-offset-[7px] text-[var(--text-primary)] text-[clamp(1.9rem,4.6vw,4.35rem)] whitespace-nowrap">
+            <h1 className="font-serif-editorial italic font-normal leading-[1.08] tracking-[-0.02em] underline decoration-[1px] underline-offset-[5px] md:underline-offset-[7px] text-[var(--text-primary)] text-[clamp(1.95rem,4.6vw,4.35rem)] whitespace-nowrap">
               {name}
             </h1>
             <span
@@ -51,13 +51,13 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
         </div>
       </div>
 
-      {/* Reaching Hands Row — Aligned Midlines, Edge-Anchored, Clear of Name & Frieze */}
+      {/* Reaching Hands Row — Aligned Midlines, Balanced on Mobile & Desktop */}
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-x-0 top-[42%] sm:top-[40%] md:top-[38%] lg:top-[35%] xl:top-[34%] z-20 flex items-center justify-between"
+        className="pointer-events-none select-none absolute inset-x-0 top-[47%] sm:top-[42%] md:top-[38%] lg:top-[35%] xl:top-[34%] z-20 flex items-center justify-between"
       >
         {/* Left Reaching Hand */}
-        <div className="archival-hand-left -ml-[5%] sm:-ml-[4%] md:-ml-[3%] lg:-ml-[2%] w-[41%] max-w-[205px] sm:w-[32%] sm:max-w-[250px] md:w-[27%] md:max-w-[285px] lg:w-[24%] lg:max-w-[360px] xl:max-w-[440px] 2xl:max-w-[480px] shrink-0">
+        <div className="archival-hand-left -ml-[6%] sm:-ml-[4%] md:-ml-[3%] lg:-ml-[2%] w-[43%] max-w-[215px] sm:w-[32%] sm:max-w-[250px] md:w-[27%] md:max-w-[285px] lg:w-[24%] lg:max-w-[360px] xl:max-w-[440px] 2xl:max-w-[480px] shrink-0">
           <img
             src="/assets/aistudio/image_ddc5347f.png"
             alt=""
@@ -68,8 +68,8 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
           />
         </div>
 
-        {/* Right Reaching Hand (slightly shifted upward to match left hand's visual midline) */}
-        <div className="archival-hand-right -mr-[5%] sm:-mr-[4%] md:-mr-[3%] lg:-mr-[2%] w-[42%] max-w-[214px] sm:w-[33%] sm:max-w-[260px] md:w-[28%] md:max-w-[296px] lg:w-[25%] lg:max-w-[376px] xl:max-w-[458px] 2xl:max-w-[500px] shrink-0">
+        {/* Right Reaching Hand (shifted slightly up to match left hand's visual midline) */}
+        <div className="archival-hand-right -mr-[6%] sm:-mr-[4%] md:-mr-[3%] lg:-mr-[2%] w-[44%] max-w-[224px] sm:w-[33%] sm:max-w-[260px] md:w-[28%] md:max-w-[296px] lg:w-[25%] lg:max-w-[376px] xl:max-w-[458px] 2xl:max-w-[500px] shrink-0">
           <img
             src="/assets/aistudio/image_076ee3c2.png"
             alt=""
@@ -81,7 +81,7 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
         </div>
       </div>
 
-      {/* Bottom Renaissance Crowd Frieze — Full Figure Height Anchored Flush to Bottom */}
+      {/* Bottom Renaissance Crowd Frieze — Full Figure Presence on Mobile & Edge-to-Edge on Desktop */}
       <div className="pointer-events-none select-none absolute inset-x-0 bottom-0 z-10 flex justify-center overflow-hidden">
         <img
           src="/assets/aistudio/image_348bcf08.png"
@@ -90,7 +90,7 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
           height={561}
           decoding="async"
           fetchPriority="high"
-          className="archival-ink-art block h-auto w-[160%] max-w-none sm:w-[120%] lg:w-full shrink-0 object-contain object-bottom opacity-72 translate-y-[2%] lg:translate-y-[5%]"
+          className="archival-ink-art block h-auto w-[195%] max-w-none sm:w-[130%] lg:w-full shrink-0 object-contain object-bottom opacity-72 translate-y-[3%] lg:translate-y-[5%]"
         />
       </div>
     </section>

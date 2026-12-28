@@ -50,7 +50,7 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
           </h2>
 
           <p className="mx-auto mt-4 max-w-md font-sans text-sm font-normal leading-relaxed text-[var(--text-primary)]/65 sm:text-[15px]">
-            Open the dossier he holds to explore Tech and Creative / Visuals.
+            Open the dossier he holds to explore Tech and Off the Rack.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)]/65">
@@ -76,7 +76,7 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
             >
               <span className="text-[var(--accent)]/75 tabular-nums">02</span>
               <span className="underline decoration-[var(--text-primary)]/25 underline-offset-4 transition-colors group-hover:decoration-[var(--accent)]">
-                Creative / Visuals
+                Off the Rack
               </span>
               <ArrowUpRight
                 className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
@@ -88,9 +88,9 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
       </div>
 
       {/* Kneeling Classical Figure + Proportionally Locked Crimson Work Folder */}
-      <div className="relative flex w-full justify-center px-3 sm:px-6 pt-[28%] sm:pt-[24%] md:pt-[210px] lg:pt-[230px] -mb-3 sm:-mb-6">
+      <div className="relative flex w-full justify-center px-3 sm:px-6 pt-[40%] sm:pt-[34%] md:pt-[250px] lg:pt-[280px] -mb-3 sm:-mb-6">
         <div
-          className="relative w-full max-w-[340px] sm:max-w-[500px] md:max-w-[660px] lg:max-w-[780px] aspect-[1024/682]"
+          className="relative w-full max-w-[360px] sm:max-w-[520px] md:max-w-[660px] lg:max-w-[780px] aspect-[1024/682]"
           onMouseEnter={() => setFolderOpen(true)}
           onMouseLeave={() => setFolderOpen(false)}
         >
@@ -105,13 +105,8 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
             className="archival-plinth-art pointer-events-none select-none absolute inset-0 z-0 h-full w-full object-contain opacity-95"
           />
 
-          {/* Crimson Folder Locked Proportionally Above His Raised Palms (29% of statue width!) */}
-          <div className="absolute left-[50.1%] bottom-[79%] z-10 w-[30%] -translate-x-1/2 aspect-[201.6/176.4] [perspective:900px]">
-            {/* Ground Contact Shadow */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-[6%] -bottom-[5%] z-[1] h-[14%] rounded-full bg-[#181628]/25 blur-[6px]"
-            />
+          {/* Crimson Folder Cradled Directly Between Both Cupped Palms Above Head */}
+          <div className="absolute left-[50.1%] bottom-[88.5%] z-10 w-[32.6%] -translate-x-1/2 aspect-[201.6/176.4] [perspective:900px]">
 
             {/* Back Plate + Tab ("Work") — Exact Oxblood Crimson */}
             <button
@@ -177,11 +172,11 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
               </div>
             </button>
 
-            {/* Cream Paper Card 02 — Visuals (Proportional to folder, fans smoothly right-up) */}
+            {/* Cream Paper Card 02 — Off the Rack (Proportional to folder, fans smoothly right-up) */}
             <button
               type="button"
               onClick={onOpenVisuals}
-              aria-label="Open Creative and Visuals Archive"
+              aria-label="Open Off the Rack archive"
               className="absolute left-1/2 bottom-[10%] z-[7] flex h-[82%] w-[56%] -translate-x-1/2 flex-col justify-between rounded-[6px] border border-[#211c17]/12 bg-[#f5efe0] p-[6%] text-left text-[#211c17] shadow-[0_12px_26px_-10px_rgba(33,28,23,0.34)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer hover:z-[25] hover:border-[#570b0b]/45"
               style={{
                 transform: folderOpen
@@ -200,8 +195,8 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
 
               <div className="space-y-[3%]">
                 <span className="block h-px w-full bg-[#211c17]/15" aria-hidden="true" />
-                <span className="block font-serif-editorial italic leading-[1.05] text-[#211c17] text-[clamp(9px,1.5vw,16px)]">
-                  Visuals
+                <span className="block font-serif-editorial italic leading-[1.05] text-[#211c17] text-[clamp(8px,1.25vw,14px)]">
+                  Off the Rack
                 </span>
                 <span className="hidden sm:block font-sans leading-[1.28] text-[#211c17]/65 text-[clamp(6.5px,0.85vw,9.5px)]">
                   {visualsCount} frames &amp; rooms

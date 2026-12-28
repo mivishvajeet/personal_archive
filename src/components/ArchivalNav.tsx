@@ -23,7 +23,7 @@ const DESKTOP_LINKS: Array<{
   { label: 'Home', key: 'home' },
   { label: 'Experience', key: 'experience' },
   { label: 'Tech', key: 'tech' },
-  { label: 'Visuals', key: 'visuals' },
+  { label: 'Off the Rack', key: 'visuals' },
   { label: 'Contact', key: 'contact' },
 ];
 
@@ -35,7 +35,7 @@ const MOBILE_LINKS: Array<{
   { num: '01', label: 'Home', key: 'home' },
   { num: '02', label: 'Experience', key: 'experience' },
   { num: '03', label: 'Tech', key: 'tech' },
-  { num: '04', label: 'Visuals', key: 'visuals' },
+  { num: '04', label: 'Off the Rack', key: 'visuals' },
   { num: '05', label: 'Contact', key: 'contact' },
 ];
 
@@ -224,7 +224,7 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
                       <span className="font-sans text-[11px] font-medium tabular-nums text-[var(--accent)]/75">
                         {item.num}
                       </span>
-                      <span className={`font-serif-editorial text-[26px] leading-none ${active ? 'italic' : ''}`}>
+                      <span className="font-serif-editorial text-[26px] leading-none">
                         {item.label}
                       </span>
                     </span>

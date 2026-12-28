@@ -32,14 +32,14 @@ interface VisualsArchivePageProps {
 }
 
 const TABS: Array<{ id: VisualsTab; num: string; label: string }> = [
-  { id: 'gallery', num: '01', label: 'Gallery' },
-  { id: 'cinema', num: '02', label: 'Cinema' },
-  { id: 'music', num: '03', label: 'Music & Vinyl' },
-  { id: 'books', num: '04', label: 'Books & Writing' },
+  { id: 'cinema', num: '01', label: 'Cinema' },
+  { id: 'music', num: '02', label: 'Music' },
+  { id: 'books', num: '03', label: 'Writing' },
+  { id: 'gallery', num: '04', label: 'Gallery' },
 ];
 
 export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
-  initialTab = 'gallery',
+  initialTab = 'cinema',
   theme,
   interests,
   albums,
@@ -124,7 +124,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
             <div className="flex items-center gap-2.5">
               <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
               <span className="font-sans text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-primary)]/60">
-                Dossier 02 · Creative &amp; Visuals
+                Dossier 02 · Off the Rack
               </span>
             </div>
             <h1 className="font-sans text-[42px] sm:text-[56px] lg:text-[66px] font-bold leading-[0.98] tracking-[-0.04em] text-[var(--text-primary)]">

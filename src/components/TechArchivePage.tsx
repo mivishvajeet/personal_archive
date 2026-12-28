@@ -91,7 +91,7 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
   onOpenVisuals,
 }) => {
   const [category, setCategory] = useState<TechCategory>('All');
-  const [expandedId, setExpandedId] = useState<string | null>('bharatmarg');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     if (category === 'All') return TECH_ARCHIVE_ENTRIES;
@@ -117,7 +117,7 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
             onClick={onOpenVisuals}
             className="inline-flex items-center gap-1.5 font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
           >
-            <span>Switch to Creative &amp; Visuals</span>
+            <span>Switch to Off the Rack</span>
             <ArrowUpRight className="size-3.5" aria-hidden="true" />
           </button>
         </div>

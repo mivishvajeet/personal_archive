@@ -12,7 +12,7 @@ export const CareerLedgerSection: React.FC<CareerLedgerSectionProps> = ({
   onOpenProject,
   onOpenTechArchive,
 }) => {
-  const [openId, setOpenId] = useState<string | null>(CAREER_MILESTONES[0].id);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   return (
     <section
