@@ -57,36 +57,34 @@
         ]
       }
     </script>
-    <link rel="preload" as="image" href="/assets/spotlight_8a915118.PNG" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/aistudio/image_ddc5347f.png" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/aistudio/image_076ee3c2.png" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/aistudio/image_348bcf08.png" fetchpriority="high" />
+    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap"
+      href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Noto+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     <script>
       (function () {
         try {
           var saved = localStorage.getItem('vvd_theme');
-          var isDark =
-            saved === 'dark'
-              ? true
-              : saved === 'light'
-                ? false
-                : window.matchMedia &&
-                  window.matchMedia('(prefers-color-scheme: dark)').matches;
-          document.documentElement.classList.toggle('dark', !!isDark);
+          var isDark = saved === 'dark';
+          document.documentElement.classList.toggle('dark', isDark);
         } catch (e) {
-          var prefersDark =
-            window.matchMedia &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches;
-          document.documentElement.classList.toggle('dark', !!prefersDark);
+          document.documentElement.classList.toggle('dark', false);
         }
       })();
     </script>
   </head>
-  <body class="bg-[#ffffff] text-[#141413] dark:bg-[#0e0e0d] dark:text-[#ededeb] antialiased selection:bg-[#141413]/12 selection:text-[#141413] dark:selection:bg-[#ededeb]/20 dark:selection:text-[#ededeb]">
-    <!-- Built by Vishvajeet — semantic HTML, clean CSS, and quiet details. -->
+  <body class="min-h-full bg-[#e1dcc3] text-[#211c17] dark:bg-[#0e0e0d] dark:text-[#ededeb] antialiased selection:bg-[#570b0b]/15 selection:text-[#211c17] dark:selection:bg-[#ededeb]/20 dark:selection:text-[#ededeb]">
+    <!-- Built by Vishvajeet — semantic HTML, archival craft, and quiet details. -->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -4,8 +4,8 @@
 
 @layer base {
   :root {
-    /* Typography — Geist + Geist Mono + Caveat */
-    --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
+    /* Typography — Satoshi + Noto Sans (Devanagari) + Instrument Serif + Geist Mono */
+    --font-sans: 'Satoshi', 'Noto Sans', -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
     --font-serif: 'Instrument Serif', Georgia, serif;
     --font-hand: 'Caveat', cursive;
@@ -14,57 +14,58 @@
     --frame-max-w: 48rem; /* 768px */
     --radius-sm: 4px;
     --radius-md: 8px;
-    --radius-lg: 23.2px;
+    --radius-lg: 20px;
 
     /* Motion System */
     --motion-fast: 180ms;
-    --motion-base: 220ms;
-    --motion-slow: 280ms;
+    --motion-base: 240ms;
+    --motion-slow: 360ms;
     --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* Crisp Light Theme — Single Cobalt Primary Accent + Glass Cursor Tokens */
-    --bg-canvas: #ffffff;
-    --bg-header: #ffffff;
-    --bg-surface: #ffffff;
-    --bg-secondary: #f4f4f5;
-    --bg-muted: #f5f5f5;
-    --bg-section-bar: rgba(244, 244, 245, 0.45);
-    --bg-footer: #ffffff;
-    --text-primary: #0a0a0a;
-    --text-secondary: #52525b;
-    --text-muted: #666666;
-    --text-faint: #8c8c8c;
-    --accent: #141413;
-    --accent-hover: #000000;
-    --accent-ink: #fafaf9;
-    --accent-soft: rgba(20, 20, 19, 0.06);
-    --accent-warm: #52525b;
-    --accent-mint: #141413;
-    --border-subtle: #e5e5e3;
-    --border-strong: #c8c7c2;
-    --focus-ring: #141413;
+    /* Archival Warm Parchment Light Theme (matching ayuzhk.vercel.app) */
+    --bg-canvas: #e1dcc3;
+    --bg-header: #e1dcc3;
+    --bg-surface: #e8e3cf;
+    --bg-secondary: #d8d2b8;
+    --bg-muted: #dfd9be;
+    --bg-paper-bright: #f5efe0;
+    --bg-section-bar: rgba(216, 210, 184, 0.45);
+    --bg-footer: #d8d2b8;
+    --text-primary: #211c17;
+    --text-secondary: #473c39;
+    --text-muted: #5b4f4b;
+    --text-faint: #7c6d67;
+    --accent: #570b0b;
+    --accent-hover: #3f0808;
+    --accent-ink: #f5efe0;
+    --accent-soft: rgba(87, 11, 11, 0.08);
+    --accent-warm: #5b4f4b;
+    --accent-mint: #211c17;
+    --border-subtle: rgba(33, 28, 23, 0.14);
+    --border-strong: rgba(33, 28, 23, 0.28);
+    --focus-ring: #570b0b;
 
     /* Light Liquid-Glass Cursor Tokens */
-    --glass-fill: rgba(16, 16, 14, 0.72);
+    --glass-fill: rgba(33, 28, 23, 0.82);
     --glass-bright: 1.04;
-    --glass-sat: 1.85;
-    --glass-sheen: rgba(255, 255, 255, 0.28);
-    --glass-rim: rgba(255, 255, 255, 0.34);
-    --glass-spec: rgba(255, 255, 255, 0.68);
-    --glass-spec-low: rgba(255, 255, 255, 0.28);
-    --glass-glow: rgba(255, 255, 255, 0.08);
-    --glass-drop: rgba(0, 0, 0, 0.34);
-    --cursor-ink: #f6f6f3;
-    --cursor-accent: #f4f4f1;
+    --glass-sat: 1.6;
+    --glass-sheen: rgba(245, 239, 224, 0.24);
+    --glass-rim: rgba(245, 239, 224, 0.32);
+    --glass-spec: rgba(245, 239, 224, 0.6);
+    --glass-spec-low: rgba(245, 239, 224, 0.22);
+    --glass-glow: rgba(245, 239, 224, 0.08);
+    --glass-drop: rgba(33, 28, 23, 0.32);
+    --cursor-ink: #f5efe0;
+    --cursor-accent: #f5efe0;
 
     /* Tactile Folder Tokens */
-    --folder-back: #e2e1db;
-    --folder-front-a: #f7f6f2;
-    --folder-front-b: #e7e6e0;
-    --folder-glyph: #aaa9a2;
-    --folder-lip: rgba(255, 255, 255, 0.85);
-    --folder-rim: rgba(0, 0, 0, 0.06);
-    --folder-shadow: rgba(0, 0, 0, 0.09);
+    --folder-back: #cfc8ab;
+    --folder-front-a: #f0eadd;
+    --folder-front-b: #dfd9be;
+    --folder-glyph: #7c6d67;
+    --folder-lip: rgba(255, 255, 255, 0.55);
+    --folder-rim: rgba(33, 28, 23, 0.12);
+    --folder-shadow: rgba(33, 28, 23, 0.14);
     color-scheme: light;
   }
 
@@ -89,21 +90,22 @@
     --bg-surface: #191918;
     --bg-secondary: #232321;
     --bg-muted: #232321;
+    --bg-paper-bright: #2a2926;
     --bg-section-bar: rgba(255, 255, 255, 0.02);
     --bg-footer: #0e0e0d;
     --text-primary: #ededeb;
     --text-secondary: #c9c8c3;
     --text-muted: #8f8e88;
     --text-faint: #73726d;
-    --accent: #ededeb;
-    --accent-hover: #ffffff;
+    --accent: #e1dcc3;
+    --accent-hover: #f5efe0;
     --accent-ink: #0e0e0d;
-    --accent-soft: rgba(237, 237, 235, 0.10);
+    --accent-soft: rgba(225, 220, 195, 0.12);
     --accent-warm: #c9c8c3;
     --accent-mint: #ededeb;
     --border-subtle: #242422;
     --border-strong: #3a3a37;
-    --focus-ring: #ededeb;
+    --focus-ring: #e1dcc3;
 
     /* Dark Liquid-Glass Cursor Tokens */
     --glass-fill: rgba(34, 34, 32, 0.52);
@@ -2120,7 +2122,11 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   .cosmic-spin-slow,
   .vd-accordion,
   .vd-modal-backdrop,
-  .vd-modal-panel {
+  .vd-modal-panel,
+  .archival-fade-up,
+  .archival-hand-left,
+  .archival-hand-right,
+  .archival-plinth-rise {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -2128,6 +2134,128 @@ footer[data-dreaming='true'] .star-twinkle-anim {
     filter: none !important;
     transform: none !important;
     stroke-dashoffset: 0 !important;
+  }
+}
+
+/* =====================================================================
+   ARCHIVAL PARCHMENT PORTFOLIO — Keyframes, Grain & Artwork Helpers
+   ===================================================================== */
+
+.archival-paper-grain {
+  position: relative;
+}
+
+.archival-paper-grain::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.038;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+}
+
+.dark .archival-paper-grain::before {
+  opacity: 0.025;
+}
+
+.archival-fade-up {
+  animation: archival-fade-up 820ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.archival-fade-up-delay-1 {
+  animation: archival-fade-up 820ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
+}
+
+.archival-fade-up-delay-2 {
+  animation: archival-fade-up 860ms cubic-bezier(0.22, 1, 0.36, 1) 220ms both;
+}
+
+.archival-hand-left {
+  animation: archival-hand-left 1050ms cubic-bezier(0.19, 1, 0.22, 1) 120ms both;
+}
+
+.archival-hand-right {
+  animation: archival-hand-right 1050ms cubic-bezier(0.19, 1, 0.22, 1) 120ms both;
+}
+
+.archival-plinth-rise {
+  animation: archival-fade-up 900ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+/* Dark-mode ink balance for transparent Renaissance artwork (preserve natural flesh tones) */
+.archival-ink-art {
+  transition: filter 400ms ease, opacity 400ms ease;
+}
+
+.dark .archival-ink-art {
+  filter: brightness(0.88) contrast(1.06) saturate(0.92);
+}
+
+.dark .archival-hands-art {
+  filter: brightness(0.86) contrast(1.05) saturate(0.94);
+}
+
+.dark .archival-plinth-art {
+  filter: brightness(0.78) contrast(1.08) saturate(0.86);
+}
+
+.dark .archival-cloud-art {
+  filter: brightness(0.32) contrast(1.15) saturate(0.6);
+}
+
+/* Tactile Atlas Work Folder variables */
+:root {
+  --folder-back: #cfc8ab;
+  --folder-inside-top: #c8c0a0;
+  --folder-inside-bottom: #b3aa8a;
+  --folder-front-top: #efeadd;
+  --folder-front-bottom: #dfd9be;
+  --folder-tab-ink: #473c39;
+  --folder-paper: #f5efe0;
+}
+
+.dark {
+  --folder-back: #2b2926;
+  --folder-inside-top: #262421;
+  --folder-inside-bottom: #1b1917;
+  --folder-front-top: #383530;
+  --folder-front-bottom: #262420;
+  --folder-tab-ink: #d9d2bc;
+  --folder-paper: #e8e1cc;
+}
+
+@keyframes archival-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes archival-hand-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-26px, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes archival-hand-right {
+  from {
+    opacity: 0;
+    transform: translate3d(26px, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
