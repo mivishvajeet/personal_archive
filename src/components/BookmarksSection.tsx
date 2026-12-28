@@ -31,34 +31,19 @@ export const BookmarksSection: React.FC<BookmarksSectionProps> = ({
       aria-label="Bookmarks and saved links"
       className="archival-fade-up space-y-10 sm:space-y-12"
     >
-      {/* Seamless Full-Width Background Artwork — smooth vertical + radial CSS gradient masks dissolve all edges into var(--bg-canvas) */}
-      <div>
-        <div className="archival-merge-mask-y relative left-1/2 -translate-x-1/2 w-screen h-[clamp(260px,38vw,540px)] overflow-hidden">
-          <img
-            src="/art/socrates-wide.webp"
-            alt="The Death of Socrates painting by Jacques-Louis David"
-            width={2160}
-            height={780}
-            loading="lazy"
-            decoding="async"
-            className="archival-merge-plate block h-full w-full object-cover object-[50%_44%]"
-          />
-        </div>
+      {/* Minimal Centered Editorial Title */}
+      <header className="mx-auto max-w-2xl text-center space-y-2.5 pt-2">
+        <p className="font-mono-code text-[10.5px] uppercase tracking-[0.18em] text-[var(--accent)]/85">
+          Bookmarks
+        </p>
 
-        {/* Centered Editorial Title — directly meets faded bottom edge with no gap or divider */}
-        <header className="relative z-10 mx-auto -mt-10 sm:-mt-16 md:-mt-24 max-w-2xl text-center space-y-2.5">
-          <p className="font-mono-code text-[10.5px] uppercase tracking-[0.18em] text-[var(--accent)]/85">
-            Bookmarks
-          </p>
-
-          <h2 className="font-sans text-[34px] sm:text-[48px] font-medium leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)]">
-            Links worth{' '}
-            <span className="font-serif-editorial italic font-normal tracking-[-0.015em] underline decoration-[var(--accent)]/55 decoration-[1.5px] underline-offset-[6px]">
-              keeping
-            </span>
-          </h2>
-        </header>
-      </div>
+        <h2 className="font-sans text-[34px] sm:text-[48px] font-medium leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)]">
+          Links worth{' '}
+          <span className="font-serif-editorial italic font-normal tracking-[-0.015em] underline decoration-[var(--accent)]/55 decoration-[1.5px] underline-offset-[6px]">
+            keeping
+          </span>
+        </h2>
+      </header>
 
       {/* Minimal Filter Tabs */}
       <div

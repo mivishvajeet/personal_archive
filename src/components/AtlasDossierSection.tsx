@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, CodeXml, Sparkles } from 'lucide-react';
 
 interface AtlasDossierSectionProps {
@@ -7,6 +7,17 @@ interface AtlasDossierSectionProps {
   onOpenTech: () => void;
   onOpenVisuals: () => void;
 }
+
+/**
+ * Spring physics tuned to feel like heavy archival paper inside an oxblood dossier:
+ * - Opening: slight elastic overshoot with staggered flap → card 01 → card 02 choreography
+ * - Closing: crisp settled tuck with reverse card 02 → card 01 → flap choreography
+ */
+const SPRING_OPEN_CARD = 'cubic-bezier(0.22, 1.38, 0.44, 1)';
+const SPRING_CLOSE_CARD = 'cubic-bezier(0.32, 0.72, 0.24, 1)';
+const SPRING_OPEN_FLAP = 'cubic-bezier(0.22, 1.28, 0.46, 1)';
+const SPRING_CLOSE_FLAP = 'cubic-bezier(0.34, 0.78, 0.28, 1)';
+const SPRING_HOVER = 'cubic-bezier(0.22, 1.32, 0.44, 1)';
 
 /**
  * Exact reference Selected Work composition:
@@ -22,6 +33,31 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
   onOpenVisuals,
 }) => {
   const [folderOpen, setFolderOpen] = useState(false);
+  const [hoveredCard, setHoveredCard] = useState<'tech' | 'visuals' | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const clearCloseTimer = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  const handleEnter = () => {
+    clearCloseTimer();
+    setFolderOpen(true);
+  };
+
+  const handleLeave = () => {
+    clearCloseTimer();
+    setHoveredCard(null);
+    closeTimerRef.current = window.setTimeout(() => {
+      setFolderOpen(false);
+      closeTimerRef.current = null;
+    }, 140);
+  };
+
+  useEffect(() => () => clearCloseTimer(), []);
 
   return (
     <section
@@ -87,14 +123,14 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
         </header>
       </div>
 
-      {/* Kneeling Classical Figure + Proportionally Locked Crimson Work Folder */}
-      <div className="relative flex w-full justify-center px-0 sm:px-6 pt-[54%] sm:pt-[34%] md:pt-[250px] lg:pt-[280px] -mb-3 sm:-mb-6">
+      {/* Kneeling Classical Figure + Folder Gripped Between Foreground Fingers (matching reference) */}
+      <div className="relative flex w-full justify-center px-0 sm:px-6 pt-[52%] sm:pt-[34%] md:pt-[225px] lg:pt-[255px] -mb-3 sm:-mb-6">
         <div
           className="relative w-[124%] min-w-[490px] sm:w-full sm:min-w-0 sm:max-w-[540px] md:max-w-[660px] lg:max-w-[780px] shrink-0 aspect-[1024/682]"
-          onMouseEnter={() => setFolderOpen(true)}
-          onMouseLeave={() => setFolderOpen(false)}
+          onMouseEnter={handleEnter}
+          onMouseLeave={handleLeave}
         >
-          {/* Classical Kneeling Figure (/art/atlas-plinth.webp — native 1024x682) */}
+          {/* Layer 0: Full Classical Kneeling Figure (/art/atlas-plinth.webp — 1024x682) */}
           <img
             src="/art/atlas-plinth.webp"
             alt="Kneeling classical figure raising both hands to hold the work archive folder"
@@ -105,9 +141,16 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
             className="archival-plinth-art pointer-events-none select-none absolute inset-0 z-0 h-full w-full object-contain opacity-95"
           />
 
-          {/* Crimson Folder Cradled Directly Between Both Cupped Palms Above Head */}
-          <div className="absolute left-[50.1%] bottom-[88.5%] z-10 w-[36.5%] sm:w-[32.6%] -translate-x-1/2 aspect-[201.6/176.4] [perspective:900px]">
-
+          {/* Layer 10: Deep Oxblood Crimson Folder Gripped Between Both Hands (exact 1.207 reference aspect) */}
+          <div
+            className="absolute left-[50.1%] bottom-[87.2%] z-10 w-[35.8%] -translate-x-1/2 aspect-[210/174] [perspective:950px] [transform-style:preserve-3d] will-change-transform motion-reduce:transition-none"
+            style={{
+              transform: folderOpen ? 'translateY(-1.8%)' : 'translateY(0%)',
+              transitionProperty: 'transform',
+              transitionDuration: folderOpen ? '500ms' : '360ms',
+              transitionTimingFunction: folderOpen ? SPRING_OPEN_FLAP : SPRING_CLOSE_FLAP,
+            }}
+          >
             {/* Back Plate + Tab ("Work") — Exact Oxblood Crimson */}
             <button
               type="button"
@@ -117,8 +160,13 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
               className="absolute inset-0 z-[4] cursor-pointer bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]"
             >
               <svg
-                viewBox="0 0 201.6 176.4"
-                className="h-full w-full drop-shadow-[0_10px_20px_rgba(24,18,16,0.22)]"
+                viewBox="0 0 210 174"
+                className="h-full w-full transition-[filter] duration-500 ease-out"
+                style={{
+                  filter: folderOpen
+                    ? 'drop-shadow(0 16px 26px rgba(24, 18, 16, 0.28))'
+                    : 'drop-shadow(0 8px 18px rgba(24, 18, 16, 0.2))',
+                }}
                 aria-hidden="true"
               >
                 <defs>
@@ -128,100 +176,183 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
                   </linearGradient>
                 </defs>
                 <path
-                  d="M 0 28.8 Q 0 18 10.8 18 L 98.82 18 C 112.32 18 112.32 0 125.82 0 L 159.3 0 C 172.8 0 172.8 18 186.3 18 L 190.8 18 Q 201.6 18 201.6 28.8 L 201.6 165.6 Q 201.6 176.4 190.8 176.4 L 10.8 176.4 Q 0 176.4 0 165.6 Z"
+                  d="M 0 30 Q 0 18 12 18 L 106 18 C 120 18 120 0 134 0 L 166 0 C 180 0 180 18 194 18 L 198 18 Q 210 18 210 30 L 210 162 Q 210 174 198 174 L 12 174 Q 0 174 0 162 Z"
                   fill="url(#atlasCrimsonBack)"
                 />
               </svg>
               <span
-                className="pointer-events-none absolute top-[1.5%] left-[57%] w-[28%] text-center font-sans font-semibold leading-none tracking-[-0.01em] text-[clamp(7px,1.05vw,11px)]"
+                className="pointer-events-none absolute top-[2.4%] left-[57%] w-[28.5%] text-center font-sans font-semibold leading-none tracking-[-0.01em] text-[clamp(8px,1.05vw,12px)]"
                 style={{ color: 'var(--folder-tab-ink)' }}
               >
                 Work
               </span>
             </button>
 
-            {/* Cream Paper Card 01 — Tech (Proportional to folder, fans smoothly left-up) */}
-            <button
-              type="button"
-              onClick={onOpenTech}
-              aria-label="Open Tech Archive"
-              className="absolute left-1/2 bottom-[10%] z-[6] flex h-[82%] w-[56%] -translate-x-1/2 flex-col justify-between rounded-[6px] border border-[#211c17]/12 bg-[#f0eadd] p-[6%] text-left text-[#211c17] shadow-[0_12px_26px_-10px_rgba(33,28,23,0.34)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer hover:z-[25] hover:border-[#570b0b]/45"
-              style={{
-                transform: folderOpen
-                  ? 'translate(-72%, -58%) rotate(-12deg)'
-                  : 'translate(-12%, -10%) rotate(-3.5deg)',
-              }}
-            >
-              <div className="flex items-start justify-between gap-1">
-                <span className="font-sans font-medium uppercase tracking-[0.12em] text-[#570b0b]/85 tabular-nums text-[clamp(6px,0.85vw,9.5px)]">
-                  01
-                </span>
-                <span className="inline-flex h-[clamp(12px,1.8vw,20px)] w-[clamp(12px,1.8vw,20px)] items-center justify-center rounded-full border border-[#211c17]/20 text-[#570b0b] shrink-0">
-                  <CodeXml className="h-[58%] w-[58%]" aria-hidden="true" />
-                </span>
-              </div>
-
-              <div className="space-y-[3%]">
-                <span className="block h-px w-full bg-[#211c17]/15" aria-hidden="true" />
-                <span className="block font-serif-editorial italic leading-[1.05] text-[#211c17] text-[clamp(9px,1.5vw,16px)]">
-                  Tech
-                </span>
-                <span className="hidden sm:block font-sans leading-[1.28] text-[#211c17]/65 text-[clamp(6.5px,0.85vw,9.5px)]">
-                  {techCount} featured builds
-                </span>
-              </div>
-            </button>
-
-            {/* Cream Paper Card 02 — Off the Rack (Proportional to folder, fans smoothly right-up) */}
+            {/* Cream Paper Card 02 — Off the Rack (Back-Left: peeks higher showing "02", fans smoothly left-up when open) */}
             <button
               type="button"
               onClick={onOpenVisuals}
+              onMouseEnter={() => setHoveredCard('visuals')}
+              onMouseLeave={() => setHoveredCard(null)}
+              onFocus={() => {
+                handleEnter();
+                setHoveredCard('visuals');
+              }}
+              onBlur={() => setHoveredCard(null)}
               aria-label="Open Off the Rack archive"
-              className="absolute left-1/2 bottom-[10%] z-[7] flex h-[82%] w-[56%] -translate-x-1/2 flex-col justify-between rounded-[6px] border border-[#211c17]/12 bg-[#f5efe0] p-[6%] text-left text-[#211c17] shadow-[0_12px_26px_-10px_rgba(33,28,23,0.34)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer hover:z-[25] hover:border-[#570b0b]/45"
+              className={`absolute left-1/2 bottom-[13%] flex h-[71%] w-[54%] flex-col justify-between rounded-[clamp(5px,0.65vw,8px)] border bg-[#f5f1e6] p-[6%] text-left text-[#211c17] cursor-pointer will-change-transform motion-reduce:transition-none ${
+                hoveredCard === 'visuals'
+                  ? 'z-[14] border-[#570b0b]/45'
+                  : 'z-[6] border-[#211c17]/10'
+              }`}
               style={{
+                transformOrigin: '65% 90%',
                 transform: folderOpen
-                  ? 'translate(72%, -62%) rotate(11deg)'
-                  : 'translate(14%, -13%) rotate(4deg)',
+                  ? hoveredCard === 'visuals'
+                    ? 'translate(-95%, -64%) rotate(-5deg) scale(1.05)'
+                    : 'translate(-91%, -54%) rotate(-8deg) scale(1)'
+                  : 'translate(-85%, 0%) rotate(-3deg) scale(1)',
+                boxShadow:
+                  hoveredCard === 'visuals'
+                    ? '0 22px 36px -12px rgba(33, 28, 23, 0.38)'
+                    : folderOpen
+                      ? '0 14px 26px -10px rgba(33, 28, 23, 0.3)'
+                      : '0 4px 12px -8px rgba(33, 28, 23, 0.24)',
+                transitionProperty: 'transform, box-shadow, border-color',
+                transitionDuration:
+                  hoveredCard === 'visuals' ? '340ms' : folderOpen ? '580ms' : '320ms',
+                transitionDelay:
+                  hoveredCard === 'visuals' ? '0ms' : folderOpen ? '55ms' : '35ms',
+                transitionTimingFunction:
+                  hoveredCard === 'visuals'
+                    ? SPRING_HOVER
+                    : folderOpen
+                      ? SPRING_OPEN_CARD
+                      : SPRING_CLOSE_CARD,
               }}
             >
-              <div className="flex items-start justify-between gap-1">
-                <span className="font-sans font-medium uppercase tracking-[0.12em] text-[#570b0b]/85 tabular-nums text-[clamp(6px,0.85vw,9.5px)]">
+              <div className="flex items-center justify-between gap-1">
+                <span className="font-mono-code font-medium tracking-[0.06em] text-[#211c17]/80 tabular-nums text-[clamp(7px,0.85vw,10.5px)]">
                   02
                 </span>
-                <span className="inline-flex h-[clamp(12px,1.8vw,20px)] w-[clamp(12px,1.8vw,20px)] items-center justify-center rounded-full border border-[#211c17]/20 text-[#570b0b] shrink-0">
-                  <Sparkles className="h-[58%] w-[58%]" aria-hidden="true" />
-                </span>
+                <Sparkles
+                  className={`h-[clamp(9px,1.05vw,12px)] w-[clamp(9px,1.05vw,12px)] text-[#570b0b]/65 shrink-0 transition-opacity duration-200 ${
+                    folderOpen ? 'opacity-100' : 'opacity-0'
+                  }`}
+                  strokeWidth={1.65}
+                  aria-hidden="true"
+                />
               </div>
 
               <div className="space-y-[3%]">
-                <span className="block h-px w-full bg-[#211c17]/15" aria-hidden="true" />
-                <span className="block font-serif-editorial italic leading-[1.05] text-[#211c17] text-[clamp(8px,1.25vw,14px)]">
+                <span className="block h-px w-full bg-[#211c17]/14" aria-hidden="true" />
+                <span className="block font-serif-editorial italic leading-[1.05] text-[#211c17] text-[clamp(9px,1.3vw,15px)]">
                   Off the Rack
                 </span>
-                <span className="hidden sm:block font-sans leading-[1.28] text-[#211c17]/65 text-[clamp(6.5px,0.85vw,9.5px)]">
+                <span className="hidden sm:block font-sans leading-[1.2] text-[#211c17]/60 text-[clamp(6.5px,0.75vw,9px)]">
                   {visualsCount} frames &amp; rooms
                 </span>
               </div>
             </button>
 
-            {/* Front Flap — Exact Deep Oxblood Crimson Gradient with Smooth 3D Hinge */}
+            {/* Cream Paper Card 01 — Tech (Front-Right: peeks showing "01" + "</>", fans smoothly right-up when open) */}
+            <button
+              type="button"
+              onClick={onOpenTech}
+              onMouseEnter={() => setHoveredCard('tech')}
+              onMouseLeave={() => setHoveredCard(null)}
+              onFocus={() => {
+                handleEnter();
+                setHoveredCard('tech');
+              }}
+              onBlur={() => setHoveredCard(null)}
+              aria-label="Open Tech Archive"
+              className={`absolute left-1/2 bottom-[11%] flex h-[68%] w-[54%] flex-col justify-between rounded-[clamp(5px,0.65vw,8px)] border bg-[#f1ede0] p-[6%] text-left text-[#211c17] cursor-pointer will-change-transform motion-reduce:transition-none ${
+                hoveredCard === 'tech'
+                  ? 'z-[14] border-[#570b0b]/45'
+                  : 'z-[7] border-[#211c17]/10'
+              }`}
+              style={{
+                transformOrigin: '35% 90%',
+                transform: folderOpen
+                  ? hoveredCard === 'tech'
+                    ? 'translate(-5%, -60%) rotate(4.5deg) scale(1.05)'
+                    : 'translate(-9%, -50%) rotate(7deg) scale(1)'
+                  : 'translate(-15%, 0%) rotate(2.2deg) scale(1)',
+                boxShadow:
+                  hoveredCard === 'tech'
+                    ? '0 22px 36px -12px rgba(33, 28, 23, 0.38)'
+                    : folderOpen
+                      ? '0 14px 26px -10px rgba(33, 28, 23, 0.3)'
+                      : '0 4px 12px -8px rgba(33, 28, 23, 0.24)',
+                transitionProperty: 'transform, box-shadow, border-color',
+                transitionDuration:
+                  hoveredCard === 'tech' ? '340ms' : folderOpen ? '620ms' : '290ms',
+                transitionDelay:
+                  hoveredCard === 'tech' ? '0ms' : folderOpen ? '105ms' : '0ms',
+                transitionTimingFunction:
+                  hoveredCard === 'tech'
+                    ? SPRING_HOVER
+                    : folderOpen
+                      ? SPRING_OPEN_CARD
+                      : SPRING_CLOSE_CARD,
+              }}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="font-mono-code font-medium tracking-[0.06em] text-[#211c17]/80 tabular-nums text-[clamp(7px,0.85vw,10.5px)]">
+                  01
+                </span>
+                <CodeXml
+                  className="h-[clamp(9px,1.15vw,13px)] w-[clamp(9px,1.15vw,13px)] text-[#211c17]/70 shrink-0"
+                  strokeWidth={1.65}
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div className="space-y-[3%]">
+                <span className="block h-px w-full bg-[#211c17]/14" aria-hidden="true" />
+                <span className="block font-serif-editorial italic leading-[1.05] text-[#211c17] text-[clamp(9.5px,1.45vw,16px)]">
+                  Tech
+                </span>
+                <span className="hidden sm:block font-sans leading-[1.2] text-[#211c17]/60 text-[clamp(6.5px,0.75vw,9px)]">
+                  {techCount} featured builds
+                </span>
+              </div>
+            </button>
+
+            {/* Front Flap — Clean Deep Oxblood Crimson Pocket (exact 63.8% reference height, zero clutter text) */}
             <button
               type="button"
               aria-hidden="true"
               tabIndex={-1}
               onClick={() => setFolderOpen((prev) => !prev)}
-              className="pointer-events-auto absolute inset-x-0 bottom-0 z-[15] h-[63%] origin-bottom rounded-[clamp(6px,1vw,11px)] border border-white/10 shadow-[0_14px_28px_-14px_rgba(33,12,12,0.55),inset_0_1px_0_rgba(255,255,255,0.16)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer flex items-end justify-center pb-[7%]"
+              className="pointer-events-auto absolute inset-x-0 bottom-0 z-[15] h-[63.8%] origin-bottom rounded-[clamp(7px,1vw,12px)] border border-white/8 cursor-pointer will-change-transform motion-reduce:transition-none"
               style={{
                 background:
                   'linear-gradient(180deg, var(--folder-front-top), var(--folder-front-bottom))',
-                transform: folderOpen ? 'rotateX(-34deg)' : 'rotateX(0deg)',
+                transform: folderOpen ? 'rotateX(-38deg)' : 'rotateX(0deg)',
+                boxShadow: folderOpen
+                  ? '0 20px 34px -12px rgba(24, 10, 10, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.18)'
+                  : '0 12px 24px -12px rgba(33, 12, 12, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14)',
+                transitionProperty: 'transform, box-shadow',
+                transitionDuration: folderOpen ? '500ms' : '360ms',
+                transitionDelay: folderOpen ? '0ms' : '75ms',
+                transitionTimingFunction: folderOpen ? SPRING_OPEN_FLAP : SPRING_CLOSE_FLAP,
               }}
-            >
-              <span className="font-sans font-medium uppercase tracking-[0.2em] text-white/65 text-[clamp(5.5px,0.75vw,8.5px)]">
-                {folderOpen ? 'Select ↑' : 'Open'}
-              </span>
-            </button>
+            />
           </div>
+
+          {/* Layer 20: Foreground Sculpted Hands & Gripping Fingers Overlay (/art/atlas-hands-front.webp) */}
+          <img
+            src="/art/atlas-hands-front.webp"
+            alt=""
+            width={1024}
+            height={682}
+            loading="lazy"
+            decoding="async"
+            aria-hidden="true"
+            className="archival-plinth-art pointer-events-none select-none absolute inset-0 z-[20] h-full w-full object-contain opacity-95"
+          />
         </div>
       </div>
     </section>

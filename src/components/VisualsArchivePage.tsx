@@ -122,8 +122,21 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
           </button>
         </div>
 
-        {/* Masthead */}
-        <header className="py-12 sm:py-16">
+        {/* Seamless Full-Width Hero Artwork for Dossier 02 · Off the Rack */}
+        <div className="archival-merge-mask-y relative left-1/2 -translate-x-1/2 w-screen h-[clamp(260px,38vw,540px)] overflow-hidden">
+          <img
+            src="/art/socrates-wide.webp"
+            alt="The Death of Socrates painting by Jacques-Louis David"
+            width={2160}
+            height={780}
+            loading="eager"
+            decoding="async"
+            className="archival-merge-plate block h-full w-full object-cover object-[50%_44%]"
+          />
+        </div>
+
+        {/* Masthead — gently rises into the faded bottom edge with no gap or divider */}
+        <header className="relative z-10 -mt-10 sm:-mt-16 md:-mt-24 pb-12 sm:pb-16">
           <div className="max-w-3xl space-y-5">
             <div className="flex items-center gap-2.5">
               <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
@@ -147,9 +160,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
         <div
           role="tablist"
           aria-label="Creative archive rooms"
-          className={`flex flex-wrap items-center gap-x-7 gap-y-3 pb-5 border-b ${
-            tab === 'bookmarks' ? 'border-transparent' : 'border-[var(--border-subtle)]'
-          }`}
+          className="flex flex-wrap items-center gap-x-7 gap-y-3 pb-5 border-b border-[var(--border-subtle)]"
         >
           {TABS.map((item) => {
             const active = tab === item.id;
@@ -178,7 +189,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
         </div>
 
         {/* Tab Panels */}
-        <div className={tab === 'bookmarks' ? 'pt-0' : 'pt-10 sm:pt-12'}>
+        <div className="pt-10 sm:pt-12">
           {tab === 'gallery' && (
             <section aria-label="Photography gallery" className="archival-fade-up space-y-8">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
