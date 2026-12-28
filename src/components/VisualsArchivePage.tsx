@@ -147,7 +147,9 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
         <div
           role="tablist"
           aria-label="Creative archive rooms"
-          className="flex flex-wrap items-center gap-x-7 gap-y-3 pb-5 border-b border-[var(--border-subtle)]"
+          className={`flex flex-wrap items-center gap-x-7 gap-y-3 pb-5 border-b ${
+            tab === 'bookmarks' ? 'border-transparent' : 'border-[var(--border-subtle)]'
+          }`}
         >
           {TABS.map((item) => {
             const active = tab === item.id;
@@ -176,7 +178,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
         </div>
 
         {/* Tab Panels */}
-        <div className="pt-10 sm:pt-12">
+        <div className={tab === 'bookmarks' ? 'pt-0' : 'pt-10 sm:pt-12'}>
           {tab === 'gallery' && (
             <section aria-label="Photography gallery" className="archival-fade-up space-y-8">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
