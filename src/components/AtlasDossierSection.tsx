@@ -88,15 +88,15 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
       </div>
 
       {/* Kneeling Classical Figure + Proportionally Locked Crimson Work Folder */}
-      <div className="relative flex w-full justify-center px-0.5 sm:px-6 pt-[44%] sm:pt-[34%] md:pt-[250px] lg:pt-[280px] -mb-3 sm:-mb-6">
+      <div className="relative flex w-full justify-center px-0 sm:px-6 pt-[54%] sm:pt-[34%] md:pt-[250px] lg:pt-[280px] -mb-3 sm:-mb-6">
         <div
-          className="relative w-full max-w-[440px] sm:max-w-[540px] md:max-w-[660px] lg:max-w-[780px] aspect-[1024/682]"
+          className="relative w-[124%] min-w-[490px] sm:w-full sm:min-w-0 sm:max-w-[540px] md:max-w-[660px] lg:max-w-[780px] shrink-0 aspect-[1024/682]"
           onMouseEnter={() => setFolderOpen(true)}
           onMouseLeave={() => setFolderOpen(false)}
         >
-          {/* Classical Kneeling Figure (/art/atlas-plinth.png — native 1024x682) */}
+          {/* Classical Kneeling Figure (/art/atlas-plinth.webp — native 1024x682) */}
           <img
-            src="/art/atlas-plinth.png"
+            src="/art/atlas-plinth.webp"
             alt="Kneeling classical figure raising both hands to hold the work archive folder"
             width={1024}
             height={682}
@@ -106,7 +106,7 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
           />
 
           {/* Crimson Folder Cradled Directly Between Both Cupped Palms Above Head */}
-          <div className="absolute left-[50.1%] bottom-[88.5%] z-10 w-[32.6%] -translate-x-1/2 aspect-[201.6/176.4] [perspective:900px]">
+          <div className="absolute left-[50.1%] bottom-[88.5%] z-10 w-[36.5%] sm:w-[32.6%] -translate-x-1/2 aspect-[201.6/176.4] [perspective:900px]">
 
             {/* Back Plate + Tab ("Work") — Exact Oxblood Crimson */}
             <button

@@ -31,22 +31,22 @@ export const BookmarksSection: React.FC<BookmarksSectionProps> = ({
       aria-label="Bookmarks and saved links"
       className="archival-fade-up space-y-10 sm:space-y-12"
     >
-      {/* Frameless Merged Hero Painting — dissolves organically into canvas in light & dark themes */}
-      <div className="space-y-6 sm:space-y-8">
-        <div className="relative mx-auto w-full max-w-[860px]">
+      {/* Seamless Full-Width Background Artwork — CSS mask on container fades all edges into var(--bg-canvas) */}
+      <div>
+        <div className="archival-merge-mask relative left-1/2 -translate-x-1/2 w-screen h-[clamp(220px,35vw,520px)] overflow-hidden">
           <img
-            src="/assets/aistudio/image_c9ed0a52.png"
+            src="/art/socrates-wide.webp"
             alt="The Death of Socrates painting by Jacques-Louis David"
-            width={1200}
-            height={788}
+            width={2160}
+            height={780}
             loading="lazy"
             decoding="async"
-            className="archival-merge-plate block w-full h-auto max-h-[300px] sm:max-h-[420px] object-cover object-[50%_38%]"
+            className="archival-merge-plate block h-full w-full object-cover object-[50%_42%]"
           />
         </div>
 
-        {/* Centered Editorial Title */}
-        <header className="mx-auto max-w-2xl text-center space-y-2.5">
+        {/* Centered Editorial Title — directly meets faded bottom edge with no gap or divider */}
+        <header className="relative z-10 mx-auto -mt-8 sm:-mt-14 md:-mt-20 max-w-2xl text-center space-y-2.5">
           <p className="font-mono-code text-[10.5px] uppercase tracking-[0.18em] text-[var(--accent)]/85">
             Bookmarks
           </p>

@@ -21,10 +21,10 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
       aria-label="Introduction"
       className="relative z-20 h-[100svh] min-h-[600px] max-h-[1440px] w-full overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]"
     >
-      {/* Centered Identity — Matched to reference sky position (desktop md+) and lowered on mobile */}
+      {/* Centered Identity — Matched to reference sky position (desktop md+) and lowered close above hands on mobile */}
       <div
         id="home"
-        className="pointer-events-auto absolute inset-x-0 top-[27%] sm:top-[22%] md:top-[29%] lg:top-[28.5%] xl:top-[28%] z-30 flex justify-center px-4"
+        className="pointer-events-auto absolute inset-x-0 top-[33%] sm:top-[27%] md:top-[29%] lg:top-[28.5%] xl:top-[28%] z-30 flex justify-center px-4"
       >
         <div className="archival-fade-up max-w-full text-center">
           <p className="mb-1.5 sm:mb-2 md:mb-3 font-sans text-[14px] sm:text-[16px] font-medium text-[var(--text-primary)]/70 md:text-[18px]">
@@ -68,11 +68,13 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
         {/* Left Reaching Hand */}
         <div className="archival-hand-left w-[19vw] lg:w-[21vw] xl:w-[22vw] shrink-0">
           <img
-            src="/assets/aistudio/image_ddc5347f.png"
+            src="/art/hero-hand-left.webp"
             alt=""
             width={504}
             height={259}
+            loading="eager"
             decoding="async"
+            fetchPriority="high"
             className="archival-hands-art block h-auto w-full object-contain"
           />
         </div>
@@ -80,29 +82,33 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
         {/* Right Reaching Hand */}
         <div className="archival-hand-right w-[19vw] lg:w-[21vw] xl:w-[22vw] shrink-0">
           <img
-            src="/assets/aistudio/image_076ee3c2.png"
+            src="/art/hero-hand-right.webp"
             alt=""
             width={528}
             height={259}
+            loading="eager"
             decoding="async"
+            fetchPriority="high"
             className="archival-hands-art block h-auto w-full object-contain"
           />
         </div>
       </div>
 
-      {/* Mobile Reaching Hands Row — Below the Name (<768px only) */}
+      {/* Mobile Reaching Hands Row — Just below the lowered Name (<768px only) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none flex md:hidden absolute inset-x-0 top-[54%] sm:top-[46%] z-20 items-center justify-between"
+        className="pointer-events-none select-none flex md:hidden absolute inset-x-0 top-[56%] sm:top-[49%] z-20 items-center justify-between"
       >
         {/* Left Reaching Hand */}
         <div className="archival-hand-left -ml-[6%] sm:-ml-[4%] w-[43%] max-w-[215px] sm:w-[32%] sm:max-w-[250px] shrink-0">
           <img
-            src="/assets/aistudio/image_ddc5347f.png"
+            src="/art/hero-hand-left.webp"
             alt=""
             width={504}
             height={259}
+            loading="eager"
             decoding="async"
+            fetchPriority="high"
             className="archival-hands-art block h-auto w-full object-contain translate-y-[4%]"
           />
         </div>
@@ -110,11 +116,13 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
         {/* Right Reaching Hand (shifted slightly up to match left hand's visual midline) */}
         <div className="archival-hand-right -mr-[6%] sm:-mr-[4%] w-[44%] max-w-[224px] sm:w-[33%] sm:max-w-[260px] shrink-0">
           <img
-            src="/assets/aistudio/image_076ee3c2.png"
+            src="/art/hero-hand-right.webp"
             alt=""
             width={528}
             height={259}
+            loading="eager"
             decoding="async"
+            fetchPriority="high"
             className="archival-hands-art block h-auto w-full object-contain -translate-y-[3%]"
           />
         </div>
@@ -123,10 +131,11 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
       {/* Bottom Renaissance Crowd Frieze — Full Figure Presence on Mobile & Edge-to-Edge on Desktop */}
       <div className="pointer-events-none select-none absolute inset-x-0 bottom-0 z-10 flex justify-center overflow-hidden">
         <img
-          src="/assets/aistudio/image_348bcf08.png"
+          src="/art/hero-crowd.webp"
           alt="Renaissance gathering frieze across the lower edge"
           width={1448}
           height={561}
+          loading="eager"
           decoding="async"
           fetchPriority="high"
           className="archival-ink-art block h-auto w-[195%] max-w-none sm:w-[130%] lg:w-full shrink-0 object-contain object-bottom opacity-85 dark:opacity-74 translate-y-[3%] lg:translate-y-[5%]"

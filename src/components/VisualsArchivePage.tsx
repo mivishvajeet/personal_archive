@@ -99,7 +99,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
   const activePhoto = lightboxIdx !== null ? photosOnly[lightboxIdx] : null;
 
   return (
-    <div className="min-h-screen w-full bg-[var(--bg-canvas)] text-[var(--text-primary)] pt-24 pb-20 px-5 sm:px-8 lg:px-10">
+    <div className="min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] pt-24 pb-20 px-5 sm:px-8 lg:px-10">
       <div className="mx-auto max-w-6xl">
         {/* Top Navigation Breadcrumb */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-8 border-b border-[var(--border-subtle)]">

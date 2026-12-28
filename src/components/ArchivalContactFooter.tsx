@@ -30,9 +30,7 @@ export const ArchivalContactFooter: React.FC<ArchivalContactFooterProps> = ({
 }) => {
   const channels = [
     { num: '01', label: 'GitHub', handle: '@mivishvajeet', href: githubUrl, external: true },
-    { num: '02', label: 'LinkedIn', handle: 'in/mivishvajeet', href: linkedinUrl, external: true },
-    { num: '03', label: 'Letterboxd', handle: '@mivishvajeet', href: letterboxdUrl, external: true },
-    { num: '04', label: 'Email', handle: email, href: `mailto:${email}`, external: false },
+    { num: '02', label: 'Letterboxd', handle: '@mivishvajeet', href: letterboxdUrl, external: true },
   ];
 
   return (
@@ -94,7 +92,7 @@ export const ArchivalContactFooter: React.FC<ArchivalContactFooterProps> = ({
                     type="button"
                     onClick={onCopyEmail}
                     aria-label="Copy email address"
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--text-primary)]/20 bg-[var(--bg-canvas)]/80 px-3 font-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)]/75 backdrop-blur-xs transition-all duration-150 hover:border-[var(--text-primary)]/50 hover:text-[var(--text-primary)] active:scale-95 cursor-pointer"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--text-primary)]/20 bg-[var(--bg-canvas)]/90 px-3 font-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)]/75 transition-colors duration-150 hover:border-[var(--text-primary)]/50 hover:text-[var(--text-primary)] active:scale-95 cursor-pointer"
                   >
                     {copiedEmail ? (
                       <>
@@ -115,7 +113,7 @@ export const ArchivalContactFooter: React.FC<ArchivalContactFooterProps> = ({
 
           {/* Right: Exact Reference Framed Channels Elsewhere Box */}
           <div className="md:col-span-5 md:pt-10">
-            <div className="border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-5 backdrop-blur-[2px] sm:p-6">
+            <div className="border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/88 p-5 sm:p-6">
               <div className="mb-4 flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
                 <span className="font-sans text-[10px] font-medium uppercase tracking-[0.2em] text-[var(--text-primary)]/55">
                   Channels · Elsewhere
@@ -163,13 +161,13 @@ export const ArchivalContactFooter: React.FC<ArchivalContactFooterProps> = ({
         </div>
       </div>
 
-      {/* Full-Width Renaissance Cloud Bank Artwork (/art/cloud.png) */}
+      {/* Full-Width Renaissance Cloud Bank Artwork (/art/cloud.webp) */}
       <div
         aria-hidden="true"
         className="pointer-events-none select-none absolute inset-x-0 bottom-0 z-[1] w-full overflow-hidden"
       >
         <img
-          src="/art/cloud.png"
+          src="/art/cloud.webp"
           alt=""
           width={1448}
           height={724}
@@ -223,7 +221,7 @@ export const ArchivalContactFooter: React.FC<ArchivalContactFooterProps> = ({
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               aria-label="Back to top"
-              className="group inline-flex items-center gap-1.5 rounded-full border border-[#f5efe0]/30 bg-[#211c17]/35 px-3 py-1 font-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[#f5efe0] backdrop-blur-xs transition-all duration-200 hover:border-[#f5efe0]/75 hover:bg-[#211c17]/60 active:scale-95 cursor-pointer"
+              className="group inline-flex items-center gap-1.5 rounded-full border border-[#f5efe0]/30 bg-[#211c17]/55 px-3 py-1 font-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[#f5efe0] transition-colors duration-200 hover:border-[#f5efe0]/75 hover:bg-[#211c17]/75 active:scale-95 cursor-pointer"
             >
               <span>Top</span>
               <ArrowUp

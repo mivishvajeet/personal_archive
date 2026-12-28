@@ -124,7 +124,7 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
     <header
       className={`fixed top-0 inset-x-0 z-40 transition-colors duration-300 ${
         scrolled || mobileOpen
-          ? 'bg-[var(--bg-canvas)]/92 backdrop-blur-md border-b border-[var(--border-subtle)]'
+          ? 'bg-[var(--bg-canvas)]/96 md:bg-[var(--bg-canvas)]/92 md:backdrop-blur-md border-b border-[var(--border-subtle)]'
           : 'bg-transparent border-b border-transparent'
       }`}
     >

@@ -72,10 +72,10 @@ export const CredoSection: React.FC<CredoSectionProps> = ({
 
               <div className="relative overflow-hidden border border-[var(--text-primary)]/12 aspect-[1121/1403]">
                 <img
-                  src="/assets/aistudio/image_470697a5.png"
+                  src="/art/credo-childhood.webp"
                   alt="Childhood photograph overlaid with the quote: we are born to create stuff"
-                  width={1121}
-                  height={1403}
+                  width={900}
+                  height={1126}
                   loading="lazy"
                   decoding="async"
                   className="block h-full w-full select-none object-cover"
