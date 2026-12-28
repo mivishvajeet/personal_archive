@@ -30,7 +30,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             <span>Back to Home</span>
@@ -39,7 +39,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           <button
             type="button"
             onClick={onOpenOffTheRack}
-            className="inline-flex items-center gap-1.5 font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
           >
             <span>Off the Rack</span>
             <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -80,7 +80,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
                 idk man, life lookin like a solo mission
               </p>
 
-              <div className="flex items-center justify-center font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+              <div className="flex items-center justify-center font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)]">
                 <button
                   type="button"
                   onClick={onOpenWriting}

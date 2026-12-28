@@ -16,10 +16,10 @@ export const WritingSection: React.FC<WritingSectionProps> = ({ onOpenWritingPag
     >
       {/* Section Header */}
       <div className="flex items-center justify-between gap-3 pb-4">
-        <span className="font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+        <span className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
           Writing
         </span>
-        <span className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+        <span className="font-sans text-[11px] font-medium text-[var(--text-faint)] tabular-nums">
           {WRITING_ESSAYS.length} articles
         </span>
       </div>
@@ -61,17 +61,17 @@ export const WritingSection: React.FC<WritingSectionProps> = ({ onOpenWritingPag
               data-cursor="Open external link"
               className="group flex w-full items-baseline gap-4 py-4.5 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
-              <span className="shrink-0 font-mono-code text-[11px] text-[var(--text-faint)] group-hover:text-[var(--accent)] transition-colors tabular-nums">
+              <span className="shrink-0 font-sans text-[11px] font-medium text-[var(--text-faint)] group-hover:text-[var(--accent)] transition-colors tabular-nums">
                 {essay.number}
               </span>
               <span className="min-w-0 flex-1 inline-flex items-baseline gap-1.5 font-serif-editorial text-[21px] sm:text-[23px] font-normal leading-[1.2] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors truncate">
                 <span className="truncate">{essay.title}</span>
                 <ArrowUpRight className="size-3.5 shrink-0 text-[var(--text-faint)] group-hover:text-[var(--accent)]" aria-hidden="true" />
               </span>
-              <span className="hidden sm:inline shrink-0 font-mono-code text-[10.5px] text-[var(--text-faint)]">
+              <span className="hidden sm:inline shrink-0 font-sans text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--text-faint)]">
                 {essay.categoryLabel}
               </span>
-              <span className="shrink-0 font-mono-code text-[10.5px] text-[var(--text-faint)] tabular-nums">
+              <span className="shrink-0 font-sans text-[11px] text-[var(--text-faint)] tabular-nums">
                 {essay.readTime}
               </span>
             </a>
@@ -83,16 +83,16 @@ export const WritingSection: React.FC<WritingSectionProps> = ({ onOpenWritingPag
               data-cursor="Open article"
               className="group flex w-full items-baseline gap-4 py-4.5 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer"
             >
-              <span className="shrink-0 font-mono-code text-[11px] text-[var(--text-faint)] group-hover:text-[var(--accent)] transition-colors tabular-nums">
+              <span className="shrink-0 font-sans text-[11px] font-medium text-[var(--text-faint)] group-hover:text-[var(--accent)] transition-colors tabular-nums">
                 {essay.number}
               </span>
               <span className="min-w-0 flex-1 font-serif-editorial text-[21px] sm:text-[23px] font-normal leading-[1.2] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors truncate">
                 {essay.title}
               </span>
-              <span className="hidden sm:inline shrink-0 font-mono-code text-[10.5px] text-[var(--text-faint)]">
+              <span className="hidden sm:inline shrink-0 font-sans text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--text-faint)]">
                 {essay.categoryLabel}
               </span>
-              <span className="shrink-0 font-mono-code text-[10.5px] text-[var(--text-faint)] tabular-nums">
+              <span className="shrink-0 font-sans text-[11px] text-[var(--text-faint)] tabular-nums">
                 {essay.readTime}
               </span>
             </button>
@@ -105,7 +105,7 @@ export const WritingSection: React.FC<WritingSectionProps> = ({ onOpenWritingPag
           <button
             type="button"
             onClick={() => onOpenWritingPage()}
-            className="inline-flex cursor-pointer items-center gap-1.5 font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--text-muted)] transition-colors hover:text-[var(--accent)]"
+            className="inline-flex cursor-pointer items-center gap-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] transition-colors hover:text-[var(--accent)]"
           >
             <span>View all {WRITING_ESSAYS.length} articles</span>
             <ArrowUpRight className="size-3" aria-hidden="true" />

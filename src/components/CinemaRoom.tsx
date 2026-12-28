@@ -332,7 +332,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
             <h3 className="font-serif-editorial text-[42px] sm:text-[54px] leading-[0.96] tracking-[-0.028em] text-[var(--text-primary)]">
               Cinema
             </h3>
-            <p className="font-mono-code text-[11px] sm:text-[11.5px] tracking-[0.22em] text-[var(--text-muted)]">
+            <p className="font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--text-muted)]">
               LONG LIVE CINEMA
             </p>
           </div>
@@ -355,11 +355,11 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                   className="size-5 rounded-full object-cover"
                 />
               ) : (
-                <span className="inline-flex size-5 items-center justify-center rounded-full bg-[var(--text-primary)] font-mono-code text-[9px] font-medium text-[var(--bg-canvas)]">
+                <span className="inline-flex size-5 items-center justify-center rounded-full bg-[var(--text-primary)] font-sans text-[9px] font-semibold text-[var(--bg-canvas)]">
                   V
                 </span>
               )}
-              <span className="font-mono-code text-[12px] tracking-[0.01em] underline-offset-4 group-hover:underline">
+              <span className="font-sans text-[12.5px] font-medium tracking-[-0.01em] underline-offset-4 group-hover:underline">
                 @{feed.username}
               </span>
               <ArrowUpRight
@@ -378,7 +378,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                   ? `Live Letterboxd feed synced ${updatedDateLabel}`
                   : `Snapshot from ${updatedDateLabel} · Click to refresh`
               }
-              className="inline-flex items-center gap-1.5 font-mono-code text-[10.5px] text-[var(--text-faint)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 font-sans text-[11px] text-[var(--text-faint)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-50"
             >
               <RefreshCw
                 className={`size-2.5 ${syncing ? 'animate-spin' : ''}`}
@@ -408,7 +408,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
         {/* Live Letterboxd Profile Stats */}
         <div
           aria-label="Letterboxd profile statistics"
-          className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[11px] tabular-nums text-[var(--text-muted)]"
+          className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-sans text-[11.5px] font-medium tabular-nums text-[var(--text-muted)]"
         >
           {(
             [
@@ -454,7 +454,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
             >
               Recently watched
             </h4>
-            <span className="font-mono-code text-[10.5px] text-[var(--text-faint)] tabular-nums">
+            <span className="font-sans text-[11px] text-[var(--text-faint)] tabular-nums">
               · {feed.watched.length}
             </span>
           </div>
@@ -462,7 +462,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
           <div
             role="group"
             aria-label="Recently watched display mode"
-            className="flex items-center gap-3 font-mono-code text-[10.5px]"
+            className="flex items-center gap-3 font-sans text-[11px] font-medium"
           >
             <button
               type="button"
@@ -524,7 +524,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                       />
                     ) : (
                       <div className="flex h-full w-full flex-col justify-between bg-[var(--bg-surface)] p-2 sm:p-2.5 text-left">
-                        <span className="font-mono-code text-[8px] sm:text-[9px] text-[var(--text-muted)] tabular-nums">
+                        <span className="font-sans text-[9px] font-medium text-[var(--text-muted)] tabular-nums">
                           {film.year}
                         </span>
                         <span className="font-serif-editorial text-[13px] sm:text-[15px] leading-[1.1] text-[var(--text-primary)]">
@@ -538,7 +538,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                     <p className="truncate text-[10.5px] sm:text-[11.5px] font-medium leading-snug text-[var(--text-primary)] group-hover:underline underline-offset-2">
                       {film.title}
                     </p>
-                    <p className="flex items-center justify-between gap-1 font-mono-code text-[8.5px] sm:text-[9.5px] text-[var(--text-muted)] tabular-nums">
+                    <p className="flex items-center justify-between gap-1 font-sans text-[9.5px] sm:text-[10px] text-[var(--text-muted)] tabular-nums">
                       <span className="truncate">
                         {film.watchedDate ? formatWatchedDate(film.watchedDate) : film.year}
                       </span>
@@ -566,18 +566,18 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                   className="group flex items-center justify-between gap-4 py-2.5 text-[13px] hover:bg-[var(--bg-surface)] px-2 -mx-2 rounded-[6px] transition-colors"
                 >
                   <div className="flex min-w-0 items-baseline gap-3">
-                    <span className="w-12 shrink-0 font-mono-code text-[10px] text-[var(--text-faint)] tabular-nums">
+                    <span className="w-12 shrink-0 font-sans text-[10.5px] font-medium text-[var(--text-faint)] tabular-nums">
                       {formatWatchedDate(film.watchedDate) || '—'}
                     </span>
                     <span className="truncate font-serif-editorial text-[18px] leading-tight text-[var(--text-primary)]">
                       {film.title}
                     </span>
-                    <span className="hidden sm:inline shrink-0 font-mono-code text-[10px] text-[var(--text-muted)] tabular-nums">
+                    <span className="hidden sm:inline shrink-0 font-sans text-[10.5px] text-[var(--text-muted)] tabular-nums">
                       {film.year}
                     </span>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2.5 font-mono-code text-[10.5px]">
+                  <div className="flex shrink-0 items-center gap-2.5 font-sans text-[11px] font-medium">
                     {stars ? (
                       <span className="text-[var(--text-primary)] tabular-nums">{stars}</span>
                     ) : (
@@ -605,7 +605,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
             >
               Watchlist
             </h4>
-            <p className="font-mono-code text-[10.5px] text-[var(--text-faint)] tabular-nums">
+            <p className="font-sans text-[11px] text-[var(--text-faint)] tabular-nums">
               {filteredWatchlist.length} of {feed.watchlistCount} films queued
             </p>
           </div>
@@ -625,7 +625,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
               />
             </label>
 
-            <div className="flex items-center gap-2.5 font-mono-code text-[10px]">
+            <div className="flex items-center gap-2.5 font-sans text-[11px] font-medium">
               {(
                 [
                   { id: 'all', label: 'All' },
@@ -678,7 +678,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                     />
                   ) : (
                     <div className="flex h-full w-full flex-col justify-between bg-[var(--bg-surface)] p-1.5 sm:p-2 text-left">
-                      <span className="font-mono-code text-[8px] sm:text-[8.5px] text-[var(--text-muted)] tabular-nums">
+                      <span className="font-sans text-[9px] font-medium text-[var(--text-muted)] tabular-nums">
                         {film.year || String(idx + 1).padStart(2, '0')}
                       </span>
                       <p className="font-serif-editorial text-[12px] sm:text-[13px] leading-[1.1] text-[var(--text-primary)] line-clamp-4">
@@ -702,7 +702,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAllWatchlist((prev) => !prev)}
-                className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 font-mono-code text-[10.5px] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
+                className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 font-sans text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
               >
                 {showAllWatchlist
                   ? 'Show fewer'
@@ -713,7 +713,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                 href={`${feed.profileUrl}watchlist/`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-mono-code text-[10.5px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                className="inline-flex items-center gap-1 font-sans text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
               >
                 <span>Letterboxd</span>
                 <ArrowUpRight className="size-3" aria-hidden="true" />
@@ -730,12 +730,12 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
             className="text-[13px] font-medium tracking-[-0.01em] text-[var(--text-primary)]"
           >
             Curated lists{' '}
-            <span className="font-mono-code text-[10.5px] font-normal text-[var(--text-faint)] tabular-nums">
+            <span className="font-sans text-[11px] font-normal text-[var(--text-faint)] tabular-nums">
               · {feed.lists.length}
             </span>
           </h4>
           {cinemaInterest?.highlights && cinemaInterest.highlights.length > 0 && (
-            <p className="font-mono-code text-[10px] text-[var(--text-faint)]">
+            <p className="font-sans text-[11px] text-[var(--text-faint)]">
               {cinemaInterest.highlights.join(' · ')}
             </p>
           )}
@@ -755,7 +755,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                   {list.title}
                 </p>
                 {list.note && (
-                  <p className="truncate font-mono-code text-[10px] text-[var(--text-faint)]">
+                  <p className="truncate font-sans text-[11px] text-[var(--text-faint)]">
                     {list.note}
                   </p>
                 )}

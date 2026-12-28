@@ -33,7 +33,7 @@ export const BookmarksSection: React.FC<BookmarksSectionProps> = ({
     >
       {/* Minimal Centered Editorial Title */}
       <header className="mx-auto max-w-2xl text-center space-y-2.5 pt-2">
-        <p className="font-mono-code text-[10.5px] uppercase tracking-[0.18em] text-[var(--accent)]/85">
+        <p className="font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--accent)]/85">
           Bookmarks
         </p>
 
@@ -49,7 +49,7 @@ export const BookmarksSection: React.FC<BookmarksSectionProps> = ({
       <div
         role="group"
         aria-label="Filter bookmarks by type"
-        className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-6 sm:gap-x-7 gap-y-2 pb-3.5 border-b border-[var(--border-subtle)] font-mono-code text-[10.5px] sm:text-[11px] uppercase tracking-[0.14em]"
+        className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-6 sm:gap-x-7 gap-y-2 pb-3.5 border-b border-[var(--border-subtle)] font-sans text-[11px] font-medium uppercase tracking-[0.16em]"
       >
         {FILTERS.map((item) => {
           const active = filter === item.id;
@@ -81,7 +81,7 @@ export const BookmarksSection: React.FC<BookmarksSectionProps> = ({
               rel="noopener noreferrer"
               className="group flex items-baseline gap-3.5 sm:gap-6 py-3.5 sm:py-5 transition-colors hover:text-[var(--accent)]"
             >
-              <span className="shrink-0 font-mono-code text-[10.5px] sm:text-[11px] tabular-nums text-[var(--text-faint)] group-hover:text-[var(--accent)] transition-colors">
+              <span className="shrink-0 font-sans text-[11px] font-medium tabular-nums text-[var(--text-faint)] group-hover:text-[var(--accent)] transition-colors">
                 {String(idx + 1).padStart(2, '0')}
               </span>
 
@@ -94,7 +94,7 @@ export const BookmarksSection: React.FC<BookmarksSectionProps> = ({
                 </p>
               </div>
 
-              <div className="hidden sm:flex shrink-0 items-center gap-2 font-mono-code text-[10.5px] uppercase tracking-[0.1em] text-[var(--text-faint)] group-hover:text-[var(--accent)] transition-colors">
+              <div className="hidden sm:flex shrink-0 items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-faint)] group-hover:text-[var(--accent)] transition-colors">
                 <span>{item.source}</span>
                 <ArrowUpRight
                   className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"

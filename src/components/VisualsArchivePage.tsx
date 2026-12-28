@@ -99,14 +99,14 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
   const activePhoto = lightboxIdx !== null ? photosOnly[lightboxIdx] : null;
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] pt-24 pb-20 px-5 sm:px-8 lg:px-10">
-      <div className="mx-auto max-w-6xl">
+    <div className="min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] pt-24">
+      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 lg:px-10 pb-8 sm:pb-12">
         {/* Top Navigation Breadcrumb */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-8 border-b border-[var(--border-subtle)]">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             <span>Back to Home</span>
@@ -115,7 +115,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
           <button
             type="button"
             onClick={onOpenTech}
-            className="inline-flex items-center gap-1.5 font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
           >
             <span>Switch to Tech Archive</span>
             <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -177,7 +177,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                     : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <span className="font-mono-code text-[10.5px] tabular-nums text-[var(--text-faint)]">
+                <span className="font-sans text-[11px] font-medium tabular-nums text-[var(--text-faint)]">
                   {item.num}
                 </span>
                 <span className="font-serif-editorial text-[24px] leading-none">
@@ -196,7 +196,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                 <p className="text-[14px] text-[var(--text-secondary)] max-w-[54ch]">
                   Select any frame to open the full-screen lightbox. Use arrow keys or Escape to step through.
                 </p>
-                <span className="font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-faint)] tabular-nums">
+                <span className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-faint)] tabular-nums">
                   {photosOnly.length} photographs
                 </span>
               </div>
@@ -245,7 +245,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                               {photo.place}
                             </p>
                           </div>
-                          <span className="font-mono-code text-[10.5px] tabular-nums text-[var(--text-faint)] shrink-0">
+                          <span className="font-sans text-[10.5px] font-medium tabular-nums text-[var(--text-faint)] shrink-0">
                             {photo.frame}
                           </span>
                         </figcaption>
@@ -261,7 +261,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
             <section aria-label="Cinema room" className="archival-fade-up">
               <Suspense
                 fallback={
-                  <p className="py-12 font-mono-code text-[12px] text-[var(--text-muted)]">
+                  <p className="py-12 font-sans text-[13px] text-[var(--text-muted)]">
                     Loading cinema room…
                   </p>
                 }
@@ -279,7 +279,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
             <section aria-label="Music and vinyl crate" className="archival-fade-up space-y-16">
               <Suspense
                 fallback={
-                  <p className="py-12 font-mono-code text-[12px] text-[var(--text-muted)]">
+                  <p className="py-12 font-sans text-[13px] text-[var(--text-muted)]">
                     Loading vinyl crate…
                   </p>
                 }
@@ -302,13 +302,13 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
             <section aria-label="Books, philosophy and writing" className="archival-fade-up space-y-16">
               {/* Philosophy Quote — open on parchment */}
               <blockquote className="max-w-3xl border-l-2 border-[var(--accent)] pl-5 sm:pl-7 py-1 space-y-4">
-                <p className="font-mono-code text-[10.5px] uppercase tracking-[0.16em] text-[var(--accent)]">
+                <p className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent)]">
                   Philosophy · Stoic Reminder
                 </p>
                 <p className="font-serif-editorial text-[clamp(1.35rem,2.35vw,1.9rem)] leading-[1.32] text-[var(--text-primary)]">
                   &ldquo;Think of the life you have lived until now as over and, as a dead man, see what&rsquo;s left as a bonus and live it according to Nature. Love the hand that fate deals you and play it as your own, for what could be more fitting?&rdquo;
                 </p>
-                <footer className="font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                <footer className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
                   — Marcus Aurelius · Meditations
                 </footer>
               </blockquote>
@@ -319,7 +319,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                   <h2 className="font-serif-editorial text-[34px] leading-none text-[var(--text-primary)]">
                     Reading <span className="italic text-[var(--accent)]">Shelf</span>
                   </h2>
-                  <span className="font-mono-code text-[11px] tabular-nums text-[var(--text-faint)]">
+                  <span className="font-sans text-[11px] font-medium tabular-nums text-[var(--text-faint)]">
                     {books.length} books
                   </span>
                 </div>
@@ -341,6 +341,24 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
         </div>
       </div>
 
+      {/* Closing artwork: crisp natural 2:1 landscape fading seamlessly into the canvas */}
+      <figure
+        aria-hidden="true"
+        className="dossier-footer-mask pointer-events-none select-none relative z-0 -mt-2 sm:-mt-4 w-full overflow-hidden"
+      >
+        <div className="mx-auto w-full max-w-[1200px] aspect-[2/1]">
+          <img
+            src="/assets/aistudio/image_1ebcec43.png"
+            alt="Lone rider crossing a misty golden valley at dusk"
+            width={1000}
+            height={500}
+            loading="lazy"
+            decoding="async"
+            className="dossier-footer-plate block h-full w-full object-cover object-[50%_58%]"
+          />
+        </div>
+      </figure>
+
       {/* Full-Screen Keyboard-Navigable Lightbox */}
       {activePhoto && lightboxIdx !== null && (
         <div
@@ -351,7 +369,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
           className="fixed inset-0 z-50 flex flex-col justify-between bg-[#14110f]/94 text-[#f5efe0] p-4 sm:p-8"
         >
           <div
-            className="flex items-center justify-between gap-4 font-mono-code text-[11px] uppercase tracking-[0.14em]"
+            className="flex items-center justify-between gap-4 font-sans text-[11px] font-medium uppercase tracking-[0.14em]"
             onClick={(e) => e.stopPropagation()}
           >
             <span className="tabular-nums opacity-80">
@@ -406,7 +424,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
             <h2 className="font-serif-editorial text-[26px] sm:text-[30px] leading-tight">
               {activePhoto.title}
             </h2>
-            <p className="font-mono-code text-[11px] uppercase tracking-[0.14em] opacity-70">
+            <p className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] opacity-70">
               {activePhoto.place}
             </p>
             <p className="text-[13.5px] opacity-85">{activePhoto.note}</p>

@@ -861,7 +861,7 @@ export function App() {
         <div className="archival-paper-grain relative min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
           <a
             href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:bg-[var(--accent)] focus:text-[var(--accent-ink)] focus:text-xs focus:font-mono-code"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:bg-[var(--accent)] focus:text-[var(--accent-ink)] focus:text-xs focus:font-sans focus:font-medium"
           >
             Skip to content
           </a>
@@ -896,7 +896,7 @@ export function App() {
                   onOpenOffTheRack={() => openVisualsArchive('cinema')}
                 />
                 <footer className="w-full border-t border-[var(--border-subtle)] bg-[var(--bg-footer)] py-8 px-5 sm:px-8 lg:px-10">
-                  <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                  <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] tabular-nums">
                     <p>&copy; 2026 {personal.name} · {personal.location}</p>
                     <button
                       type="button"
@@ -920,7 +920,7 @@ export function App() {
                   onOpenVisuals={() => openVisualsArchive('cinema')}
                 />
                 <footer className="w-full border-t border-[var(--border-subtle)] bg-[var(--bg-footer)] py-8 px-5 sm:px-8 lg:px-10">
-                  <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                  <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] tabular-nums">
                     <p>&copy; 2026 {personal.name} · {personal.location}</p>
                     <button
                       type="button"
@@ -948,8 +948,8 @@ export function App() {
                   onOpenCaseStudy={openCaseStudy}
                   onChangeTab={changeVisualsTab}
                 />
-                <footer className="w-full border-t border-[var(--border-subtle)] bg-[var(--bg-footer)] py-8 px-5 sm:px-8 lg:px-10">
-                  <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                <footer className="relative z-10 w-full bg-[var(--bg-canvas)] py-8 px-5 sm:px-8 lg:px-10">
+                  <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] tabular-nums">
                     <p>&copy; 2026 {personal.name} · {personal.location}</p>
                     <button
                       type="button"

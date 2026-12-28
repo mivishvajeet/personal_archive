@@ -522,11 +522,11 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
         className="relative z-10 flex items-center justify-between gap-2 pb-2"
         style={{ borderBottom: `2px solid ${book.bandColor}` }}
       >
-        <span className="font-mono-code text-[9px] uppercase tracking-[0.12em] opacity-80 truncate">
+        <span className="font-sans text-[9px] font-medium uppercase tracking-[0.12em] opacity-80 truncate">
           {book.shelf}
         </span>
         <span
-          className="font-mono-code text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] shrink-0"
+          className="font-sans text-[9px] font-semibold tabular-nums px-1.5 py-0.5 rounded-[2px] shrink-0"
           style={{ backgroundColor: book.bandColor, color: book.spineBg }}
         >
           {displayNum}
@@ -548,7 +548,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
         </span>
       </div>
 
-      <span className={`relative z-10 block font-mono-code opacity-80 ${large ? 'text-xs' : 'text-[9.5px]'}`}>
+      <span className={`relative z-10 block font-sans font-medium opacity-80 ${large ? 'text-xs' : 'text-[9.5px]'}`}>
         {book.author}
       </span>
     </div>
@@ -586,7 +586,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setFilter(tab)}
-                className={`relative z-10 h-8 px-3 sm:px-3.5 rounded-full font-mono-code text-[11px] whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
+                className={`relative z-10 h-8 px-3 sm:px-3.5 rounded-full font-sans text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
                   isActive
                     ? 'text-[var(--bg-canvas)] font-medium'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -798,7 +798,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span
                 ref={captionNumRef}
-                className="font-mono-code text-[11px] font-medium text-[var(--accent)] tabular-nums"
+                className="font-sans text-[11px] font-medium text-[var(--accent)] tabular-nums"
               >
                 01
               </span>
@@ -811,14 +811,14 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
               <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
               <span
                 ref={captionAuthorRef}
-                className="font-mono-code text-[11px] text-[var(--text-muted)]"
+                className="font-sans text-[11.5px] font-medium text-[var(--text-muted)]"
               >
                 {initialBook.author}
               </span>
             </div>
             <p
               ref={captionNoteRef}
-              className="font-mono-code text-[11.5px] leading-relaxed text-[var(--text-secondary)] max-w-[60ch]"
+              className="font-sans text-[12.5px] leading-relaxed text-[var(--text-secondary)] max-w-[60ch]"
             >
               {initialBook.note}
             </p>
@@ -831,7 +831,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
                 const current = visibleBooks[physRef.current.active] ?? visibleBooks[0];
                 if (current) setDetailBook(current);
               }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 font-mono-code text-[11px] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 font-sans text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer whitespace-nowrap"
             >
               <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Notes</span>
@@ -846,7 +846,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
             </button>
             <span
               ref={counterRef}
-              className="font-mono-code text-[10.5px] text-[var(--text-faint)] px-1 tabular-nums"
+              className="font-sans text-[11px] font-medium text-[var(--text-faint)] px-1 tabular-nums"
             >
               1/{visibleBooks.length}
             </span>
@@ -878,7 +878,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
             className="vd-modal-panel relative w-full max-w-[44rem] max-h-[90dvh] flex flex-col overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-2xl"
           >
             <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-section-bar)] px-5 py-3 shrink-0">
-              <div className="flex items-center gap-2 font-mono-code text-[11px] text-[var(--text-muted)]">
+              <div className="flex items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]">
                 <span className="text-[var(--accent)] font-medium">{detailBook.group}</span>
                 <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
                 <span>{detailBook.shelf}</span>
@@ -898,14 +898,14 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
                 <div>
                   <h3
                     id="book-detail-title"
-                    className="font-sans text-[22px] sm:text-[26px] font-normal leading-tight tracking-[-0.025em] text-[var(--text-primary)] text-balance"
+                    className="font-serif-editorial text-[28px] sm:text-[32px] font-normal leading-tight tracking-[-0.015em] text-[var(--text-primary)] text-balance"
                   >
                     {detailBook.title}
                   </h3>
                   {detailBook.nativeTitle && (
                     <p className="mt-0.5 text-sm text-[var(--text-muted)]">{detailBook.nativeTitle}</p>
                   )}
-                  <p className="mt-1.5 font-mono-code text-xs text-[var(--text-muted)]">
+                  <p className="mt-1.5 font-sans text-xs font-medium text-[var(--text-muted)]">
                     by {detailBook.author}
                   </p>
                 </div>
@@ -916,7 +916,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
 
                 {detailBook.keyIdeas.length > 0 && (
                   <div className="pt-3 border-t border-dashed border-[var(--border-subtle)] space-y-2">
-                    <p className="font-mono-code text-[11px] text-[var(--accent)]">
+                    <p className="font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent)]">
                       Ideas that stayed
                     </p>
                     <ul className="space-y-1.5">
@@ -925,7 +925,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
                           key={idea}
                           className="flex items-baseline gap-2.5 text-xs leading-relaxed text-[var(--text-secondary)]"
                         >
-                          <span className="font-mono-code text-[10px] text-[var(--text-faint)] tabular-nums">
+                          <span className="font-sans text-[10.5px] font-medium text-[var(--text-faint)] tabular-nums">
                             {String(idx + 1).padStart(2, '0')}
                           </span>
                           <span>{idea}</span>

@@ -44,7 +44,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
         >
           Work
         </h2>
-        <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
+        <span className="font-sans text-[11px] text-[var(--text-muted)] tabular-nums">
           {projects.length} projects
         </span>
       </div>
@@ -86,7 +86,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
                     className="flex flex-1 min-w-0 cursor-pointer items-center sm:items-baseline justify-between gap-3 sm:gap-4 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] rounded-[4px]"
                   >
                     <div className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-3.5">
-                      <span className="hidden sm:inline font-mono-code text-[11px] tabular-nums text-[var(--text-faint)] shrink-0">
+                      <span className="hidden sm:inline font-sans text-[11px] tabular-nums text-[var(--text-faint)] shrink-0">
                         {project.index}
                       </span>
                       <div className="min-w-0 space-y-0.5">
@@ -106,7 +106,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
                       </div>
                     </div>
 
-                    <span className="inline-flex shrink-0 items-center gap-2 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                    <span className="inline-flex shrink-0 items-center gap-2 font-sans text-[11px] text-[var(--text-faint)] tabular-nums">
                       <span className="hidden sm:inline">{language}</span>
                       <ChevronDown
                         className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
@@ -142,7 +142,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
                       </p>
 
                       {/* Clean unboxed repo metadata from GitHub */}
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-code text-[11px] tabular-nums text-[var(--text-faint)]">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-sans text-[11px] tabular-nums text-[var(--text-faint)]">
                         <span className="text-[var(--text-secondary)]">{language}</span>
                         <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1">
@@ -199,7 +199,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
                             target="_blank"
                             rel="noopener noreferrer"
                             tabIndex={isOpen ? 0 : -1}
-                            className="group/site inline-flex items-center gap-1 font-mono-code text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                            className="group/site inline-flex items-center gap-1 font-sans text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                           >
                             <span>Live site</span>
                             <ArrowUpRight

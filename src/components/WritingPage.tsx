@@ -56,7 +56,7 @@ function renderEssayBlock(block: WritingBlock, idx: number): React.ReactNode {
             ))}
           </blockquote>
           {block.citation && (
-            <figcaption className="mt-3 font-mono-code text-[11px] text-[var(--text-muted)]">
+            <figcaption className="mt-3 font-sans text-[11px] text-[var(--text-muted)]">
               ({block.citation})
             </figcaption>
           )}
@@ -87,13 +87,13 @@ function renderEssayBlock(block: WritingBlock, idx: number): React.ReactNode {
           <div className="space-y-6">
             {block.groups.map((group) => (
               <div key={group.heading} className="space-y-2.5">
-                <h3 className="font-mono-code text-[11.5px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                <h3 className="font-sans text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-muted)]">
                   {group.heading}
                 </h3>
                 <ol className="space-y-2.5 text-[14.5px] sm:text-[15.5px] leading-[1.65] text-[var(--text-secondary)]">
                   {group.items.map((item) => (
                     <li key={item.index} className="flex items-baseline gap-3">
-                      <span className="shrink-0 w-5 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                      <span className="shrink-0 w-5 font-sans text-[11px] text-[var(--text-faint)] tabular-nums">
                         {item.index}.
                       </span>
                       <span className="min-w-0 flex-1">
@@ -256,7 +256,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
 
         <article className="mx-auto w-full max-w-[46rem] flex-1 px-4 sm:px-6 pt-24 sm:pt-30 pb-16 sm:pb-20">
           <header className="space-y-4 pb-8 sm:pb-10 border-b border-[var(--border-subtle)]">
-            <p className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+            <p className="font-sans text-[11px] font-medium text-[var(--text-faint)] tabular-nums">
               {activeEssay.number} · {activeEssay.categoryLabel} · {activeEssay.year} ·{' '}
               {activeEssay.readTime} read
             </p>
@@ -302,7 +302,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
                     onClick={() => openArticle(prevEssay)}
                     className="group flex flex-col items-start gap-1 text-left cursor-pointer"
                   >
-                    <span className="inline-flex items-center gap-1.5 font-mono-code text-[11px] text-[var(--text-faint)]">
+                    <span className="inline-flex items-center gap-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-faint)]">
                       <ArrowLeft className="size-3" aria-hidden="true" />
                       <span>Previous</span>
                     </span>
@@ -320,7 +320,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
                     onClick={() => openArticle(nextEssay)}
                     className="group flex flex-col items-start sm:items-end gap-1 text-left sm:text-right cursor-pointer"
                   >
-                    <span className="inline-flex items-center gap-1.5 font-mono-code text-[11px] text-[var(--text-faint)]">
+                    <span className="inline-flex items-center gap-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-faint)]">
                       <span>Next</span>
                       <ArrowRight className="size-3" aria-hidden="true" />
                     </span>
@@ -357,7 +357,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
             <span>Home</span>
           </button>
 
-          <span className="hidden sm:inline font-mono-code text-[11px] text-[var(--text-faint)]">
+          <span className="hidden sm:inline font-sans text-[11px] font-medium text-[var(--text-faint)]">
             Writing · How I Think,
           </span>
 
@@ -381,7 +381,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
         <section className="pt-26 sm:pt-34 pb-10 sm:pb-12 border-b border-[var(--border-subtle)] max-w-2xl">
           <div className="flex items-center gap-2.5">
             <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
-            <span className="font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
+            <span className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-faint)]">
               Personal essays &amp; notes · {WRITING_ESSAYS.length} pieces
             </span>
           </div>
@@ -445,7 +445,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
                     data-cursor="Open external link"
                     className="flex w-full items-start gap-4 sm:gap-8 py-7 sm:py-8 text-left transition-colors duration-200 hover:bg-[var(--bg-surface)]/55 -mx-3 px-3 rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   >
-                    <span className="pt-1.5 shrink-0 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                    <span className="pt-1.5 shrink-0 font-sans text-[11px] font-medium text-[var(--text-faint)] tabular-nums">
                       {essay.number}
                     </span>
 
@@ -455,7 +455,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
                           <span>{essay.title}</span>
                           <ArrowUpRight className="size-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                         </h3>
-                        <span className="shrink-0 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                        <span className="shrink-0 font-sans text-[11px] text-[var(--text-faint)] tabular-nums">
                           {essay.readTime}
                         </span>
                       </div>
@@ -464,7 +464,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
                         {essay.subtitle}
                       </p>
 
-                      <p className="mt-3 font-mono-code text-[11px] text-[var(--text-muted)]">
+                      <p className="mt-3 font-sans text-[11px] text-[var(--text-muted)]">
                         {essay.categoryLabel} · {essay.year}
                       </p>
                     </div>
@@ -476,7 +476,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
                     data-cursor="Read article"
                     className="flex w-full items-start gap-4 sm:gap-8 py-7 sm:py-8 text-left transition-colors duration-200 hover:bg-[var(--bg-surface)]/55 -mx-3 px-3 rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer"
                   >
-                    <span className="pt-1.5 shrink-0 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                    <span className="pt-1.5 shrink-0 font-sans text-[11px] font-medium text-[var(--text-faint)] tabular-nums">
                       {essay.number}
                     </span>
 
@@ -485,7 +485,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
                         <h3 className="font-serif-editorial text-[25px] sm:text-[31px] font-normal leading-[1.15] tracking-[-0.018em] text-[var(--text-primary)] group-hover:underline decoration-[var(--border-strong)] underline-offset-4">
                           {essay.title}
                         </h3>
-                        <span className="shrink-0 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                        <span className="shrink-0 font-sans text-[11px] text-[var(--text-faint)] tabular-nums">
                           {essay.readTime}
                         </span>
                       </div>
@@ -494,7 +494,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
                         {essay.subtitle}
                       </p>
 
-                      <p className="mt-3 font-mono-code text-[11px] text-[var(--text-muted)]">
+                      <p className="mt-3 font-sans text-[11px] text-[var(--text-muted)]">
                         {essay.categoryLabel} · {essay.year}
                       </p>
                     </div>

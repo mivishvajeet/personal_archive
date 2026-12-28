@@ -869,7 +869,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       onClick={handleToggleDreamingSong}
       aria-pressed={isPlayingSong}
       aria-label={`Just a person interested in everything — ${isPlayingSong ? 'Pause' : 'Play'} Am I Dreaming`}
-      className={`vd-footer-item group relative inline-flex min-h-[44px] sm:min-h-0 flex-wrap items-center justify-center gap-2 px-2 py-2 sm:py-1 text-center font-mono-code text-[11px] leading-relaxed tracking-[0.03em] transition-colors duration-300 cursor-pointer touch-manipulation active:scale-[0.99] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${
+      className={`vd-footer-item group relative inline-flex min-h-[44px] sm:min-h-0 flex-wrap items-center justify-center gap-2 px-2 py-2 sm:py-1 text-center font-sans text-[11px] leading-relaxed tracking-[0.03em] transition-colors duration-300 cursor-pointer touch-manipulation active:scale-[0.99] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${
         isPlayingSong
           ? 'text-[var(--text-primary)]'
           : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1032,7 +1032,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
         <div className="vd-footer-stack relative z-10 mx-auto flex max-w-[48rem] flex-col items-center px-6 pt-14 pb-5 sm:pt-16 sm:pb-6">
           {renderDreamingTrigger()}
           <p
-            className="vd-footer-item mt-2 font-mono-code text-[10px] text-[var(--text-faint)]"
+            className="vd-footer-item mt-2 font-sans text-[10px] text-[var(--text-faint)]"
             style={{ '--item-delay': '180ms' } as React.CSSProperties}
           >
             © {new Date().getFullYear()} {personal.name}
@@ -1057,7 +1057,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
               </p>
             </blockquote>
             <figcaption
-              className="vd-footer-item mt-3.5 font-mono-code text-[10px] tracking-[0.14em] text-[var(--accent)]"
+              className="vd-footer-item mt-3.5 font-sans text-[10px] tracking-[0.14em] text-[var(--accent)]"
               style={{ '--item-delay': '120ms' } as React.CSSProperties}
             >
               Marcus Aurelius
@@ -1067,7 +1067,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           {renderDreamingTrigger('mt-6')}
 
           <p
-            className="vd-footer-item mt-2 font-mono-code text-[10px] text-[var(--text-faint)]"
+            className="vd-footer-item mt-2 font-sans text-[10px] text-[var(--text-faint)]"
             style={{ '--item-delay': '320ms' } as React.CSSProperties}
           >
             © {new Date().getFullYear()} {personal.name}
@@ -1085,7 +1085,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
         aria-hidden={!showInlineEmbed}
       >
         {showInlineEmbed && (
-          <div className="flex w-full items-center justify-between gap-2 text-[10.5px] font-mono-code text-[var(--text-muted)]">
+          <div className="flex w-full items-center justify-between gap-2 text-[10.5px] font-sans text-[var(--text-muted)]">
             <span>Tap play — Am I Dreaming</span>
             <button
               type="button"
@@ -1145,7 +1145,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className={`pointer-events-none absolute -top-2 sm:top-0 left-1/2 -translate-x-1/2 z-30 inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono-code text-[10px] text-[var(--text-primary)] shadow-md transition-all duration-200 ${
+          className={`pointer-events-none absolute -top-2 sm:top-0 left-1/2 -translate-x-1/2 z-30 inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 font-sans text-[10px] text-[var(--text-primary)] shadow-md transition-all duration-200 ${
             satHovered
               ? 'opacity-100 translate-y-0'
               : 'opacity-0 translate-y-1'

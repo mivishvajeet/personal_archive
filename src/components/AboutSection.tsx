@@ -141,7 +141,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
             onClick={() => onTriggerRescue?.()}
             data-cursor="Replay the bird"
             aria-label="Vishvajeet signature. Click to watch the V fall and the bird put it back."
-            className="ml-auto cursor-pointer font-hand text-[30px] sm:text-[34px] leading-none text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] select-none focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] rounded-[4px]"
+            className="ml-auto cursor-pointer font-serif-editorial italic text-[30px] sm:text-[34px] leading-none text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] select-none focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] rounded-[4px]"
           >
             <span
               ref={activeLetterRef}

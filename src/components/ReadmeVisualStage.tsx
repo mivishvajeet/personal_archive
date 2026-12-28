@@ -102,7 +102,7 @@ export const ReadmeVisualStage: React.FC<ReadmeVisualStageProps> = memo(
         <div className="relative aspect-[16/10] w-full bg-[var(--bg-secondary)]/35 overflow-hidden">
           {!isLoaded && !hasFailed && (
             <div className="absolute inset-0 flex items-center justify-center px-4 text-center">
-              <span className="font-mono-code text-[11px] text-[var(--text-faint)]">
+              <span className="font-sans text-[11.5px] text-[var(--text-faint)]">
                 Loading {isGif ? 'walkthrough' : 'preview'}…
               </span>
             </div>
@@ -113,7 +113,7 @@ export const ReadmeVisualStage: React.FC<ReadmeVisualStageProps> = memo(
               <p className="text-[13px] font-medium text-[var(--text-secondary)]">
                 {captionTitle || 'Preview unavailable'}
               </p>
-              <span className="font-mono-code text-[11px] text-[var(--text-faint)]">
+              <span className="font-sans text-[11.5px] text-[var(--text-faint)]">
                 Image could not be loaded
               </span>
             </div>
@@ -177,7 +177,7 @@ export const ReadmeVisualStage: React.FC<ReadmeVisualStageProps> = memo(
 
           <div className="flex items-center gap-1.5 shrink-0">
             {isMultiSlide && (
-              <span className="font-mono-code text-[11px] tabular-nums text-[var(--text-faint)] pr-1">
+              <span className="font-sans text-[11px] font-medium tabular-nums text-[var(--text-faint)] pr-1">
                 {safeSlideIdx + 1} / {slides.length}
               </span>
             )}
@@ -197,7 +197,7 @@ export const ReadmeVisualStage: React.FC<ReadmeVisualStageProps> = memo(
                   )
                 }
                 aria-label="Toggle light and dark UI screenshot"
-                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 font-mono-code text-[11px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer touch-manipulation"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 font-sans text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer touch-manipulation"
               >
                 {effectiveDark ? (
                   <Moon className="w-3 h-3" aria-hidden="true" />
@@ -271,7 +271,7 @@ export const ReadmeVisualStage: React.FC<ReadmeVisualStageProps> = memo(
                   <button
                     type="button"
                     onClick={goPrev}
-                    className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-3 font-mono-code text-[11px] hover:bg-white/20 cursor-pointer touch-manipulation"
+                    className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-3 font-sans text-[11px] font-medium hover:bg-white/20 cursor-pointer touch-manipulation"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Prev</span>
@@ -279,7 +279,7 @@ export const ReadmeVisualStage: React.FC<ReadmeVisualStageProps> = memo(
                   <button
                     type="button"
                     onClick={goNext}
-                    className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-3 font-mono-code text-[11px] hover:bg-white/20 cursor-pointer touch-manipulation"
+                    className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-3 font-sans text-[11px] font-medium hover:bg-white/20 cursor-pointer touch-manipulation"
                   >
                     <span>Next</span>
                     <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />

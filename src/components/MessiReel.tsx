@@ -222,7 +222,7 @@ export const MessiReel: React.FC<MessiReelProps> = ({ soundEnabled = true }) => 
           </div>
 
           {/* Minimal timestamp tucked inside bottom edge */}
-          <div className="pointer-events-none absolute inset-x-4 bottom-3.5 flex items-center justify-between text-[11px] font-mono-code text-white/85">
+          <div className="pointer-events-none absolute inset-x-4 bottom-3.5 flex items-center justify-between text-[11px] font-sans text-white/85">
             <span className="tracking-tight opacity-90">Barcelona · #10</span>
             <span className="tabular-nums opacity-80">
               {formatClock(currentTime)} / {formatClock(duration)}
@@ -251,7 +251,7 @@ export const MessiReel: React.FC<MessiReelProps> = ({ soundEnabled = true }) => 
       </div>
 
       {/* Editorial Unboxed Transport Row */}
-      <figcaption className="flex flex-wrap items-center justify-between gap-3 pt-0.5 font-mono-code text-[11px] text-[var(--text-muted)]">
+      <figcaption className="flex flex-wrap items-center justify-between gap-3 pt-0.5 font-sans text-[11px] text-[var(--text-muted)]">
         <span className="truncate">The clip I keep coming back to · muted by default</span>
 
         <div className="flex items-center gap-3 shrink-0">
@@ -330,7 +330,7 @@ export const MessiReel: React.FC<MessiReelProps> = ({ soundEnabled = true }) => 
                 aria-hidden="true"
                 className="h-[2.5px] w-full bg-gradient-to-r from-[#004d98] via-[#a50044] to-[#edbb00]"
               />
-              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-[11.5px] font-mono-code text-white/75">
+              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-[11.5px] font-sans text-white/75">
                 <span>Camp Nou · FC Barcelona #10</span>
                 <button
                   type="button"

@@ -48,7 +48,7 @@ function renderPreviewPlate(entry: TechArchiveEntry) {
       className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden p-5 sm:p-6 border border-[var(--border-subtle)]"
     >
       {/* Fine archival rule marks */}
-      <div className="flex items-center justify-between gap-2 font-mono-code text-[10px] uppercase tracking-[0.16em] opacity-75">
+      <div className="flex items-center justify-between gap-2 font-sans text-[10px] font-medium uppercase tracking-[0.16em] opacity-75">
         <span className="tabular-nums">Plate {entry.index}</span>
         <span>{entry.category}</span>
       </div>
@@ -72,7 +72,7 @@ function renderPreviewPlate(entry: TechArchiveEntry) {
 
       <div
         style={{ borderColor: 'rgba(245, 239, 224, 0.2)' }}
-        className="flex items-center justify-between gap-3 border-t pt-3 font-mono-code text-[10px] uppercase tracking-[0.12em] opacity-80"
+        className="flex items-center justify-between gap-3 border-t pt-3 font-sans text-[10px] font-medium uppercase tracking-[0.14em] opacity-80"
       >
         <span>{entry.primaryLanguage}</span>
         <span className="tabular-nums">{entry.year}</span>
@@ -106,7 +106,7 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             <span>Back to Home</span>
@@ -115,7 +115,7 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
           <button
             type="button"
             onClick={onOpenVisuals}
-            className="inline-flex items-center gap-1.5 font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
           >
             <span>Switch to Off the Rack</span>
             <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -145,7 +145,7 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
         <div
           role="group"
           aria-label="Filter projects by category"
-          className="flex flex-wrap items-center gap-x-6 gap-y-2 pb-6 border-b border-[var(--border-subtle)] font-mono-code text-[11px] uppercase tracking-[0.13em]"
+          className="flex flex-wrap items-center gap-x-6 gap-y-2 pb-6 border-b border-[var(--border-subtle)] font-sans text-[11px] font-medium uppercase tracking-[0.16em]"
         >
           {TECH_CATEGORIES.map((item) => {
             const active = category === item;
@@ -203,7 +203,7 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
                 {/* Right: Editorial Details */}
                 <div className="lg:col-span-7 flex flex-col justify-between space-y-5">
                   <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-code text-[10.5px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-sans text-[10.5px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
                       <span className="text-[var(--accent)] tabular-nums">{entry.index}</span>
                       <span>·</span>
                       <span>{entry.category}</span>
@@ -243,7 +243,7 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
                           <p className="font-serif-editorial text-[26px] leading-none text-[var(--text-primary)] tabular-nums">
                             {st.value}
                           </p>
-                          <p className="mt-1 font-mono-code text-[10px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
+                          <p className="mt-1 font-sans text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-faint)]">
                             {st.label}
                           </p>
                         </div>
@@ -255,13 +255,13 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
                   {isExpanded && (
                     <div className="archival-fade-up border-l-2 border-[var(--accent)] pl-5 py-1 space-y-4 text-[14px] leading-[1.65] text-[var(--text-secondary)]">
                       <div>
-                        <p className="font-mono-code text-[10px] uppercase tracking-[0.14em] text-[var(--text-faint)] mb-1">
+                        <p className="font-sans text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-faint)] mb-1">
                           Purpose &amp; Problem
                         </p>
                         <p>{entry.problemStatement}</p>
                       </div>
                       <div>
-                        <p className="font-mono-code text-[10px] uppercase tracking-[0.14em] text-[var(--text-faint)] mb-1">
+                        <p className="font-sans text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-faint)] mb-1">
                           Technical Architecture
                         </p>
                         <p>{entry.architecture}</p>
@@ -302,7 +302,7 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
                         onClick={() =>
                           setExpandedId((prev) => (prev === entry.id ? null : entry.id))
                         }
-                        className="inline-flex items-center gap-1 font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                        className="inline-flex items-center gap-1 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                       >
                         <span>{isExpanded ? 'Hide notes' : 'Architecture'}</span>
                         <ChevronDown
@@ -317,7 +317,7 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenProject(entry.projectSlug!)}
-                          className="inline-flex items-center gap-1.5 font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--accent)] font-medium hover:underline underline-offset-4 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent)] hover:underline underline-offset-4 cursor-pointer"
                         >
                           <span>Read write-up</span>
                           <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -328,7 +328,7 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
                         href={entry.githubUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline underline-offset-4"
+                        className="inline-flex items-center gap-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline underline-offset-4"
                       >
                         <span>GitHub</span>
                         <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -351,7 +351,7 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
               href={githubUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-mono-code text-[11px] uppercase tracking-[0.13em] text-[var(--text-muted)] hover:text-[var(--accent)] inline-flex items-center gap-1"
+              className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)] hover:text-[var(--accent)] inline-flex items-center gap-1"
             >
               <span>@{githubUsername}</span>
               <ArrowUpRight className="size-3.5" aria-hidden="true" />

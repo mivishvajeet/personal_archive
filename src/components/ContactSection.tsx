@@ -267,7 +267,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
             aria-hidden={composerOpen}
           >
             <div className="overflow-hidden">
-              <p className="relative flex h-8 items-end pl-[3.6rem] font-hand text-[22px] leading-none whitespace-nowrap text-[var(--text-muted)]">
+              <p className="relative flex h-8 items-end pl-[3.6rem] font-serif-editorial italic text-[22px] leading-none whitespace-nowrap text-[var(--text-muted)]">
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 40 34"
@@ -303,7 +303,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
               >
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="block space-y-1">
-                    <span className="font-mono-code text-[10.5px] text-[var(--text-faint)]">
+                    <span className="font-sans text-[10.5px] text-[var(--text-faint)]">
                       Name
                     </span>
                     <input
@@ -320,7 +320,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="font-mono-code text-[10.5px] text-[var(--text-faint)]">
+                    <span className="font-sans text-[10.5px] text-[var(--text-faint)]">
                       Email
                     </span>
                     <input
@@ -338,7 +338,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                 </div>
 
                 <label className="block space-y-1">
-                  <span className="font-mono-code text-[10.5px] text-[var(--text-faint)]">
+                  <span className="font-sans text-[10.5px] text-[var(--text-faint)]">
                     Message
                   </span>
                   <textarea
@@ -356,7 +356,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                 </label>
 
                 {error && (
-                  <p className="font-mono-code text-[11px] text-[var(--text-primary)]" role="alert">
+                  <p className="font-sans text-[11px] text-[var(--text-primary)]" role="alert">
                     {error}
                   </p>
                 )}
@@ -379,7 +379,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       type="button"
                       onClick={() => void handleCopyDraft()}
                       tabIndex={composerOpen ? 0 : -1}
-                      className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 font-mono-code text-[11px] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                      className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 font-sans text-[11px] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
                     >
                       {submitted === 'copied' ? (
                         <>
@@ -396,7 +396,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                   </div>
 
                   {submitted === 'sent' && (
-                    <p className="font-mono-code text-[11px] text-[var(--text-muted)]" role="status">
+                    <p className="font-sans text-[11px] text-[var(--text-muted)]" role="status">
                       Opened in mail client.
                     </p>
                   )}
@@ -419,7 +419,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
               >
                 {renderIcon(social.id)}
                 <span className="font-medium text-[var(--text-primary)]">{social.label}</span>
-                <span className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                <span className="font-sans text-[11px] text-[var(--text-faint)]">
                   {social.handle}
                 </span>
                 <ArrowUpRight
@@ -430,7 +430,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
             ))}
           </div>
 
-          <span className="font-mono-code text-[11px] text-[var(--text-faint)]">
+          <span className="font-sans text-[11px] text-[var(--text-faint)]">
             {location}
           </span>
         </div>

@@ -70,14 +70,14 @@ const SleeveArtwork: React.FC<SleeveArtworkProps> = ({
         <div className="flex size-full flex-col justify-between p-4 text-left bg-[radial-gradient(circle_at_80%_20%,rgba(255,255,255,0.12),transparent_60%)]">
           {showTextFallback ? (
             <>
-              <span className="font-mono-code text-[10px] opacity-65 tabular-nums">
+              <span className="font-sans text-[10px] font-medium opacity-65 tabular-nums">
                 {album.year}
               </span>
               <div className="space-y-1">
                 <p className="font-serif-editorial text-[20px] leading-[1.1] line-clamp-2">
                   {album.title}
                 </p>
-                <p className="font-mono-code text-[10px] opacity-70 truncate">
+                <p className="font-sans text-[10.5px] opacity-70 truncate">
                   {album.artist.split('·')[0]?.trim()}
                 </p>
               </div>
@@ -386,11 +386,11 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
         {/* Clean Turntable Header & Record Switcher */}
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums shrink-0">
+            <span className="font-sans text-[11px] font-medium text-[var(--text-muted)] tabular-nums shrink-0">
               Record {String(currentAlbumIdx + 1).padStart(2, '0')} / {String(albums.length).padStart(2, '0')}
             </span>
             {isAnyPreviewPlaying && playingTrackName && (
-              <span className="hidden sm:inline-flex items-center gap-1.5 truncate font-mono-code text-[11px] text-[var(--text-primary)]">
+              <span className="hidden sm:inline-flex items-center gap-1.5 truncate font-sans text-[11px] font-medium text-[var(--text-primary)]">
                 <Volume2 className="size-3 text-[var(--accent)] shrink-0 animate-pulse" aria-hidden="true" />
                 <span className="truncate">{playingTrackName}</span>
               </span>
@@ -499,7 +499,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
             {/* Minimal Sample Scrub Progress when Playing */}
             {isAnyPreviewPlaying && (
               <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between gap-2 font-mono-code text-[10.5px] text-[var(--text-secondary)]">
+                <div className="flex items-center justify-between gap-2 font-sans text-[11px] text-[var(--text-secondary)]">
                   <span className="truncate">{playingTrackName}</span>
                   <span className="shrink-0 text-[var(--text-faint)] tabular-nums">30s preview</span>
                 </div>
@@ -520,7 +520,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
               <p className="text-[14px] text-[var(--text-secondary)]">
                 {selectedAlbum.artist}
               </p>
-              <p className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+              <p className="font-sans text-[11.5px] text-[var(--text-faint)] tabular-nums">
                 {meta?.releaseYear ?? selectedAlbum.year}
                 {' · '}
                 {meta?.genre ?? selectedAlbum.shelf}
@@ -543,11 +543,11 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
           {/* Right Stage: Hairline Tracklist */}
           <div className="min-w-0 space-y-3">
             <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
-              <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+              <span className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
                 Tracklist
               </span>
               {tracks.some((t) => Boolean(t.previewUrl)) && (
-                <span className="font-mono-code text-[10.5px] text-[var(--text-faint)]">
+                <span className="font-sans text-[11px] text-[var(--text-faint)]">
                   Tap any row to audition
                 </span>
               )}
@@ -582,7 +582,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                             : 'cursor-default opacity-80'
                         } ${isPlaying ? 'bg-[var(--bg-secondary)]' : ''}`}
                       >
-                        <span className="relative flex w-6 shrink-0 items-center justify-center font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                        <span className="relative flex w-6 shrink-0 items-center justify-center font-sans text-[11px] font-medium text-[var(--text-faint)] tabular-nums">
                           {isPlaying ? (
                             <Pause className="size-3.5 text-[var(--accent)]" />
                           ) : canPlay ? (
@@ -607,7 +607,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                           {track.name}
                         </span>
 
-                        <span className="shrink-0 font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                        <span className="shrink-0 font-sans text-[11px] text-[var(--text-faint)] tabular-nums">
                           {formatTrackDuration(track.durationMs)}
                         </span>
                       </button>
@@ -671,11 +671,11 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
             <h4 className="font-serif-editorial text-[28px] leading-tight text-[var(--text-primary)]">
               Record crate
             </h4>
-            <span className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+            <span className="font-sans text-[11px] text-[var(--text-faint)] tabular-nums">
               {filteredAlbums.length} records
             </span>
           </div>
-          <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+          <p className="font-sans text-[11.5px] text-[var(--text-faint)]">
             Swipe or arrow-flip the stack · tap a sleeve for the full tracklist
           </p>
         </div>
@@ -708,7 +708,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                 }`}
               >
                 <span>{tab.label}</span>
-                <span className="ml-1.5 font-mono-code text-[10px] text-[var(--text-faint)] tabular-nums">
+                <span className="ml-1.5 font-sans text-[10.5px] text-[var(--text-faint)] tabular-nums">
                   {count}
                 </span>
                 {active && (
@@ -849,7 +849,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
               <p className="text-[13.5px] text-[var(--text-secondary)]">
                 {frontAlbum.artist}
               </p>
-              <p className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+              <p className="font-sans text-[11.5px] text-[var(--text-faint)] tabular-nums">
                 {frontMeta?.releaseYear ?? frontAlbum.year} · {frontMeta?.genre ?? frontAlbum.shelf}
                 <span className="mx-2" aria-hidden="true">·</span>
                 {String(safeIndex + 1).padStart(2, '0')} / {String(filteredAlbums.length).padStart(2, '0')}

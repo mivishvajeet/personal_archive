@@ -847,7 +847,7 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
             role="tab"
             aria-selected={selectedYear === 'last'}
             onClick={() => setSelectedYear('last')}
-            className={`px-2 py-0.5 rounded-[4px] font-mono-code text-[11px] transition-colors cursor-pointer ${
+            className={`px-2 py-0.5 rounded-[4px] font-sans text-[11px] transition-colors cursor-pointer ${
               selectedYear === 'last'
                 ? 'bg-[var(--bg-secondary)] text-[var(--accent)] font-medium border border-[var(--border-subtle)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -862,7 +862,7 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
               role="tab"
               aria-selected={selectedYear === yr}
               onClick={() => setSelectedYear(yr)}
-              className={`px-2 py-0.5 rounded-[4px] font-mono-code text-[11px] transition-colors cursor-pointer ${
+              className={`px-2 py-0.5 rounded-[4px] font-sans text-[11px] tabular-nums transition-colors cursor-pointer ${
                 selectedYear === yr
                   ? 'bg-[var(--bg-secondary)] text-[var(--accent)] font-medium border border-[var(--border-subtle)]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -878,7 +878,7 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
           onClick={handleManualSync}
           disabled={isRefreshing}
           title="Refresh live GitHub data"
-          className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono-code text-[10px] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer disabled:opacity-60"
+          className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-sans text-[10.5px] font-medium text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer disabled:opacity-60"
         >
           <RefreshCw
             className={`w-2.5 h-2.5 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -892,12 +892,12 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
       {status === 'loading' ? (
         <div className="space-y-2.5" aria-busy="true" aria-label="Loading GitHub contributions">
           <div className="h-[104px] w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-section-bar)] animate-pulse" />
-          <div className="font-mono-code text-[11px] text-[var(--text-muted)]">
+          <div className="font-sans text-[11px] text-[var(--text-muted)]">
             Fetching live daily contributions for @{username}...
           </div>
         </div>
       ) : status === 'error' || weeks.length === 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--border-subtle)] px-4 py-3 font-mono-code text-xs text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--border-subtle)] px-4 py-3 font-sans text-xs text-[var(--text-muted)]">
           <span>Unable to reach GitHub right now.</span>
           <div className="flex items-center gap-3 shrink-0">
             <button
@@ -929,7 +929,7 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
             <div className="inline-block min-w-full">
               {/* Month labels */}
               <div
-                className="relative h-4 mb-1 font-mono-code text-[10px] text-[var(--text-muted)] select-none"
+                className="relative h-4 mb-1 font-sans text-[10px] text-[var(--text-muted)] select-none"
                 style={{ width: `${weeks.length * CELL_STRIDE}px` }}
                 aria-hidden="true"
               >
@@ -965,7 +965,7 @@ export const GitHubContributions: React.FC<GitHubContributionsProps> = ({
           </div>
 
           {/* Dynamic Stats Readout + Intensity Legend */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono-code text-[11px] text-[var(--text-muted)]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-sans text-[11px] text-[var(--text-muted)]">
             <span className="truncate" aria-live="polite">
               {hoveredDay ? (
                 <>

@@ -3465,7 +3465,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
       {/* Editorial Section Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
-          <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+          <p className="font-sans text-[11px] text-[var(--text-faint)]">
             Hobby · cameras, shooting videos &amp; observing frames
           </p>
           <h4
@@ -3484,7 +3484,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
       <div className="overflow-hidden rounded-[10px] border border-[var(--border-strong)]/65 bg-[#14110C] text-[#eae4da] shadow-[0_24px_54px_-26px_rgba(0,0,0,0.5)]">
         {/* Top Director Slate Bar */}
         <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3.5 sm:px-4 py-2.5">
-          <div className="flex items-center gap-2 font-mono-code text-[11px] text-[#e8dfd1] min-w-0">
+          <div className="flex items-center gap-2 font-sans text-[11px] text-[#e8dfd1] min-w-0">
             <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-[3px] border border-white/25 text-[9px] font-medium">
               L
             </span>
@@ -3499,7 +3499,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                   m === 'static' ? 'push' : m === 'push' ? 'arc' : m === 'arc' ? 'handheld' : 'static'
                 )
               }
-              className={`inline-flex h-10 sm:h-7 items-center gap-1.5 rounded-md border px-2.5 font-mono-code text-[10.5px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`inline-flex h-10 sm:h-7 items-center gap-1.5 rounded-md border px-2.5 font-sans text-[10.5px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 dollyMode !== 'static'
                   ? 'border-amber-400/45 bg-amber-400/15 text-amber-200'
                   : 'border-white/15 bg-white/5 text-[#e8dfd1] hover:bg-white/10'
@@ -3520,7 +3520,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
             <button
               type="button"
               onClick={() => setViewMode((v) => (v === 'lens' ? 'overview' : 'lens'))}
-              className="inline-flex h-10 sm:h-7 items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 font-mono-code text-[10.5px] text-[#e8dfd1] transition-colors hover:bg-white/10 cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex h-10 sm:h-7 items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 font-sans text-[10.5px] text-[#e8dfd1] transition-colors hover:bg-white/10 cursor-pointer whitespace-nowrap shrink-0"
             >
               <Eye className="size-3" aria-hidden="true" />
               <span>{viewMode === 'lens' ? 'Set view' : 'Lens view'}</span>
@@ -3530,7 +3530,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
               type="button"
               onClick={() => handleSelectStudy(activeStudyId)}
               aria-label="Reset camera and light blocking"
-              className="inline-flex h-10 sm:h-7 items-center gap-1 rounded-md border border-white/15 bg-white/5 px-2.5 sm:px-2 font-mono-code text-[10.5px] text-[#c7bfb2] transition-colors hover:text-white cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex h-10 sm:h-7 items-center gap-1 rounded-md border border-white/15 bg-white/5 px-2.5 sm:px-2 font-sans text-[10.5px] text-[#c7bfb2] transition-colors hover:text-white cursor-pointer whitespace-nowrap shrink-0"
             >
               <RotateCcw className="size-3" aria-hidden="true" />
               <span className="hidden sm:inline">Reset</span>
@@ -3542,7 +3542,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
         <div className="grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)]">
           {/* 2D Overhead Blocking Floor Plan */}
           <div className="order-2 lg:order-1 border-t lg:border-t-0 lg:border-r border-white/10 p-3.5 flex flex-col justify-between gap-2.5 bg-[#110e0a]">
-            <div className="flex items-center justify-between font-mono-code text-[10px] text-[#a59d90]">
+            <div className="flex items-center justify-between font-sans text-[10px] text-[#a59d90]">
               <span>2D FLOOR PLAN</span>
               <span>DRAG CAM / KEY</span>
             </div>
@@ -3583,7 +3583,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                 fillOpacity={lampOn ? 0.35 + lampDimmer * 0.65 : 1}
               />
               <circle cx={talentSvg.x} cy={talentSvg.y} r="7" fill="#dfa785" stroke="#14110C" strokeWidth="1.5" />
-              <text x={talentSvg.x + 11} y={talentSvg.y + 3} fontSize="8" fill="#bfb6a8" fontFamily="monospace">
+              <text x={talentSvg.x + 11} y={talentSvg.y + 3} fontSize="8" fill="#bfb6a8" fontFamily="var(--font-sans)">
                 Actor
               </text>
 
@@ -3607,7 +3607,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                 stroke="#14110C"
                 strokeWidth="1.2"
               />
-              <text x={rimSvg.x + 7} y={rimSvg.y + 3} fontSize="7.5" fill={rimOn ? winHex : '#6f675c'} fontFamily="monospace">
+              <text x={rimSvg.x + 7} y={rimSvg.y + 3} fontSize="7.5" fill={rimOn ? winHex : '#6f675c'} fontFamily="var(--font-sans)">
                 Rim
               </text>
 
@@ -3647,7 +3647,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                   stroke={keyOn ? '#14110C' : kelvinMeta.hex}
                   strokeWidth="1.5"
                 />
-                <text x={lightSvg.x - 10} y={lightSvg.y - 12} fontSize="8" fill={keyOn ? kelvinMeta.hex : '#787065'} fontFamily="monospace">
+                <text x={lightSvg.x - 10} y={lightSvg.y - 12} fontSize="8" fill={keyOn ? kelvinMeta.hex : '#787065'} fontFamily="var(--font-sans)">
                   Key
                 </text>
               </g>
@@ -3705,13 +3705,13 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                   stroke="#14110C"
                   strokeWidth="1.5"
                 />
-                <text x={camSvg.x - 14} y={camSvg.y + 19} fontSize="8" fill="#eae4da" fontFamily="monospace">
+                <text x={camSvg.x - 14} y={camSvg.y + 19} fontSize="8" fill="#eae4da" fontFamily="var(--font-mono)">
                   Cam {focal}mm
                 </text>
               </g>
             </svg>
 
-            <div className="flex items-center justify-between font-mono-code text-[10px] text-[#8f877b] tabular-nums">
+            <div className="flex items-center justify-between font-sans text-[10px] text-[#8f877b] tabular-nums">
               <span>{negFill ? 'NEG FILL' : 'BOUNCE'} · {camHeight.toUpperCase()}</span>
               <span>{kelvinMeta.label} · ({lightPos.x.toFixed(1)}, {lightPos.z.toFixed(1)})</span>
             </div>
@@ -3799,7 +3799,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
             </div>
 
             {/* Static Viewfinder Badge + Tap Feedback (Zero backdrop-blur over WebGL) */}
-            <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-3 sm:px-4 py-2 font-mono-code text-[10px] sm:text-[10.5px] text-white/85">
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-3 sm:px-4 py-2 font-sans text-[10px] sm:text-[10.5px] text-white/85">
               <span className="rounded bg-black/65 px-2 py-0.5 tabular-nums truncate">
                 {viewMode === 'lens'
                   ? `${focal}mm · ${aspect} · ${lightingBadge}`
@@ -3822,7 +3822,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                     setReticle((r) => (r === 'thirds' ? 'cross' : r === 'cross' ? 'off' : 'thirds'))
                   }
                   aria-label={`Framing guide: ${reticle}`}
-                  className="inline-flex h-10 sm:h-8 items-center gap-1.5 rounded-full border border-white/20 bg-black/75 px-3 sm:px-2.5 font-mono-code text-[10.5px] sm:text-[10px] text-white/90 transition-colors hover:border-white/45 cursor-pointer whitespace-nowrap"
+                  className="inline-flex h-10 sm:h-8 items-center gap-1.5 rounded-full border border-white/20 bg-black/75 px-3 sm:px-2.5 font-sans text-[10.5px] sm:text-[10px] text-white/90 transition-colors hover:border-white/45 cursor-pointer whitespace-nowrap"
                 >
                   <Grid3x3 className="size-3.5 sm:size-3" aria-hidden="true" />
                   <span className="capitalize">{reticle}</span>
@@ -3832,7 +3832,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                   type="button"
                   onClick={() => setViewportDragMode((m) => (m === 'orbit' ? 'key' : 'orbit'))}
                   aria-pressed={viewportDragMode === 'key'}
-                  className={`inline-flex h-10 sm:h-8 items-center gap-1.5 rounded-full border px-3 sm:px-2.5 font-mono-code text-[10.5px] sm:text-[10px] transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`inline-flex h-10 sm:h-8 items-center gap-1.5 rounded-full border px-3 sm:px-2.5 font-sans text-[10.5px] sm:text-[10px] transition-colors cursor-pointer whitespace-nowrap ${
                     viewportDragMode === 'key'
                       ? 'border-amber-400/60 bg-amber-400/25 text-amber-100'
                       : 'border-white/20 bg-black/75 text-white/90 hover:border-white/45'
@@ -3846,7 +3846,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
               <button
                 type="button"
                 onClick={handleSnapShot}
-                className="inline-flex h-10 sm:h-8 items-center gap-1.5 rounded-full border border-white/25 bg-[#eae4da] px-3.5 sm:px-3 font-mono-code text-[11px] sm:text-[10.5px] font-medium text-[#14110C] transition-transform active:scale-95 hover:bg-white cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex h-10 sm:h-8 items-center gap-1.5 rounded-full border border-white/25 bg-[#eae4da] px-3.5 sm:px-3 font-sans text-[11px] sm:text-[10.5px] font-medium text-[#14110C] transition-transform active:scale-95 hover:bg-white cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Camera className="size-3.5 sm:size-3" aria-hidden="true" />
                 <span>Add to storyboard</span>
@@ -3860,7 +3860,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
           {/* Row 1: Lens + Coverage + Angle + Gate */}
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-              <span className="font-mono-code text-[10px] text-[#8f877b] mr-1 shrink-0">LENS</span>
+              <span className="font-sans text-[10px] text-[#8f877b] mr-1 shrink-0">LENS</span>
               {FOCAL_OPTIONS.map((mm) => (
                 <button
                   key={mm}
@@ -3869,7 +3869,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                     setFocal(mm);
                     setViewMode('lens');
                   }}
-                  className={`h-11 sm:h-7 shrink-0 rounded px-3 sm:px-2 font-mono-code text-[11px] tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`h-11 sm:h-7 shrink-0 rounded px-3 sm:px-2 font-sans text-[11px] tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
                     focal === mm
                       ? 'bg-[#eae4da] text-[#14110C] font-medium'
                       : 'text-[#b5ada0] hover:bg-white/10 hover:text-white'
@@ -3881,13 +3881,13 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
             </div>
 
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-              <span className="font-mono-code text-[10px] text-[#8f877b] mr-1 shrink-0">SHOT</span>
+              <span className="font-sans text-[10px] text-[#8f877b] mr-1 shrink-0">SHOT</span>
               {COVERAGE_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectCoverage(opt.id)}
-                  className={`h-11 sm:h-7 shrink-0 rounded px-3 sm:px-2 font-mono-code text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`h-11 sm:h-7 shrink-0 rounded px-3 sm:px-2 font-sans text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
                     coverage === opt.id
                       ? 'bg-white/15 text-white border border-white/25'
                       : 'text-[#b5ada0] hover:text-white'
@@ -3899,7 +3899,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
             </div>
 
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-              <span className="font-mono-code text-[10px] text-[#8f877b] mr-1 shrink-0">ANGLE</span>
+              <span className="font-sans text-[10px] text-[#8f877b] mr-1 shrink-0">ANGLE</span>
               {HEIGHT_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
@@ -3908,7 +3908,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                     setCamHeight(opt.id);
                     setViewMode('lens');
                   }}
-                  className={`h-11 sm:h-7 shrink-0 rounded px-3 sm:px-2 font-mono-code text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`h-11 sm:h-7 shrink-0 rounded px-3 sm:px-2 font-sans text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
                     camHeight === opt.id
                       ? 'bg-white/15 text-white border border-white/25'
                       : 'text-[#b5ada0] hover:text-white'
@@ -3920,13 +3920,13 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
             </div>
 
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-              <span className="font-mono-code text-[10px] text-[#8f877b] mr-1 shrink-0">GATE</span>
+              <span className="font-sans text-[10px] text-[#8f877b] mr-1 shrink-0">GATE</span>
               {ASPECT_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setAspect(opt.id)}
-                  className={`h-11 sm:h-7 shrink-0 rounded px-3 sm:px-2 font-mono-code text-[11px] tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`h-11 sm:h-7 shrink-0 rounded px-3 sm:px-2 font-sans text-[11px] tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
                     aspect === opt.id
                       ? 'bg-white/15 text-white border border-white/25'
                       : 'text-[#b5ada0] hover:text-white'
@@ -3941,7 +3941,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
           {/* Row 2: Studio Lighting Presets + Ambient/Window/Actor Controls */}
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-white/5 pt-2.5 sm:pt-2">
             <div className="flex items-center gap-1.5 sm:gap-1 overflow-x-auto no-scrollbar">
-              <span className="font-mono-code text-[10px] text-[#8f877b] mr-1 shrink-0">LIGHTING</span>
+              <span className="font-sans text-[10px] text-[#8f877b] mr-1 shrink-0">LIGHTING</span>
               {STUDIO_LIGHTING_PRESETS.map((preset) => {
                 const isActive = activeLightingPresetId === preset.id;
                 return (
@@ -3952,7 +3952,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                       triggerHaptic(6);
                       handleApplyLightingPreset(preset.id);
                     }}
-                    className={`h-11 sm:h-7 shrink-0 rounded px-3 sm:px-2 font-mono-code text-[10.5px] transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`h-11 sm:h-7 shrink-0 rounded px-3 sm:px-2 font-sans text-[10.5px] transition-colors cursor-pointer whitespace-nowrap ${
                       isActive
                         ? 'border border-amber-400/50 bg-amber-400/18 text-amber-200 font-medium'
                         : 'border border-white/10 text-[#b5ada0] hover:border-white/25 hover:text-white'
@@ -3971,7 +3971,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                   setKelvin((prev) => KELVIN_ORDER[(KELVIN_ORDER.indexOf(prev) + 1) % KELVIN_ORDER.length])
                 }
                 disabled={!keyOn}
-                className={`inline-flex h-11 sm:h-7 shrink-0 items-center gap-1.5 rounded border border-white/12 px-3 sm:px-2 font-mono-code text-[10.5px] transition-colors tabular-nums whitespace-nowrap ${
+                className={`inline-flex h-11 sm:h-7 shrink-0 items-center gap-1.5 rounded border border-white/12 px-3 sm:px-2 font-sans text-[10.5px] transition-colors tabular-nums whitespace-nowrap ${
                   keyOn
                     ? 'text-[#e8dfd1] hover:border-white/25 cursor-pointer'
                     : 'text-[#6c655c] opacity-55 cursor-not-allowed'
@@ -3991,7 +3991,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                   triggerHaptic(6);
                   setWindowOn((v) => !v);
                 }}
-                className={`inline-flex h-11 sm:h-7 shrink-0 items-center gap-1 rounded px-3 sm:px-2 font-mono-code text-[10.5px] transition-colors cursor-pointer whitespace-nowrap ${
+                className={`inline-flex h-11 sm:h-7 shrink-0 items-center gap-1 rounded px-3 sm:px-2 font-sans text-[10.5px] transition-colors cursor-pointer whitespace-nowrap ${
                   windowOn
                     ? 'border border-sky-400/40 bg-sky-400/12 text-sky-200'
                     : 'border border-white/12 text-[#8f877b] hover:text-white'
@@ -4004,7 +4004,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
               <button
                 type="button"
                 onClick={() => setNegFill((v) => !v)}
-                className={`inline-flex h-11 sm:h-7 shrink-0 items-center gap-1 rounded px-3 sm:px-2 font-mono-code text-[10.5px] transition-colors cursor-pointer whitespace-nowrap ${
+                className={`inline-flex h-11 sm:h-7 shrink-0 items-center gap-1 rounded px-3 sm:px-2 font-sans text-[10.5px] transition-colors cursor-pointer whitespace-nowrap ${
                   negFill
                     ? 'border border-white/40 bg-white/15 text-white'
                     : 'border border-white/12 text-[#b5ada0] hover:text-white'
@@ -4021,7 +4021,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                     (prev) => FACING_ORDER[(FACING_ORDER.indexOf(prev) + 1) % FACING_ORDER.length]
                   )
                 }
-                className="inline-flex h-11 sm:h-7 shrink-0 items-center gap-1 rounded border border-white/12 px-3 sm:px-2 font-mono-code text-[10.5px] text-[#e8dfd1] transition-colors hover:border-white/25 cursor-pointer whitespace-nowrap"
+                className="inline-flex h-11 sm:h-7 shrink-0 items-center gap-1 rounded border border-white/12 px-3 sm:px-2 font-sans text-[10.5px] text-[#e8dfd1] transition-colors hover:border-white/25 cursor-pointer whitespace-nowrap"
               >
                 <User className="size-3" aria-hidden="true" />
                 <span className="capitalize">Face: {actorFacing}</span>
@@ -4076,7 +4076,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                       handleToggleChannel(ch.id);
                     }}
                     aria-pressed={ch.on}
-                    className={`inline-flex h-10 sm:h-6 shrink-0 items-center gap-1 rounded px-2.5 sm:px-2 font-mono-code text-[10.5px] sm:text-[10px] transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`inline-flex h-10 sm:h-6 shrink-0 items-center gap-1 rounded px-2.5 sm:px-2 font-sans text-[10.5px] sm:text-[10px] transition-colors cursor-pointer whitespace-nowrap ${
                       ch.on
                         ? `border ${ch.accentClass}`
                         : 'border border-white/12 text-[#8f877b] hover:text-white'
@@ -4097,7 +4097,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                     className={`h-8 sm:h-5 w-full min-w-0 cursor-pointer touch-pan-x rounded-full bg-white/15 ${ch.rangeClass}`}
                   />
 
-                  <span className="w-9 shrink-0 text-right font-mono-code text-[10.5px] sm:text-[10px] text-[#c7bfb2] tabular-nums">
+                  <span className="w-9 shrink-0 text-right font-sans text-[10.5px] sm:text-[10px] text-[#c7bfb2] tabular-nums">
                     {ch.on ? `${pct}%` : 'OFF'}
                   </span>
                 </div>
@@ -4110,7 +4110,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
       {/* Storyboard Strip (Populated with Aspect-Cropped Stills) */}
       {shots.length > 0 && (
         <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 font-mono-code text-[11px] text-[var(--text-faint)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 font-sans text-[11px] text-[var(--text-faint)]">
             <span className="inline-flex items-center gap-1.5">
               <Film className="size-3.5" aria-hidden="true" />
               Storyboard setups · tap any frame to reload blocking
@@ -4165,7 +4165,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                       alt={`Storyboard shot ${shot.shotNo} on ${shot.focal}mm`}
                       className="aspect-[16/9] w-full object-cover"
                     />
-                    <div className="flex items-center justify-between px-2 py-1 font-mono-code text-[10px] text-[var(--text-muted)] tabular-nums">
+                    <div className="flex items-center justify-between px-2 py-1 font-sans text-[10px] text-[var(--text-muted)] tabular-nums">
                       <span>SHOT {shot.shotNo}</span>
                       <span>{shot.focal}mm · {shot.aspect}</span>
                     </div>
@@ -4187,7 +4187,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
 
       {/* Cinematographers Whose Frames I Study (Also acts as direct preset selector!) */}
       <div className="space-y-4 pt-1">
-        <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+        <p className="font-sans text-[11px] text-[var(--text-faint)]">
           Cinematographers whose frames I pause &amp; study (tap a card to load their lighting setup)
         </p>
 
@@ -4208,11 +4208,11 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                  <span className="font-sans text-[11px] text-[var(--text-faint)] tabular-nums">
                     {dp.num} · {dp.credits}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-1.5 font-mono-code text-[10px] tabular-nums ${
+                    className={`inline-flex items-center gap-1.5 font-sans text-[10px] tabular-nums ${
                       isSelected ? 'text-[var(--text-primary)]' : 'text-[var(--text-faint)]'
                     }`}
                   >
@@ -4230,7 +4230,7 @@ export const ViewfinderStudy: React.FC<ViewfinderStudyProps> = ({ soundEnabled =
                   <h5 className="font-serif-editorial text-[26px] sm:text-[28px] leading-[1.12] tracking-[-0.015em] text-[var(--text-primary)] group-hover:opacity-80 transition-opacity">
                     {dp.name}
                   </h5>
-                  <p className="font-mono-code text-[11px] leading-[1.5] text-[var(--text-muted)]">
+                  <p className="font-sans text-[11px] leading-[1.5] text-[var(--text-muted)]">
                     {dp.films.join(' · ')}
                   </p>
                 </div>

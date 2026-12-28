@@ -1504,7 +1504,7 @@ export const DotPillNotch: React.FC<DotPillNotchProps> = ({
             {/* Pure Minimal Controls — ZERO text labels inside the notch */}
             {phase !== 'VIEW' && (
               <>
-                <div className="pointer-events-none absolute top-3 left-4 font-mono-code text-[11px] font-medium text-[#f4f4f2]/90 tabular-nums">
+                <div className="pointer-events-none absolute top-3 left-4 font-sans text-[11px] font-medium text-[#f4f4f2]/90 tabular-nums">
                   {String(score).padStart(4, '0')}
                 </div>
                 <button

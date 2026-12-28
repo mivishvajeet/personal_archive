@@ -69,14 +69,14 @@ export const MermaidFlowDiagram: React.FC<MermaidFlowDiagramProps> = memo(({ gra
   return (
     <div className="my-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5 space-y-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+        <span className="font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]">
           System Pipeline · {layers.length} stages
         </span>
         {selectedNode && (
           <button
             type="button"
             onClick={() => setSelectedNodeId(null)}
-            className="font-mono-code text-[11px] text-[var(--text-faint)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="font-sans text-[11px] font-medium text-[var(--text-faint)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             Clear selection
           </button>
@@ -114,7 +114,7 @@ export const MermaidFlowDiagram: React.FC<MermaidFlowDiagramProps> = memo(({ gra
                       {parts[0]}
                     </p>
                     {parts.slice(1).length > 0 && (
-                      <p className="mt-0.5 font-mono-code text-[10.5px] leading-[1.35] text-[var(--text-muted)]">
+                      <p className="mt-0.5 font-sans text-[10.5px] leading-[1.35] text-[var(--text-muted)]">
                         {parts.slice(1).join(' · ')}
                       </p>
                     )}
@@ -137,7 +137,7 @@ export const MermaidFlowDiagram: React.FC<MermaidFlowDiagramProps> = memo(({ gra
       </div>
 
       {selectedNode && (
-        <div className="border-t border-[var(--border-subtle)] pt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono-code text-[11px] text-[var(--text-secondary)]">
+        <div className="border-t border-[var(--border-subtle)] pt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-sans text-[11.5px] text-[var(--text-secondary)]">
           <span className="text-[var(--text-primary)] font-medium">{selectedNode.label}</span>
           {incomingEdges.length > 0 && (
             <span>

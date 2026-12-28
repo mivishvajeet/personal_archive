@@ -443,7 +443,7 @@ export const CosmicFooter: React.FC<CosmicFooterProps> = ({
           {(activeBody || tagline) && (
             <p
               aria-live="polite"
-              className="min-h-[20px] font-mono-code text-[11px] leading-relaxed tracking-[0.02em] text-[var(--text-muted)] transition-opacity duration-200"
+              className="min-h-[20px] font-sans text-[11px] leading-relaxed tracking-[0.02em] text-[var(--text-muted)] transition-opacity duration-200"
             >
               {activeBody ? (
                 <span>
@@ -461,7 +461,7 @@ export const CosmicFooter: React.FC<CosmicFooterProps> = ({
               )}
             </p>
           )}
-          <p className="font-mono-code text-[10px] text-[var(--text-faint)] tabular-nums">
+          <p className="font-sans text-[10px] text-[var(--text-faint)] tabular-nums">
             © {new Date().getFullYear()} {name}
           </p>
         </div>

@@ -134,12 +134,12 @@ export const PlaylistRack: React.FC<PlaylistRackProps> = ({ theme }) => {
           >
             Playlists
           </h4>
-          <p className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+          <p className="font-sans text-[11.5px] text-[var(--text-faint)] tabular-nums">
             {totalSongs} songs · {SPOTIFY_PLAYLISTS.length} Spotify mixes
           </p>
         </div>
 
-        <div className="flex items-baseline gap-1.5 font-mono-code tabular-nums">
+        <div className="flex items-baseline gap-1.5 font-sans tabular-nums">
           <span className="text-[22px] sm:text-[26px] font-medium leading-none tracking-[-0.03em] text-[var(--text-primary)]">
             {totalSongs}
           </span>
@@ -207,7 +207,7 @@ export const PlaylistRack: React.FC<PlaylistRackProps> = ({ theme }) => {
                     {/* Title + artist/track preview */}
                     <span className="min-w-0 flex-1 space-y-0.5">
                       <span className="flex items-baseline gap-2 min-w-0">
-                        <span className="font-mono-code text-[10.5px] tabular-nums text-[var(--text-faint)] shrink-0">
+                        <span className="font-sans text-[10.5px] font-medium tabular-nums text-[var(--text-faint)] shrink-0">
                           {pl.number}
                         </span>
                         <span
@@ -226,7 +226,7 @@ export const PlaylistRack: React.FC<PlaylistRackProps> = ({ theme }) => {
                     </span>
 
                     {/* Prominent exact song count & duration */}
-                    <span className="flex shrink-0 flex-col items-end font-mono-code tabular-nums">
+                    <span className="flex shrink-0 flex-col items-end font-sans tabular-nums">
                       <span
                         className={`text-[12.5px] leading-tight ${
                           isActive
@@ -280,7 +280,7 @@ export const PlaylistRack: React.FC<PlaylistRackProps> = ({ theme }) => {
                 <p className="truncate text-[14px] font-medium leading-tight text-[var(--text-primary)]">
                   {activePlaylist.title}
                 </p>
-                <p className="font-mono-code text-[10.5px] tabular-nums text-[var(--text-faint)]">
+                <p className="font-sans text-[11px] tabular-nums text-[var(--text-faint)]">
                   {activePlaylist.songCount} songs
                   {activePlaylist.durationLabel ? ` · ${activePlaylist.durationLabel}` : ''}
                 </p>
@@ -291,7 +291,7 @@ export const PlaylistRack: React.FC<PlaylistRackProps> = ({ theme }) => {
               href={activePlaylist.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-subtle)] px-2.5 py-1 font-mono-code text-[10.5px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-subtle)] px-2.5 py-1 font-sans text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               <span>Spotify</span>
               <ArrowUpRight className="size-3" aria-hidden="true" />
@@ -350,7 +350,7 @@ export const PlaylistRack: React.FC<PlaylistRackProps> = ({ theme }) => {
                   <p className="line-clamp-1 text-[12px] text-[var(--text-muted)]">
                     {activePlaylist.preview}
                   </p>
-                  <p className="pt-1 font-mono-code text-[10.5px] tabular-nums text-[var(--text-secondary)]">
+                  <p className="pt-1 font-sans text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
                     Play on Spotify · {activePlaylist.songCount} songs
                   </p>
                 </div>
@@ -376,7 +376,7 @@ export const PlaylistRack: React.FC<PlaylistRackProps> = ({ theme }) => {
                       className="h-full w-full object-cover opacity-80"
                     />
                   </div>
-                  <p className="relative font-mono-code text-[11px] text-[var(--text-muted)]">
+                  <p className="relative font-sans text-[11.5px] text-[var(--text-muted)]">
                     Loading Spotify player…
                   </p>
                 </div>

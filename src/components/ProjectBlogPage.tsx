@@ -196,7 +196,7 @@ const CodeBlockView: React.FC<{
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1 font-mono-code text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer touch-manipulation"
+          className="inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1 font-sans text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer touch-manipulation"
         >
           {copied ? (
             <>
@@ -236,7 +236,7 @@ const TableBlockView: React.FC<{
             {headers.map((header, hi) => (
               <th
                 key={`${keyPrefix}-th-${hi}`}
-                className="px-3 sm:px-3.5 py-2.5 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)] whitespace-nowrap"
+                className="px-3 sm:px-3.5 py-2.5 font-sans text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--text-muted)] whitespace-nowrap"
               >
                 {renderInlineMarkdown(
                   header,
@@ -425,7 +425,7 @@ const ReadmeBlockRenderer: React.FC<{
               className="flex items-start gap-2.5 text-[14.5px] leading-[1.68]"
             >
               <span
-                className="font-mono-code text-[11px] mt-1 shrink-0 text-[var(--text-faint)] select-none"
+                className="font-sans text-[11px] mt-1 shrink-0 text-[var(--text-faint)] select-none"
                 aria-hidden="true"
               >
                 {item.checked ? '✓' : '·'}
@@ -454,7 +454,7 @@ const ReadmeBlockRenderer: React.FC<{
               className="flex items-start gap-3 text-[15px] leading-[1.72] text-[var(--text-secondary)]"
             >
               <span
-                className="font-mono-code text-[11px] tabular-nums text-[var(--text-faint)] mt-1.5 shrink-0 select-none"
+                className="font-sans text-[11px] tabular-nums text-[var(--text-faint)] mt-1.5 shrink-0 select-none"
                 aria-hidden="true"
               >
                 {block.ordered ? `${String(idx + 1).padStart(2, '0')}.` : '—'}
@@ -471,7 +471,7 @@ const ReadmeBlockRenderer: React.FC<{
     case 'callout':
       return (
         <div className="my-4 rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-secondary)]/45 px-4 sm:px-5 py-3.5 space-y-1.5">
-          <p className="font-mono-code text-[10.5px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+          <p className="font-sans text-[10.5px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
             {block.kind}
           </p>
           {block.lines.map((line, li) => (
@@ -543,7 +543,7 @@ const ChapterSection: React.FC<{
     className="py-8 sm:py-9 space-y-4 scroll-mt-16"
   >
     <div className="flex items-baseline gap-3 min-w-0">
-      <span className="font-mono-code text-[11px] tabular-nums text-[var(--text-faint)] shrink-0">
+      <span className="font-sans text-[11px] font-medium tabular-nums text-[var(--text-faint)] shrink-0">
         {chapter.index}
       </span>
       <h2 className="text-[20px] sm:text-[23px] font-normal tracking-[-0.024em] text-[var(--text-primary)]">
@@ -747,7 +747,7 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
                 type="button"
                 aria-expanded={tocOpen}
                 onClick={() => setTocOpen((prev) => !prev)}
-                className="inline-flex h-9 max-w-[190px] sm:max-w-[300px] items-center gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 font-mono-code text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer touch-manipulation"
+                className="inline-flex h-9 max-w-[190px] sm:max-w-[300px] items-center gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 font-sans text-[11.5px] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer touch-manipulation"
               >
                 <span className="text-[var(--text-faint)] tabular-nums shrink-0">
                   {activeChapterObj?.index || '01'}
@@ -787,12 +787,12 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
                               }`}
                             >
                               <span className="flex items-baseline gap-2 min-w-0">
-                                <span className="font-mono-code text-[10.5px] tabular-nums text-[var(--text-faint)] shrink-0">
+                                <span className="font-sans text-[10.5px] tabular-nums text-[var(--text-faint)] shrink-0">
                                   {ch.index}
                                 </span>
                                 <span className="truncate">{ch.title}</span>
                               </span>
-                              <span className="font-mono-code text-[10.5px] tabular-nums text-[var(--text-faint)] shrink-0">
+                              <span className="font-sans text-[10.5px] tabular-nums text-[var(--text-faint)] shrink-0">
                                 {ch.readingMinutes}m
                               </span>
                             </button>
@@ -867,7 +867,7 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
                     <p className="font-serif-editorial text-[26px] sm:text-[30px] leading-none tabular-nums text-[var(--text-primary)]">
                       {st.value}
                     </p>
-                    <p className="mt-1 font-mono-code text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                    <p className="mt-1 font-sans text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]">
                       {st.label}
                     </p>
                   </div>
@@ -893,7 +893,7 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
                   href={repoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 font-mono-code text-[11px] text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 font-sans text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
                 >
                   <Github className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>GitHub</span>
@@ -972,7 +972,7 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="inline-flex cursor-pointer items-center gap-1.5 font-mono-code text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors touch-manipulation"
+              className="inline-flex cursor-pointer items-center gap-1.5 font-sans text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors touch-manipulation"
             >
               <ArrowUp className="w-3 h-3" aria-hidden="true" />
               <span>Back to top</span>
@@ -986,7 +986,7 @@ export const ProjectBlogPage: React.FC<ProjectBlogPageProps> = ({
               className="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 sm:px-5 py-4 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-secondary)]/55 touch-manipulation"
             >
               <div className="space-y-0.5 min-w-0">
-                <p className="font-mono-code text-[10.5px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
+                <p className="font-sans text-[10.5px] font-medium uppercase tracking-[0.14em] text-[var(--text-faint)]">
                   Next · {nextProject.index}
                 </p>
                 <p className="text-[16px] font-medium text-[var(--text-primary)] group-hover:underline underline-offset-4 truncate">

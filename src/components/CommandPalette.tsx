@@ -182,7 +182,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
         <div id="cmd-listbox" role="listbox" aria-label="Commands" className="max-h-[320px] overflow-y-auto p-2 space-y-3">
           {filtered.length === 0 ? (
-            <p className="px-3 py-6 text-center font-mono-code text-xs text-[var(--text-muted)]">
+            <p className="px-3 py-6 text-center font-sans text-xs text-[var(--text-muted)]">
               No matching commands.
             </p>
           ) : (
@@ -191,7 +191,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               if (groupItems.length === 0) return null;
               return (
                 <div key={groupName} className="space-y-0.5">
-                  <span className="block px-2.5 py-1 font-mono-code text-[10px] tracking-wider text-[var(--text-muted)]">
+                  <span className="block px-2.5 py-1 font-sans text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
                     {groupName}
                   </span>
                   {groupItems.map((item) => {
@@ -223,7 +223,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           <span className="truncate">{item.label}</span>
                         </span>
                         {item.hint && (
-                          <span className="font-mono-code text-[11px] text-[var(--text-muted)] shrink-0">
+                          <span className="font-sans text-[11px] text-[var(--text-muted)] shrink-0">
                             {item.hint}
                           </span>
                         )}

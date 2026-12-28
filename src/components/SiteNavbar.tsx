@@ -262,7 +262,7 @@ export const SiteNavbar: React.FC<SiteNavbarProps> = ({
               href={`mailto:${email}`}
               data-cursor="Say hello"
               data-cursor-icon="mail"
-              className="group flex w-fit -rotate-3 flex-col font-hand leading-none text-[var(--text-muted)]"
+              className="group flex w-fit -rotate-3 flex-col font-serif-editorial italic leading-none text-[var(--text-muted)]"
             >
               <span className="ml-[26px] text-[18px]">say hi</span>
               <span className="border-b border-[var(--border-strong)] pr-2 pb-0.5 text-[15px] transition-colors group-hover:border-[var(--text-primary)] group-hover:text-[var(--text-primary)]">
@@ -458,7 +458,7 @@ export const SiteNavbar: React.FC<SiteNavbarProps> = ({
             <div className="flex flex-col gap-1.5 text-[12px] text-[var(--text-muted)] tabular-nums">
               <a
                 href={`mailto:${email}`}
-                className="font-hand text-[20px] leading-none text-[var(--text-primary)]"
+                className="font-serif-editorial italic text-[20px] leading-none text-[var(--text-primary)]"
               >
                 {email}
               </a>

@@ -23,7 +23,7 @@ function BharatMargDiagram() {
     <div className="space-y-4">
       {/* Crisp mobile cards so text stays 12px+ and readable without zooming */}
       <div className="sm:hidden space-y-3">
-        <div className="grid grid-cols-3 gap-1.5 font-mono-code text-[11px] text-[var(--text-secondary)]">
+        <div className="grid grid-cols-3 gap-1.5 font-sans text-[11px] font-medium text-[var(--text-secondary)]">
           {modes.map((m) => (
             <div
               key={m}
@@ -33,17 +33,17 @@ function BharatMargDiagram() {
             </div>
           ))}
         </div>
-        <div className="text-center font-mono-code text-[11px] text-[var(--text-faint)]">↓</div>
+        <div className="text-center font-sans text-[11px] text-[var(--text-faint)]">↓</div>
         <div className="rounded-lg border border-[var(--text-primary)]/40 bg-[var(--bg-canvas)] px-3.5 py-2.5 text-center space-y-0.5">
           <p className="text-[13px] font-medium text-[var(--text-primary)]">Source Registry</p>
           <p className="font-mono-code text-[11px] text-[var(--text-muted)]">
             PostgreSQL + PostGIS · FastAPI
           </p>
         </div>
-        <div className="text-center font-mono-code text-[11px] text-[var(--text-faint)]">↓</div>
+        <div className="text-center font-sans text-[11px] text-[var(--text-faint)]">↓</div>
         <div className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2.5 space-y-1">
           <p className="text-[13px] font-medium text-[var(--text-primary)]">Evidence-Aware Atlas</p>
-          <p className="font-mono-code text-[11px] text-[var(--text-secondary)]">
+          <p className="font-sans text-[11px] text-[var(--text-secondary)]">
             Verified · Source-imported · Estimated
           </p>
         </div>
@@ -83,7 +83,7 @@ function BharatMargDiagram() {
                 y={y + 3.5}
                 fill="var(--text-secondary)"
                 fontSize="10.5"
-                fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                fontFamily="var(--font-sans)"
               >
                 {label}
               </text>
@@ -116,7 +116,7 @@ function BharatMargDiagram() {
           fill="var(--text-primary)"
           fontSize="12"
           fontWeight="500"
-          fontFamily="ui-sans-serif, system-ui, sans-serif"
+          fontFamily="var(--font-sans)"
         >
           Source Registry
         </text>
@@ -127,7 +127,7 @@ function BharatMargDiagram() {
           textAnchor="middle"
           fill="var(--text-muted)"
           fontSize="10.5"
-          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+          fontFamily="var(--font-mono)"
         >
           PostgreSQL + PostGIS
         </text>
@@ -137,7 +137,7 @@ function BharatMargDiagram() {
           textAnchor="middle"
           fill="var(--text-faint)"
           fontSize="10"
-          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+          fontFamily="var(--font-mono)"
         >
           FastAPI viewport queries
         </text>
@@ -161,7 +161,7 @@ function BharatMargDiagram() {
           fill="var(--text-primary)"
           fontSize="12"
           fontWeight="500"
-          fontFamily="ui-sans-serif, system-ui, sans-serif"
+          fontFamily="var(--font-sans)"
         >
           Evidence-Aware Atlas
         </text>
@@ -184,7 +184,7 @@ function BharatMargDiagram() {
               y={item.y}
               fill="var(--text-secondary)"
               fontSize="10.5"
-              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+              fontFamily="var(--font-sans)"
             >
               {item.tag}
             </text>
@@ -198,7 +198,7 @@ function BharatMargDiagram() {
 function NandedHealthDiagram() {
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 font-mono-code text-[11px] text-[var(--text-muted)]">
+      <div className="flex flex-wrap items-center gap-2 font-sans text-[11.5px] text-[var(--text-muted)] tabular-nums">
         <span>114 sources · 24 datasets</span>
         <span aria-hidden="true" className="text-[var(--text-faint)]">→</span>
         <span>116 repaired · 85 quarantined</span>
@@ -224,7 +224,7 @@ function NandedHealthDiagram() {
                 }}
               />
             </div>
-            <span className="text-right font-mono-code text-[11px] tabular-nums text-[var(--text-faint)]">
+            <span className="text-right font-sans text-[11px] font-medium tabular-nums text-[var(--text-faint)]">
               {row.count.toLocaleString('en-US')}
             </span>
           </div>
@@ -250,20 +250,20 @@ function AirlyticsDiagram() {
         {stages.map((stage, idx) => (
           <div key={stage.step} className="relative flex items-center">
             <div className="w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 space-y-1">
-              <span className="block font-mono-code text-[10px] tabular-nums text-[var(--text-faint)]">
+              <span className="block font-sans text-[10px] font-medium tabular-nums text-[var(--text-faint)]">
                 {stage.step}
               </span>
               <span className="block text-[12.5px] font-medium text-[var(--text-primary)] leading-tight">
                 {stage.title}
               </span>
-              <span className="block font-mono-code text-[10px] text-[var(--text-muted)] leading-tight">
+              <span className="block font-sans text-[10.5px] text-[var(--text-muted)] leading-tight">
                 {stage.sub}
               </span>
             </div>
             {idx < stages.length - 1 && (
               <span
                 aria-hidden="true"
-                className="hidden md:block absolute -right-[9px] top-1/2 -translate-y-1/2 font-mono-code text-[11px] text-[var(--text-faint)] z-10"
+                className="hidden md:block absolute -right-[9px] top-1/2 -translate-y-1/2 font-sans text-[11px] text-[var(--text-faint)] z-10"
               >
                 ›
               </span>
@@ -272,7 +272,7 @@ function AirlyticsDiagram() {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-dashed border-[var(--border-subtle)] font-mono-code text-[10.5px] text-[var(--text-faint)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-dashed border-[var(--border-subtle)] font-sans text-[11px] text-[var(--text-faint)]">
         <span>Dead-letter validation + consecutive-miss guard on stage 02</span>
         <span className="text-[var(--text-muted)]">Docker Compose · $0 local</span>
       </div>
@@ -301,11 +301,11 @@ function LokDarpanDiagram() {
               }`}
             >
               <p className="text-[12.5px] font-medium text-[var(--text-primary)]">{layer.title}</p>
-              <p className="font-mono-code text-[10.5px] text-[var(--text-muted)]">{layer.sub1}</p>
+              <p className="font-sans text-[10.5px] text-[var(--text-muted)]">{layer.sub1}</p>
             </div>
           ))}
         </div>
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-center font-mono-code text-[11px] text-[var(--text-muted)]">
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-center font-sans text-[11px] text-[var(--text-muted)]">
           Python Pipeline (42 QA tests) · React + MapLibre + Recharts Observatory
         </div>
       </div>
@@ -340,7 +340,7 @@ function LokDarpanDiagram() {
               fill="var(--text-primary)"
               fontSize="11.5"
               fontWeight="500"
-              fontFamily="ui-sans-serif, system-ui, sans-serif"
+              fontFamily="var(--font-sans)"
             >
               {box.title}
             </text>
@@ -349,7 +349,7 @@ function LokDarpanDiagram() {
               y={box.y + 42}
               fill="var(--text-muted)"
               fontSize="9.5"
-              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+              fontFamily="var(--font-sans)"
             >
               {box.sub1}
             </text>
@@ -358,7 +358,7 @@ function LokDarpanDiagram() {
               y={box.y + 56}
               fill="var(--text-faint)"
               fontSize="9.5"
-              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+              fontFamily="var(--font-sans)"
             >
               {box.sub2}
             </text>
@@ -404,7 +404,7 @@ function LokDarpanDiagram() {
           textAnchor="middle"
           fill="var(--text-muted)"
           fontSize="10"
-          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+          fontFamily="var(--font-sans)"
         >
           Python Pipeline (42 QA tests · Zero fabrication)  ·  React + MapLibre GL + Recharts Observatory
         </text>
@@ -422,7 +422,7 @@ export const ProjectDiagram: React.FC<ProjectDiagramProps> = memo(({ slug, capti
         {slug === 'nanded-health' && <NandedHealthDiagram />}
         {slug === 'airlytics' && <AirlyticsDiagram />}
       </div>
-      <figcaption className="font-mono-code text-[11px] leading-[1.55] text-[var(--text-faint)]">
+      <figcaption className="font-sans text-[11.5px] leading-[1.55] text-[var(--text-faint)]">
         {caption}
       </figcaption>
     </figure>

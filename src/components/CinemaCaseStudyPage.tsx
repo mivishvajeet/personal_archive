@@ -132,7 +132,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
     <div className="vd-page-enter relative min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[120] focus:rounded-[6px] focus:bg-[var(--bg-surface)] focus:px-3 focus:py-2 focus:font-mono-code focus:text-xs focus:text-[var(--text-primary)] focus:ring-2 focus:ring-[var(--accent)]"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[120] focus:rounded-[6px] focus:bg-[var(--bg-surface)] focus:px-3 focus:py-2 focus:font-sans focus:text-xs focus:font-medium focus:text-[var(--text-primary)] focus:ring-2 focus:ring-[var(--accent)]"
       >
         Skip to content
       </a>
@@ -146,7 +146,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
             <button
               type="button"
               onClick={onBack}
-              className="group inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1.5 -ml-2 font-mono-code text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer shrink-0"
+              className="group inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1.5 -ml-2 font-sans text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer shrink-0"
             >
               <ArrowLeft
                 className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
@@ -157,7 +157,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
             <span className="text-[var(--border-strong)] select-none" aria-hidden="true">
               /
             </span>
-            <span className="inline-flex items-center gap-1.5 font-mono-code text-xs text-[var(--text-muted)] truncate">
+            <span className="inline-flex items-center gap-1.5 font-sans text-xs text-[var(--text-muted)] truncate">
               <Film className="w-3.5 h-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
               <span className="truncate">Cinema · Case Study</span>
             </span>
@@ -168,7 +168,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
               type="button"
               onClick={handleCopyShareLink}
               aria-label="Copy case study link"
-              className="vd-util-btn inline-flex h-8 items-center gap-1.5 px-2.5 rounded-[6px] font-mono-code text-[11px] text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
+              className="vd-util-btn inline-flex h-8 items-center gap-1.5 px-2.5 rounded-[6px] font-sans text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
             >
               {copiedLink ? (
                 <>
@@ -213,7 +213,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
           <article className="pb-16">
           {/* Masthead */}
           <div className="px-5 sm:px-8 pt-10 sm:pt-14 pb-8 border-b border-[var(--border-subtle)]">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--accent)]">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent)]">
               <span>{study.kicker}</span>
               <span className="text-[var(--text-faint)]" aria-hidden="true">
                 ·
@@ -230,7 +230,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
             </p>
 
             {/* Author & Reading Metadata Bar */}
-            <div className="mt-6 pt-5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 font-mono-code text-[11px] text-[var(--text-muted)]">
+            <div className="mt-6 pt-5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 font-sans text-[11px] text-[var(--text-muted)]">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                 <span className="text-[var(--text-primary)] font-medium">{study.author}</span>
                 <span className="text-[var(--text-faint)]" aria-hidden="true">
@@ -248,7 +248,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
             {/* Minimal Section Contents Strip */}
             <nav
               aria-label="Case study sections"
-              className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono-code text-[11px] text-[var(--text-muted)]"
+              className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-sans text-[11px] text-[var(--text-muted)]"
             >
               {study.sections.map((sec) => (
                 <button
@@ -301,7 +301,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
             >
               {/* Calm Hairline Section Header */}
               <div className="vd-section-heading flex items-baseline gap-2.5">
-                <span className="font-mono-code text-xs font-medium text-[var(--accent)]">
+                <span className="font-sans text-xs font-medium tabular-nums text-[var(--accent)]">
                   {section.number}
                 </span>
                 <h2
@@ -323,7 +323,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
                 {section.hasBoxOfficeTable && (
                   <div className="my-6 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-section-bar)] px-4 py-2.5">
-                      <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                      <span className="font-sans text-[11px] font-medium text-[var(--text-muted)]">
                         Hindi Box Office Scorecard · 2024–2026
                       </span>
                       <div
@@ -345,7 +345,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
                               type="button"
                               aria-pressed={active}
                               onClick={() => setTableFilter(tab.id)}
-                              className={`px-2 py-0.5 rounded-[4px] font-mono-code text-[11px] transition-colors cursor-pointer ${
+                              className={`px-2 py-0.5 rounded-[4px] font-sans text-[11px] transition-colors cursor-pointer ${
                                 active
                                   ? 'bg-[var(--bg-secondary)] text-[var(--accent)] font-medium'
                                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -361,7 +361,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse min-w-[600px]">
                         <thead>
-                          <tr className="border-b border-[var(--border-subtle)] font-mono-code text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                          <tr className="border-b border-[var(--border-subtle)] font-sans text-[10.5px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
                             <th scope="col" className="py-2.5 pl-4 pr-3 font-medium">
                               Film (Year)
                             </th>
@@ -393,15 +393,15 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
                                 <td className="py-2.5 px-3 text-xs text-[var(--text-muted)]">
                                   {row.type}
                                 </td>
-                                <td className="py-2.5 px-3 font-mono-code text-xs text-right tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
+                                <td className="py-2.5 px-3 font-sans text-xs text-right tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
                                   {row.budget}
                                 </td>
-                                <td className="py-2.5 px-3 font-mono-code text-xs text-right tabular-nums text-[var(--text-primary)] whitespace-nowrap">
+                                <td className="py-2.5 px-3 font-sans text-xs text-right tabular-nums text-[var(--text-primary)] whitespace-nowrap">
                                   {row.gross}
                                 </td>
                                 <td className="py-2.5 pl-3 pr-4 whitespace-nowrap">
                                   <span
-                                    className={`inline-flex items-center gap-1.5 font-mono-code text-[11.5px] ${verdict.text}`}
+                                    className={`inline-flex items-center gap-1.5 font-sans text-[11.5px] ${verdict.text}`}
                                   >
                                     <span
                                       className={`h-1.5 w-1.5 rounded-full shrink-0 ${verdict.dot}`}
@@ -427,13 +427,13 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
                         key={stat.label}
                         className="rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5"
                       >
-                        <p className="font-mono-code text-lg font-medium tracking-tight text-[var(--accent)] tabular-nums">
+                        <p className="font-sans text-lg font-medium tracking-tight text-[var(--accent)] tabular-nums">
                           {stat.value}
                         </p>
                         <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
                           {stat.label}
                         </p>
-                        <p className="mt-1.5 font-mono-code text-[10px] text-[var(--text-faint)]">
+                        <p className="mt-1.5 font-sans text-[10px] text-[var(--text-faint)]">
                           {stat.source}
                         </p>
                       </div>
@@ -475,7 +475,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
               className="vd-section-heading group flex w-full items-center justify-between gap-3 text-left transition-colors hover:bg-[var(--bg-secondary)] cursor-pointer"
             >
               <div className="flex items-baseline gap-2.5">
-                <span className="font-mono-code text-xs font-medium text-[var(--accent)]">04</span>
+                <span className="font-sans text-xs font-medium tabular-nums text-[var(--accent)]">04</span>
                 <h2
                   id="references-heading"
                   className="font-sans text-[20px] sm:text-[22px] font-normal leading-[1.2] tracking-[-0.022em] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors"
@@ -483,7 +483,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
                   References
                 </h2>
               </div>
-              <span className="inline-flex items-center gap-2 font-mono-code text-[11px] text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors">
+              <span className="inline-flex items-center gap-2 font-sans text-[11px] text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors">
                 <span>
                   {study.references.length} sources · {referencesOpen ? 'Hide' : 'Expand'}
                 </span>
@@ -509,7 +509,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
                       key={ref.id}
                       className="group flex items-baseline gap-3 text-xs sm:text-[13px] leading-relaxed"
                     >
-                      <span className="font-mono-code text-[11px] text-[var(--text-faint)] w-5 shrink-0 tabular-nums">
+                      <span className="font-sans text-[11px] text-[var(--text-faint)] w-5 shrink-0 tabular-nums">
                         {String(ref.id).padStart(2, '0')}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -519,7 +519,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
                           target="_blank"
                           rel="noopener noreferrer"
                           tabIndex={referencesOpen ? 0 : -1}
-                          className="inline-flex items-center gap-0.5 font-mono-code text-[11.5px] text-[var(--accent)] hover:underline break-all"
+                          className="inline-flex items-center gap-0.5 font-sans text-[11.5px] font-medium text-[var(--accent)] hover:underline break-all"
                         >
                           <span>{ref.sourceDomain}</span>
                           <ArrowUpRight
@@ -540,7 +540,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
             <button
               type="button"
               onClick={onBack}
-              className="group inline-flex items-center gap-2 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 font-mono-code text-xs text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+              className="group inline-flex items-center gap-2 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 font-sans text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
             >
               <ArrowLeft
                 className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
@@ -553,7 +553,7 @@ export const CinemaCaseStudyPage: React.FC<CinemaCaseStudyPageProps> = ({
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               aria-label="Scroll back to top of case study"
-              className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-mono-code text-xs text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-sans text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
             >
               <ArrowUp className="w-3 h-3" aria-hidden="true" />
               <span>Top</span>

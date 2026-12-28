@@ -233,7 +233,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
       {/* Editorial Section Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1.5">
-          <p className="font-mono-code text-[10.5px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
+          <p className="font-sans text-[10.5px] font-medium uppercase tracking-[0.14em] text-[var(--text-faint)]">
             Journal · Essays & Analysis
           </p>
           <h4
@@ -289,7 +289,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
         </div>
 
         {draftCount > 0 && (
-          <div className="flex items-center gap-3 font-mono-code text-[10.5px]">
+          <div className="flex items-center gap-3 font-sans text-[10.5px] font-medium">
             {(['all', 'published', 'draft'] as StatusFilter[]).map((mode) => (
               <button
                 key={mode}
@@ -311,7 +311,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
       {/* Featured Published Article */}
       {featuredArticle && (
         <article className="group border-b border-[var(--border-subtle)] pb-8">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[10.5px] text-[var(--text-faint)]">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-sans text-[10.5px] text-[var(--text-faint)]">
             <span className="text-[var(--text-primary)]">{featuredArticle.category}</span>
             <span aria-hidden="true">·</span>
             <span>{featuredArticle.date}</span>
@@ -342,7 +342,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
           <button
             type="button"
             onClick={() => openArticle(featuredArticle)}
-            className="mt-4 inline-flex items-center gap-1.5 font-mono-code text-[11.5px] text-[var(--text-primary)] border-b border-[var(--border-strong)] pb-0.5 transition-colors hover:border-[var(--text-primary)] cursor-pointer"
+            className="mt-4 inline-flex items-center gap-1.5 font-sans text-[11.5px] font-medium text-[var(--text-primary)] border-b border-[var(--border-strong)] pb-0.5 transition-colors hover:border-[var(--text-primary)] cursor-pointer"
           >
             <span>
               {currentCaseStudySlug === featuredArticle.caseStudySlug
@@ -370,7 +370,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
                 onClick={() => openArticle(article)}
                 className="min-w-0 flex-1 text-left space-y-1.5 cursor-pointer"
               >
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono-code text-[10.5px] text-[var(--text-faint)]">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-sans text-[10.5px] text-[var(--text-faint)]">
                   <span className="text-[var(--text-secondary)]">{article.category}</span>
                   <span aria-hidden="true">·</span>
                   <span>{article.date}</span>
@@ -445,14 +445,14 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
           <button
             type="button"
             onClick={openNewComposer}
-            className="inline-flex items-center gap-1.5 font-mono-code text-[11.5px] text-[var(--text-primary)] border-b border-[var(--border-strong)] pb-0.5 cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-sans text-[11.5px] font-medium text-[var(--text-primary)] border-b border-[var(--border-strong)] pb-0.5 cursor-pointer"
           >
             <Plus className="size-3" aria-hidden="true" />
             <span>Write the first one</span>
           </button>
         </div>
       ) : (
-        <p className="pt-1 font-mono-code text-[11px] text-[var(--text-faint)]">
+        <p className="pt-1 font-sans text-[11px] text-[var(--text-faint)]">
           Notes and essays you write here save locally in your browser.
         </p>
       )}
@@ -482,7 +482,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => openEditComposer(readingArticle)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 font-mono-code text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 font-sans text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                   >
                     <PenLine className="size-3" aria-hidden="true" />
                     <span>Edit</span>
@@ -502,7 +502,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
             <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-10 sm:py-14">
               <article className="mx-auto max-w-[62ch] space-y-6">
                 <header className="space-y-3 border-b border-[var(--border-subtle)] pb-7">
-                  <p className="font-mono-code text-[11px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
+                  <p className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-faint)]">
                     {readingArticle.category} · {readingArticle.date} · {readingArticle.readTime}
                     {readingArticle.status === 'draft' ? ' · Draft' : ''}
                   </p>
@@ -554,7 +554,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
                   <h3 className="font-serif-editorial text-[24px] leading-none text-[var(--text-primary)]">
                     {editingId ? 'Edit article' : 'New cinema article'}
                   </h3>
-                  <p className="mt-1 font-mono-code text-[10.5px] text-[var(--text-faint)]">
+                  <p className="mt-1 font-sans text-[10.5px] text-[var(--text-faint)]">
                     Saved locally in your browser · separate paragraphs with a blank line
                   </p>
                 </div>
@@ -570,7 +570,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
 
               <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
                 <label className="block space-y-1.5">
-                  <span className="font-mono-code text-[10.5px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                  <span className="font-sans text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--text-muted)]">
                     Title
                   </span>
                   <input
@@ -584,7 +584,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="font-mono-code text-[10.5px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                  <span className="font-sans text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--text-muted)]">
                     Subtitle (optional)
                   </span>
                   <input
@@ -599,7 +599,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="block space-y-1.5">
-                    <span className="font-mono-code text-[10.5px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                    <span className="font-sans text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--text-muted)]">
                       Category
                     </span>
                     <select
@@ -616,7 +616,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
                   </label>
 
                   <div className="space-y-1.5">
-                    <span className="block font-mono-code text-[10.5px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                    <span className="block font-sans text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--text-muted)]">
                       Visibility
                     </span>
                     <div className="flex h-[38px] items-center rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5">
@@ -625,7 +625,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
                           key={st}
                           type="button"
                           onClick={() => setDraftStatus(st)}
-                          className={`flex-1 h-full rounded-[6px] font-mono-code text-[11px] capitalize transition-colors cursor-pointer ${
+                          className={`flex-1 h-full rounded-[6px] font-sans text-[11px] capitalize transition-colors cursor-pointer ${
                             draftStatus === st
                               ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] font-medium'
                               : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -639,7 +639,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
                 </div>
 
                 <label className="block space-y-1.5">
-                  <span className="font-mono-code text-[10.5px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                  <span className="font-sans text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--text-muted)]">
                     Article body
                   </span>
                   <textarea
@@ -652,7 +652,7 @@ export const CinemaArticlesSection: React.FC<CinemaArticlesSectionProps> = ({
                 </label>
 
                 {formError && (
-                  <p role="alert" className="font-mono-code text-[11.5px] text-rose-500">
+                  <p role="alert" className="font-sans text-[11.5px] text-rose-500">
                     {formError}
                   </p>
                 )}

@@ -719,7 +719,7 @@ const FolderTile: React.FC<FolderTileProps> = ({
               ) : item.kind === 'slate' ? (
                 <div className="flex size-full flex-col justify-between p-2 text-left">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono-code text-[7.5px] opacity-55 tabular-nums">
+                    <span className="font-sans text-[7.5px] opacity-55 tabular-nums">
                       {item.kicker}
                     </span>
                     <span className="h-[1px] w-4 bg-current opacity-30" />
@@ -730,7 +730,7 @@ const FolderTile: React.FC<FolderTileProps> = ({
                 </div>
               ) : (
                 <div className="flex size-full flex-col justify-between p-2 text-left">
-                  <span className="font-mono-code text-[7.5px] opacity-50">{item.kicker}</span>
+                  <span className="font-sans text-[7.5px] opacity-50">{item.kicker}</span>
                   <div className="space-y-1">
                     <span className="block h-[1px] w-5 bg-current opacity-25" />
                     <span className="block font-sans text-[9.5px] font-medium leading-tight tracking-[-0.015em] opacity-90 truncate">
@@ -753,7 +753,7 @@ const FolderTile: React.FC<FolderTileProps> = ({
         <span className="text-[13.5px] sm:text-[14px] font-normal leading-snug tracking-[-0.015em] text-[var(--text-primary)] transition-colors duration-200 group-hover:text-[var(--accent)]">
           {label}
         </span>
-        <span className="font-mono-code text-[10.5px] text-[var(--text-faint)]">{meta}</span>
+        <span className="font-sans text-[10.5px] text-[var(--text-faint)]">{meta}</span>
       </div>
     </button>
   );
@@ -776,7 +776,7 @@ const RoomPager: React.FC<RoomPagerProps> = ({ current, onSelect }) => {
         onClick={() => onSelect(prev.id)}
         className="group flex flex-col items-start gap-0.5 text-left cursor-pointer min-w-0"
       >
-        <span className="inline-flex items-center gap-1.5 font-mono-code text-[10.5px] text-[var(--text-muted)]">
+        <span className="inline-flex items-center gap-1.5 font-sans text-[10.5px] text-[var(--text-muted)]">
           <ArrowLeft className="size-3 transition-transform duration-150 group-hover:-translate-x-0.5" />
           <span>Previous</span>
         </span>
@@ -790,7 +790,7 @@ const RoomPager: React.FC<RoomPagerProps> = ({ current, onSelect }) => {
         onClick={() => onSelect(next.id)}
         className="group flex flex-col items-end gap-0.5 text-right cursor-pointer min-w-0"
       >
-        <span className="inline-flex items-center gap-1.5 font-mono-code text-[10.5px] text-[var(--text-muted)]">
+        <span className="inline-flex items-center gap-1.5 font-sans text-[10.5px] text-[var(--text-muted)]">
           <span>Next</span>
           <ArrowRight className="size-3 transition-transform duration-150 group-hover:translate-x-0.5" />
         </span>
@@ -1143,7 +1143,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
           >
             Folders
           </h2>
-          <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+          <span className="font-sans text-[11px] text-[var(--text-muted)]">
             Four rooms
           </span>
         </div>
@@ -1314,7 +1314,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                       onClick={() => setViewMode('contact')}
                       aria-pressed={viewMode === 'contact'}
                       data-cursor="Contact sheet"
-                      className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] px-2.5 font-mono-code text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] px-2.5 font-sans text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
                         viewMode === 'contact'
                           ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)]'
                           : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1328,7 +1328,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                       onClick={() => setViewMode('deck')}
                       aria-pressed={viewMode === 'deck'}
                       data-cursor="Shuffle deck"
-                      className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] px-2.5 font-mono-code text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] px-2.5 font-sans text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
                         viewMode === 'deck'
                           ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)]'
                           : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1383,7 +1383,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                         }`}
                       >
                         <span>{tab.label}</span>
-                        <span className="ml-1.5 font-mono-code text-[10px] text-[var(--text-faint)] tabular-nums">
+                        <span className="ml-1.5 font-sans text-[10px] text-[var(--text-faint)] tabular-nums">
                           {count}
                         </span>
                         {active && (
@@ -1401,7 +1401,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                   <button
                     type="button"
                     onClick={shuffleDeck}
-                    className="mb-2 inline-flex shrink-0 items-center gap-1.5 font-mono-code text-[11px] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
+                    className="mb-2 inline-flex shrink-0 items-center gap-1.5 font-sans text-[11px] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
                   >
                     <Shuffle className="size-3" aria-hidden="true" />
                     <span>Shuffle</span>
@@ -1452,23 +1452,23 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                             {/* Whisper-thin embossed studio seal corner */}
                             <span
                               aria-hidden="true"
-                              className="pointer-events-none absolute -right-2 -bottom-2 flex size-10 items-center justify-center rounded-full border border-dashed border-[#1e293b]/35 font-mono-code text-[8px] tracking-widest text-[#1e293b]/55 -rotate-12 bg-white/40"
+                              className="pointer-events-none absolute -right-2 -bottom-2 flex size-10 items-center justify-center rounded-full border border-dashed border-[#1e293b]/35 font-sans text-[8px] tracking-widest text-[#1e293b]/55 -rotate-12 bg-white/40"
                             >
                               VD·01
                             </span>
                           </div>
                           <div className="mt-2 flex items-center justify-between px-0.5">
-                            <span className="font-mono-code text-[9px] tracking-[0.06em] uppercase text-[#52525b]">
+                            <span className="font-sans text-[9px] tracking-[0.06em] uppercase text-[#52525b]">
                               ID · 35×45mm
                             </span>
-                            <span className="font-mono-code text-[9px] text-[#71717a]">
+                            <span className="font-sans text-[9px] text-[#71717a]">
                               IND
                             </span>
                           </div>
                         </button>
 
                         <div className="min-w-0 flex-1 text-center sm:text-left">
-                          <p className="font-mono-code text-[11px] text-[var(--text-muted)] tracking-[0.02em]">
+                          <p className="font-sans text-[11px] text-[var(--text-muted)] tracking-[0.02em]">
                             Personal Archive · Off the Rack
                           </p>
                           <h3 className="mt-1.5 font-serif-editorial text-[34px] sm:text-[40px] leading-[1.06] tracking-[-0.02em] text-[var(--text-primary)]">
@@ -1477,7 +1477,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                           <p className="mt-2.5 max-w-md mx-auto sm:mx-0 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
                             Roads, family rooms, bad mirror lighting, borrowed dogs, and a passport photo lifted straight off concrete — all kept in one drawer.
                           </p>
-                          <div className="mt-4 flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-1.5 border-t border-[var(--border-subtle)] pt-3.5 font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
+                          <div className="mt-4 flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-1.5 border-t border-[var(--border-subtle)] pt-3.5 font-sans text-[11px] text-[var(--text-muted)] tabular-nums">
                             <span>Nanded, IN</span>
                             <span>{ME_PHOTO_COUNT} frames</span>
                             <span>{ME_CLIP_COUNT} silent clips</span>
@@ -1540,7 +1540,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                             {isVideo && (
                               <span
                                 aria-hidden="true"
-                                className="pointer-events-none absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 font-mono-code text-[10px] text-white/90"
+                                className="pointer-events-none absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 font-sans text-[10px] text-white/90"
                               >
                                 <VolumeX className="size-3" />
                                 <span>Clip</span>
@@ -1556,14 +1556,14 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
 
                           <figcaption className="flex items-baseline justify-between gap-3 px-0.5">
                             <div className="min-w-0">
-                              <span className="font-mono-code mr-2 text-[10.5px] text-[var(--text-faint)] tabular-nums">
+                              <span className="font-sans mr-2 text-[10.5px] text-[var(--text-faint)] tabular-nums">
                                 {photo.frame}
                               </span>
                               <span className="text-[13.5px] font-medium text-[var(--text-primary)]">
                                 {photo.title}
                               </span>
                             </div>
-                            <span className="shrink-0 font-mono-code text-[10.5px] text-[var(--text-muted)]">
+                            <span className="shrink-0 font-sans text-[10.5px] text-[var(--text-muted)]">
                               {photo.place}
                             </span>
                           </figcaption>
@@ -1700,14 +1700,14 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
 
                         <div className="mt-3 flex items-end justify-between gap-3 px-1">
                           <div className="min-w-0 text-left">
-                            <p className="font-hand text-[22px] leading-none text-[var(--text-primary)] truncate">
+                            <p className="font-serif-editorial italic text-[22px] leading-none text-[var(--text-primary)] truncate">
                               {photo.title}
                             </p>
-                            <p className="mt-1 font-mono-code text-[10.5px] text-[var(--text-muted)]">
+                            <p className="mt-1 font-sans text-[10.5px] text-[var(--text-muted)]">
                               {photo.place}
                             </p>
                           </div>
-                          <span className="shrink-0 font-mono-code text-[10.5px] text-[var(--text-faint)] tabular-nums">
+                          <span className="shrink-0 font-sans text-[10.5px] text-[var(--text-faint)] tabular-nums">
                             {photo.frame}
                           </span>
                         </div>
@@ -1735,7 +1735,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                     >
                       <ArrowLeft className="size-4" />
                     </button>
-                    <span className="font-mono-code min-w-[58px] text-center text-[11px] text-[var(--text-muted)] tabular-nums">
+                    <span className="font-sans min-w-[58px] text-center text-[11px] text-[var(--text-muted)] tabular-nums">
                       {String(safeDeckIndex + 1).padStart(2, '0')} /{' '}
                       {String(orderedDeck.length).padStart(2, '0')}
                     </span>
@@ -1808,7 +1808,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                 {!activeAlbumId && (
                   <header className="mb-9 flex flex-col gap-5 border-b border-[var(--border-subtle)] pb-8 sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-3">
-                      <span className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                      <span className="font-sans text-[11px] text-[var(--text-faint)]">
                         {musicInterest?.kicker ?? 'On Repeat'} · {albums.length} pressed favorites
                       </span>
                       <h3 className="font-serif-editorial text-[42px] sm:text-[54px] leading-[1] tracking-[-0.024em] text-[var(--text-primary)]">
@@ -1833,7 +1833,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                 <section className={activeAlbumId ? '' : 'pb-6'}>
                   <Suspense
                     fallback={
-                      <div className="py-12 text-center font-mono-code text-[11px] text-[var(--text-faint)]">
+                      <div className="py-12 text-center font-sans text-[11px] text-[var(--text-faint)]">
                         Loading records…
                       </div>
                     }
@@ -1879,7 +1879,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                 <div className="mx-auto max-w-4xl px-5 sm:px-8 pt-6 pb-8 sm:pt-8">
                   <Suspense
                     fallback={
-                      <div className="py-12 text-center font-mono-code text-[11px] text-[var(--text-faint)]">
+                      <div className="py-12 text-center font-sans text-[11px] text-[var(--text-faint)]">
                         Loading cinema room…
                       </div>
                     }
@@ -1950,7 +1950,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
 
                   <div className="flex flex-col justify-center space-y-6 lg:pt-2">
                     <div className="space-y-2">
-                      <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                      <p className="font-sans text-[11px] text-[var(--text-faint)]">
                         The game I love
                       </p>
                       <h4 className="font-serif-editorial text-[34px] sm:text-[40px] leading-[1.08] tracking-[-0.02em] text-[var(--text-primary)] text-balance">
@@ -1976,7 +1976,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                 <section className="border-b border-[var(--border-subtle)] py-14">
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-start">
                     <div className="md:col-span-5 space-y-4">
-                      <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                      <p className="font-sans text-[11px] text-[var(--text-faint)]">
                         Stoicism
                       </p>
                       <h4 className="font-serif-editorial text-[34px] sm:text-[40px] leading-[1.06] tracking-[-0.022em] text-[var(--text-primary)]">
@@ -1988,7 +1988,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                     </div>
 
                     <div className="md:col-span-7 md:border-l md:border-[var(--border-subtle)] md:pl-10 space-y-5">
-                      <p className="font-mono-code text-[11px] text-[var(--text-faint)]">
+                      <p className="font-sans text-[11px] text-[var(--text-faint)]">
                         Marcus Aurelius · Meditations
                       </p>
 
@@ -2014,7 +2014,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                         </p>
                       )}
                     </div>
-                    <span className="font-mono-code text-[11px] text-[var(--text-faint)] tabular-nums">
+                    <span className="font-sans text-[11px] text-[var(--text-faint)] tabular-nums">
                       {books.length} books
                     </span>
                   </div>
@@ -2105,7 +2105,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               <span>Gallery</span>
-              <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums ml-1">
+              <span className="font-sans text-[11px] text-[var(--text-muted)] tabular-nums ml-1">
                 {lightboxIndex + 1}/{lightboxList.length}
               </span>
             </button>
@@ -2156,7 +2156,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                     }
                   }}
                   aria-label={lightboxMuted ? 'Unmute video' : 'Mute video'}
-                  className="absolute top-3 right-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-black/65 px-3 font-mono-code text-[11px] text-white transition-colors hover:bg-black/80 cursor-pointer"
+                  className="absolute top-3 right-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-black/65 px-3 font-sans text-[11px] text-white transition-colors hover:bg-black/80 cursor-pointer"
                 >
                   {lightboxMuted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}
                   <span>{lightboxMuted ? 'Muted' : 'Sound'}</span>
@@ -2190,7 +2190,7 @@ export const FoldersSection: React.FC<FoldersSectionProps> = ({
                 <h3 className="text-[15px] font-medium text-[var(--text-primary)]">
                   {lightboxPhoto.title}
                 </h3>
-                <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                <span className="font-sans text-[11px] text-[var(--text-muted)]">
                   {lightboxPhoto.place}
                 </span>
               </div>
