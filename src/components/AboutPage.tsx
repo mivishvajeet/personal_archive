@@ -23,8 +23,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({
   onOpenOffTheRack,
 }) => {
   return (
-    <div className="min-h-screen w-full bg-[var(--bg-canvas)] text-[var(--text-primary)] pt-24 pb-20 px-5 sm:px-8 lg:px-10">
-      <div className="mx-auto max-w-5xl">
+    <div className="min-h-screen w-full bg-[var(--bg-canvas)] text-[var(--text-primary)] pt-24 overflow-x-clip">
+      <div className="mx-auto max-w-5xl px-5 sm:px-8 lg:px-10">
         {/* Top Breadcrumb */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-8 border-b border-[var(--border-subtle)]">
           <button
@@ -46,12 +46,11 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           </button>
         </div>
 
-        {/* Dedicated About Layout: Full Narrative + Crisp Full-Ratio Artwork */}
-        <div className="py-12 sm:py-16 grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-14 items-start">
-          {/* Left: Complete Authentic Story */}
-          <div className="md:col-span-7 space-y-8">
-            <header className="space-y-4">
-              <div className="flex items-center gap-2.5">
+        {/* Centred story; the artwork closes the section below */}
+        <div className="relative z-10 mx-auto max-w-[58ch] pt-12 sm:pt-16 text-[16.5px]">
+          <div className="space-y-8">
+            <header className="space-y-4 text-center">
+              <div className="flex items-center justify-center gap-2.5">
                 <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
                 <span className="font-sans text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-primary)]/60">
                   About · {name}
@@ -76,13 +75,12 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               ))}
             </div>
 
-            <div className="pt-4 border-t border-[var(--border-subtle)] space-y-6">
+            <div className="pt-2 space-y-5 text-center">
               <p className="font-serif-editorial italic text-[26px] sm:text-[32px] leading-[1.22] text-[var(--text-primary)]">
-                {closingLine}
+                idk man, life lookin like a solo mission
               </p>
 
-              <div className="flex flex-wrap items-center gap-x-8 gap-y-3 font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                <span>{location}</span>
+              <div className="flex items-center justify-center font-mono-code text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
                 <button
                   type="button"
                   onClick={onOpenWriting}
@@ -97,20 +95,25 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               </div>
             </div>
           </div>
-
-          {/* Right: Crisp Full-Contrast Portrait Image (Natural 3:4 Ratio, Zero Heavy Masking) */}
-          <figure className="md:col-span-5 md:sticky md:top-24">
-            <img
-              src="/assets/aistudio/image_3ea2e82c.png"
-              alt="Horned samurai riding a flaming white horse across a twilight hillside"
-              width={720}
-              height={960}
-              decoding="async"
-              className="block w-full h-auto aspect-[3/4] object-cover object-center"
-            />
-          </figure>
         </div>
       </div>
+
+      {/* Rider: full width, tilted, lifted into the final line's shadow fade */}
+      <figure
+        className="relative z-0 -mt-20 sm:-mt-28 md:-mt-36 h-[clamp(360px,62vw,720px)] overflow-hidden"
+        style={{
+          maskImage: 'linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.25) 18%, #000 46%, #000 78%, transparent)',
+        }}
+      >
+        <img
+          src="/art/rider-dusk-wide.webp"
+          alt="Horned samurai riding a flaming white horse across a twilight hillside"
+          width={2160}
+          height={840}
+          decoding="async"
+          className="absolute left-1/2 top-0 h-full w-auto min-w-[112%] max-w-none -translate-x-1/2 -rotate-3 scale-110 object-cover"
+        />
+      </figure>
     </div>
   );
 };

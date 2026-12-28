@@ -21,32 +21,68 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
       aria-label="Introduction"
       className="relative z-20 h-[100svh] min-h-[600px] max-h-[1440px] w-full overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]"
     >
-      {/* Centered Identity — Upper Clear Zone (centering decoupled from animation) */}
+      {/* Centered Identity — On desktop (md+), hands flank the name row directly so fingertips point at it */}
       <div
         id="home"
-        className="pointer-events-auto absolute inset-x-0 top-[21%] sm:top-[20%] md:top-[18%] lg:top-[17%] xl:top-[19%] z-30 flex justify-center px-4"
+        className="pointer-events-auto absolute inset-x-0 top-[27%] sm:top-[22%] md:top-[26%] lg:top-[26%] xl:top-[27%] z-30 flex justify-center px-4"
       >
         <div className="archival-fade-up max-w-full text-center">
           <p className="mb-1.5 sm:mb-2 font-sans text-[14px] sm:text-[16px] font-medium text-[var(--text-primary)]/70 md:text-[17px]">
             Hi, I&rsquo;m
           </p>
 
-          <div className="group inline-flex max-w-full items-center justify-center gap-2 sm:gap-3 md:gap-4">
-            <span
+          <div className="relative inline-flex max-w-full items-center justify-center gap-2 sm:gap-3 md:gap-4">
+            {/* Desktop Left Hand — Fingertip (98.8%, 61%) locked to the left of `<` */}
+            <div
               aria-hidden="true"
-              className="font-serif-editorial text-xl sm:text-2xl md:text-3xl lg:text-4xl transition-transform duration-300 ease-out group-hover:-translate-x-1.5 motion-reduce:transition-none text-[var(--text-primary)]/85 shrink-0"
+              className="pointer-events-none select-none hidden md:block absolute right-[calc(100%+clamp(14px,1.8vw,28px))] top-1/2 -translate-y-1/2 w-[clamp(220px,31vw,540px)] 2xl:w-[clamp(520px,37vw,760px)] z-10"
             >
-              &lt;
-            </span>
-            <h1 className="font-serif-editorial italic font-normal leading-[1.08] tracking-[-0.02em] underline decoration-[1px] underline-offset-[5px] md:underline-offset-[7px] text-[var(--text-primary)] text-[clamp(1.95rem,4.6vw,4.35rem)] whitespace-nowrap">
-              {name}
-            </h1>
-            <span
+              <div className="archival-hand-left">
+                <img
+                  src="/assets/aistudio/image_ddc5347f.png"
+                  alt=""
+                  width={504}
+                  height={259}
+                  decoding="async"
+                  className="archival-hands-art block h-auto w-full object-contain -translate-y-[11%] -rotate-[7deg] origin-[98.8%_61%]"
+                />
+              </div>
+            </div>
+
+            <div className="group inline-flex max-w-full items-center justify-center gap-2 sm:gap-3 md:gap-4">
+              <span
+                aria-hidden="true"
+                className="font-serif-editorial text-xl sm:text-2xl md:text-3xl lg:text-4xl transition-transform duration-300 ease-out group-hover:-translate-x-1.5 motion-reduce:transition-none text-[var(--text-primary)]/85 shrink-0"
+              >
+                &lt;
+              </span>
+              <h1 className="font-serif-editorial italic font-normal leading-[1.08] tracking-[-0.02em] underline decoration-[1px] underline-offset-[5px] md:underline-offset-[7px] text-[var(--text-primary)] text-[clamp(1.95rem,4.6vw,4.35rem)] whitespace-nowrap">
+                {name}
+              </h1>
+              <span
+                aria-hidden="true"
+                className="font-serif-editorial text-xl sm:text-2xl md:text-3xl lg:text-4xl transition-transform duration-300 ease-out group-hover:translate-x-1.5 motion-reduce:transition-none text-[var(--text-primary)]/85 shrink-0"
+              >
+                &gt;
+              </span>
+            </div>
+
+            {/* Desktop Right Hand — Fingertip (2.1%, 32.4%) locked to the right of `>` */}
+            <div
               aria-hidden="true"
-              className="font-serif-editorial text-xl sm:text-2xl md:text-3xl lg:text-4xl transition-transform duration-300 ease-out group-hover:translate-x-1.5 motion-reduce:transition-none text-[var(--text-primary)]/85 shrink-0"
+              className="pointer-events-none select-none hidden md:block absolute left-[calc(100%+clamp(8px,1.4vw,22px))] top-1/2 -translate-y-1/2 w-[clamp(230px,32vw,560px)] 2xl:w-[clamp(540px,38vw,780px)] z-10"
             >
-              &gt;
-            </span>
+              <div className="archival-hand-right">
+                <img
+                  src="/assets/aistudio/image_076ee3c2.png"
+                  alt=""
+                  width={528}
+                  height={259}
+                  decoding="async"
+                  className="archival-hands-art block h-auto w-full object-contain translate-y-[17.6%]"
+                />
+              </div>
+            </div>
           </div>
 
           <div className="mt-4 sm:mt-5 space-y-0.5 font-sans not-italic text-center">
@@ -60,13 +96,13 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
         </div>
       </div>
 
-      {/* Reaching Hands Row — Aligned Midlines, Balanced on Mobile & Desktop */}
+      {/* Mobile Reaching Hands Row — Below the Name (<768px only) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-x-0 top-[50%] sm:top-[45%] md:top-[41%] lg:top-[38%] xl:top-[37%] z-20 flex items-center justify-between"
+        className="pointer-events-none select-none flex md:hidden absolute inset-x-0 top-[54%] sm:top-[46%] z-20 items-center justify-between"
       >
         {/* Left Reaching Hand */}
-        <div className="archival-hand-left -ml-[6%] sm:-ml-[4%] md:-ml-[3%] lg:-ml-[2%] w-[43%] max-w-[215px] sm:w-[32%] sm:max-w-[250px] md:w-[27%] md:max-w-[285px] lg:w-[24%] lg:max-w-[360px] xl:max-w-[440px] 2xl:max-w-[480px] shrink-0">
+        <div className="archival-hand-left -ml-[6%] sm:-ml-[4%] w-[43%] max-w-[215px] sm:w-[32%] sm:max-w-[250px] shrink-0">
           <img
             src="/assets/aistudio/image_ddc5347f.png"
             alt=""
@@ -78,7 +114,7 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
         </div>
 
         {/* Right Reaching Hand (shifted slightly up to match left hand's visual midline) */}
-        <div className="archival-hand-right -mr-[6%] sm:-mr-[4%] md:-mr-[3%] lg:-mr-[2%] w-[44%] max-w-[224px] sm:w-[33%] sm:max-w-[260px] md:w-[28%] md:max-w-[296px] lg:w-[25%] lg:max-w-[376px] xl:max-w-[458px] 2xl:max-w-[500px] shrink-0">
+        <div className="archival-hand-right -mr-[6%] sm:-mr-[4%] w-[44%] max-w-[224px] sm:w-[33%] sm:max-w-[260px] shrink-0">
           <img
             src="/assets/aistudio/image_076ee3c2.png"
             alt=""
