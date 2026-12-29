@@ -136,12 +136,7 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
       const rot = lerp(-3, -8.2, c2) + lerp(0, 3.6, h2) + lerp(0, -1.6, h1 * c2Clamped);
       const sc = 1 + lerp(0, 0.055, h2) + lerp(0, -0.016, h1 * c2Clamped);
 
-      const shY = lerp(4, 14, c2Clamped) + lerp(0, 9, h2Clamped);
-      const shBlur = lerp(12, 26, c2Clamped) + lerp(0, 12, h2Clamped);
-      const shAlpha = lerp(0.24, 0.3, c2Clamped) + lerp(0, 0.1, h2Clamped);
-
       card2Ref.current.style.transform = `translate3d(${x.toFixed(3)}%, ${y.toFixed(3)}%, 0) rotate(${rot.toFixed(3)}deg) scale(${sc.toFixed(4)})`;
-      card2Ref.current.style.boxShadow = `0 ${shY.toFixed(1)}px ${shBlur.toFixed(1)}px -12px rgba(33, 28, 23, ${shAlpha.toFixed(3)})`;
       card2Ref.current.style.zIndex = h2 > 0.25 ? '14' : '6';
     }
 
@@ -156,25 +151,14 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
       const rot = lerp(2.2, 7.2, c1) + lerp(0, -3.1, h1) + lerp(0, 1.6, h2 * c1Clamped);
       const sc = 1 + lerp(0, 0.055, h1) + lerp(0, -0.016, h2 * c1Clamped);
 
-      const shY = lerp(4, 14, c1Clamped) + lerp(0, 9, h1Clamped);
-      const shBlur = lerp(12, 26, c1Clamped) + lerp(0, 12, h1Clamped);
-      const shAlpha = lerp(0.24, 0.3, c1Clamped) + lerp(0, 0.1, h1Clamped);
-
       card1Ref.current.style.transform = `translate3d(${x.toFixed(3)}%, ${y.toFixed(3)}%, 0) rotate(${rot.toFixed(3)}deg) scale(${sc.toFixed(4)})`;
-      card1Ref.current.style.boxShadow = `0 ${shY.toFixed(1)}px ${shBlur.toFixed(1)}px -12px rgba(33, 28, 23, ${shAlpha.toFixed(3)})`;
       card1Ref.current.style.zIndex = h1 > 0.25 ? '14' : '7';
     }
 
-    // Front oxblood flap hinged cleanly on its bottom crease (perspective inline prevents mobile preserve-3d clipping)
+    // Front oxblood flap hinged cleanly on its bottom crease (pure GPU transform only — zero repaint jitter)
     if (flapRef.current) {
       const deg = lerp(0, -40, flap);
-      const shY = lerp(12, 22, flapClamped);
-      const shBlur = lerp(24, 36, flapClamped);
-      const shAlpha = lerp(0.5, 0.58, flapClamped);
-      const rimAlpha = lerp(0.14, 0.22, flapClamped);
-
       flapRef.current.style.transform = `perspective(1050px) rotateX(${deg.toFixed(3)}deg)`;
-      flapRef.current.style.boxShadow = `0 ${shY.toFixed(1)}px ${shBlur.toFixed(1)}px -12px rgba(24, 10, 10, ${shAlpha.toFixed(3)}), inset 0 1px 0 rgba(255, 255, 255, ${rimAlpha.toFixed(3)})`;
     }
 
     // Subtle specular crease light shifting as the flap tilts forward
@@ -510,9 +494,6 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
                 ref={backSvgRef}
                 viewBox="0 0 210 174"
                 className="h-full w-full"
-                style={{
-                  filter: 'drop-shadow(0 10px 20px rgba(24, 18, 16, 0.24))',
-                }}
                 aria-hidden="true"
               >
                 <defs>
@@ -552,6 +533,7 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
               style={{
                 transformOrigin: '65% 90%',
                 transform: 'translate3d(-85%, 0%, 0) rotate(-3deg) scale(1)',
+                boxShadow: '0 10px 22px -12px rgba(33, 28, 23, 0.32)',
                 zIndex: 6,
                 WebkitTapHighlightColor: 'transparent',
               }}
@@ -598,6 +580,7 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
               style={{
                 transformOrigin: '35% 90%',
                 transform: 'translate3d(-15%, 0%, 0) rotate(2.2deg) scale(1)',
+                boxShadow: '0 10px 22px -12px rgba(33, 28, 23, 0.32)',
                 zIndex: 7,
                 WebkitTapHighlightColor: 'transparent',
               }}

@@ -95,10 +95,16 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
   const dimsRef = useRef({ bookH, spineW, coverW, spineGap, books: visibleBooks });
   dimsRef.current = { bookH, spineW, coverW, spineGap, books: visibleBooks };
 
-  // Pre-decode all local covers on idle so flipping through shelf is 100% instant
+  // Pre-decode local covers only once the shelf nears the viewport so Hero loading gets 100% bandwidth
+  const coversWarmedRef = useRef(false);
   useEffect(() => {
+    const shelf = shelfRef.current;
+    if (!shelf || coversWarmedRef.current) return;
     let cancelled = false;
+
     const warmCovers = () => {
+      if (coversWarmedRef.current) return;
+      coversWarmedRef.current = true;
       books.forEach((book) => {
         if (!book.coverUrl) return;
         const img = new Image();
@@ -122,21 +128,20 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
       });
     };
 
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    if (typeof win.requestIdleCallback === 'function') {
-      const id = win.requestIdleCallback(warmCovers, { timeout: 250 });
-      return () => {
-        cancelled = true;
-        win.cancelIdleCallback?.(id);
-      };
-    }
-    const timer = window.setTimeout(warmCovers, 60);
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          io.disconnect();
+          warmCovers();
+        }
+      },
+      { rootMargin: '400px 0px' }
+    );
+    io.observe(shelf);
+
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
+      io.disconnect();
     };
   }, [books]);
 
@@ -361,9 +366,18 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
     };
     measure();
 
+    let scrollRaf = 0;
+    const onScrollMeasure = () => {
+      if (!physRef.current.inView || scrollRaf) return;
+      scrollRaf = window.requestAnimationFrame(() => {
+        scrollRaf = 0;
+        measure();
+      });
+    };
+
     const ro = new ResizeObserver(measure);
     ro.observe(shelf);
-    window.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('scroll', onScrollMeasure, { passive: true });
     window.addEventListener('resize', measure, { passive: true });
 
     const io = new IntersectionObserver(
@@ -379,9 +393,10 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
     io.observe(shelf);
 
     return () => {
+      if (scrollRaf) window.cancelAnimationFrame(scrollRaf);
       ro.disconnect();
       io.disconnect();
-      window.removeEventListener('scroll', measure);
+      window.removeEventListener('scroll', onScrollMeasure);
       window.removeEventListener('resize', measure);
     };
   }, [wakeLoop]);
@@ -743,16 +758,9 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
                           {renderFallbackJacket(book, displayNum)}
                         </div>
                         <img
-                          ref={(node) => {
-                            if (node && node.complete && node.naturalWidth >= 20 && !loadedCovers[book.id]) {
-                              setLoadedCovers((prev) =>
-                                prev[book.id] ? prev : { ...prev, [book.id]: true }
-                              );
-                            }
-                          }}
                           src={book.coverUrl}
                           alt={`Book cover of ${book.title} by ${book.author}`}
-                          loading="eager"
+                          loading="lazy"
                           decoding="async"
                           draggable={false}
                           onError={() => handleCoverError(book.id)}

@@ -59,9 +59,9 @@ function renderPreviewPlate(entry: TechArchiveEntry) {
         <img
           src={art.src}
           alt={art.alt}
-          width={1200}
-          height={750}
-          loading="lazy"
+          width={960}
+          height={600}
+          loading={entry.index === '01' ? 'eager' : 'lazy'}
           decoding="async"
           style={{ objectPosition: art.position }}
           className="absolute inset-0 block h-full w-full object-cover sepia-[0.08] saturate-[0.9] contrast-[1.03] brightness-[0.95] dark:brightness-[0.82] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"

@@ -60,70 +60,36 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
         </div>
       </div>
 
-      {/* Desktop Reaching Hands Row — Exact reference scale (~22vw), natural 0deg angle, flush edges */}
+      {/* Single Responsive Reaching Hands Row — Half the DOM & GPU layers, smooth across every breakpoint */}
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none hidden md:flex absolute inset-x-0 top-[31%] lg:top-[30.5%] xl:top-[30%] z-20 items-start justify-between"
+        className="pointer-events-none select-none flex absolute inset-x-0 top-[56%] sm:top-[49%] md:top-[31%] lg:top-[30.5%] xl:top-[30%] z-20 items-center md:items-start justify-between"
       >
         {/* Left Reaching Hand */}
-        <div className="archival-hand-left w-[19vw] lg:w-[21vw] xl:w-[22vw] shrink-0">
+        <div className="archival-hand-left -ml-[6%] sm:-ml-[4%] md:ml-0 w-[43%] max-w-[215px] sm:w-[32%] sm:max-w-[250px] md:w-[19vw] md:max-w-none lg:w-[21vw] xl:w-[22vw] shrink-0">
           <img
             src="/art/hero-hand-left.webp"
             alt=""
             width={504}
             height={259}
             loading="eager"
-            decoding="async"
+            decoding="sync"
             fetchPriority="high"
-            className="archival-hands-art block h-auto w-full object-contain"
+            className="archival-hands-art block h-auto w-full object-contain translate-y-[4%] md:translate-y-0"
           />
         </div>
 
         {/* Right Reaching Hand */}
-        <div className="archival-hand-right w-[19vw] lg:w-[21vw] xl:w-[22vw] shrink-0">
+        <div className="archival-hand-right -mr-[6%] sm:-mr-[4%] md:mr-0 w-[44%] max-w-[224px] sm:w-[33%] sm:max-w-[260px] md:w-[19vw] md:max-w-none lg:w-[21vw] xl:w-[22vw] shrink-0">
           <img
             src="/art/hero-hand-right.webp"
             alt=""
             width={528}
             height={259}
             loading="eager"
-            decoding="async"
+            decoding="sync"
             fetchPriority="high"
-            className="archival-hands-art block h-auto w-full object-contain"
-          />
-        </div>
-      </div>
-
-      {/* Mobile Reaching Hands Row — Just below the lowered Name (<768px only) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none select-none flex md:hidden absolute inset-x-0 top-[56%] sm:top-[49%] z-20 items-center justify-between"
-      >
-        {/* Left Reaching Hand */}
-        <div className="archival-hand-left -ml-[6%] sm:-ml-[4%] w-[43%] max-w-[215px] sm:w-[32%] sm:max-w-[250px] shrink-0">
-          <img
-            src="/art/hero-hand-left.webp"
-            alt=""
-            width={504}
-            height={259}
-            loading="eager"
-            decoding="async"
-            fetchPriority="high"
-            className="archival-hands-art block h-auto w-full object-contain translate-y-[4%]"
-          />
-        </div>
-
-        {/* Right Reaching Hand (shifted slightly up to match left hand's visual midline) */}
-        <div className="archival-hand-right -mr-[6%] sm:-mr-[4%] w-[44%] max-w-[224px] sm:w-[33%] sm:max-w-[260px] shrink-0">
-          <img
-            src="/art/hero-hand-right.webp"
-            alt=""
-            width={528}
-            height={259}
-            loading="eager"
-            decoding="async"
-            fetchPriority="high"
-            className="archival-hands-art block h-auto w-full object-contain -translate-y-[3%]"
+            className="archival-hands-art block h-auto w-full object-contain -translate-y-[3%] md:translate-y-0"
           />
         </div>
       </div>

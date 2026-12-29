@@ -14,23 +14,43 @@ import type { CommandItem } from './components/CommandPalette';
 import { ArchivalNav, ArchivalNavRoute } from './components/ArchivalNav';
 import { ArchivalHero } from './components/ArchivalHero';
 import { CredoSection } from './components/CredoSection';
-import { AboutPage } from './components/AboutPage';
 import { CareerLedgerSection } from './components/CareerLedgerSection';
 import { AtlasDossierSection } from './components/AtlasDossierSection';
-import { TechArchivePage } from './components/TechArchivePage';
-import { VisualsArchivePage, VisualsTab } from './components/VisualsArchivePage';
 import { ArchivalContactFooter } from './components/ArchivalContactFooter';
-import { WritingPage } from './components/WritingPage';
-import { ProjectBlogPage } from './components/ProjectBlogPage';
-import { CinemaCaseStudyPage } from './components/CinemaCaseStudyPage';
 import { CursorLabel } from './components/CursorLabel';
-import { ArchiveRoomId, FoldersSection, ME_PHOTOS } from './components/FoldersSection';
 import { ReadingRoomShelf } from './components/ReadingRoomShelf';
+import type { VisualsTab } from './components/VisualsArchivePage';
+import { ArchiveRoomId, ME_PHOTOS } from './data/mePhotos';
 import { initAnalytics, trackPageView } from './utils/analytics';
 import { loadLiveGithubProjects } from './utils/githubProjectsClient';
 
+const AboutPage = lazy(() =>
+  import('./components/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const TechArchivePage = lazy(() =>
+  import('./components/TechArchivePage').then((m) => ({ default: m.TechArchivePage }))
+);
+const VisualsArchivePage = lazy(() =>
+  import('./components/VisualsArchivePage').then((m) => ({ default: m.VisualsArchivePage }))
+);
+const WritingPage = lazy(() =>
+  import('./components/WritingPage').then((m) => ({ default: m.WritingPage }))
+);
+const ProjectBlogPage = lazy(() =>
+  import('./components/ProjectBlogPage').then((m) => ({ default: m.ProjectBlogPage }))
+);
+const CinemaCaseStudyPage = lazy(() =>
+  import('./components/CinemaCaseStudyPage').then((m) => ({ default: m.CinemaCaseStudyPage }))
+);
+const FoldersSection = lazy(() =>
+  import('./components/FoldersSection').then((m) => ({ default: m.FoldersSection }))
+);
 const CommandPalette = lazy(() =>
   import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }))
+);
+
+const RouteFallback: React.FC = () => (
+  <div className="min-h-screen w-full bg-[var(--bg-canvas)]" aria-hidden="true" />
 );
 
 const THEME_STORAGE_KEY = 'vvd_theme';
@@ -831,32 +851,38 @@ export function App() {
       <CursorLabel />
 
       {activeWritingPage ? (
-        <WritingPage
-          initialEssayId={activeEssayId}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onBack={closeWritingPage}
-          onSelectEssay={openWritingPage}
-          onOpenCaseStudy={() => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug)}
-        />
+        <Suspense fallback={<RouteFallback />}>
+          <WritingPage
+            initialEssayId={activeEssayId}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onBack={closeWritingPage}
+            onSelectEssay={openWritingPage}
+            onOpenCaseStudy={() => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug)}
+          />
+        </Suspense>
       ) : activeCaseStudySlug === BOLLYWOOD_CASE_STUDY.slug ? (
-        <CinemaCaseStudyPage
-          study={BOLLYWOOD_CASE_STUDY}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onBack={closeCaseStudy}
-          personal={personal}
-        />
+        <Suspense fallback={<RouteFallback />}>
+          <CinemaCaseStudyPage
+            study={BOLLYWOOD_CASE_STUDY}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onBack={closeCaseStudy}
+            personal={personal}
+          />
+        </Suspense>
       ) : activeProject && activeNextProject ? (
-        <ProjectBlogPage
-          project={activeProject}
-          liveRepo={liveRepos[activeProject.slug]}
-          nextProject={activeNextProject}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onBack={closeProjectPage}
-          onOpenProject={openProjectPage}
-        />
+        <Suspense fallback={<RouteFallback />}>
+          <ProjectBlogPage
+            project={activeProject}
+            liveRepo={liveRepos[activeProject.slug]}
+            nextProject={activeNextProject}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onBack={closeProjectPage}
+            onOpenProject={openProjectPage}
+          />
+        </Suspense>
       ) : (
         <div className="archival-paper-grain relative min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
           <a
@@ -884,7 +910,7 @@ export function App() {
 
           <main id="main-content" className="relative z-[1]">
             {route.aboutPage ? (
-              <>
+              <Suspense fallback={<RouteFallback />}>
                 <AboutPage
                   name={personal.name}
                   location={personal.location}
@@ -920,37 +946,41 @@ export function App() {
                     </div>
                   </div>
                 </footer>
-              </>
+              </Suspense>
             ) : route.workTech ? (
-              <TechArchivePage
-                liveRepos={liveRepos}
-                githubUsername={personal.githubUsername}
-                githubUrl={personal.github}
-                theme={theme}
-                name={personal.name}
-                location={personal.location}
-                onBack={() => goHome()}
-                onOpenProject={openProjectPage}
-                onOpenVisuals={() => openVisualsArchive('cinema')}
-                onOpenWriting={() => openWritingPage()}
-              />
+              <Suspense fallback={<RouteFallback />}>
+                <TechArchivePage
+                  liveRepos={liveRepos}
+                  githubUsername={personal.githubUsername}
+                  githubUrl={personal.github}
+                  theme={theme}
+                  name={personal.name}
+                  location={personal.location}
+                  onBack={() => goHome()}
+                  onOpenProject={openProjectPage}
+                  onOpenVisuals={() => openVisualsArchive('cinema')}
+                  onOpenWriting={() => openWritingPage()}
+                />
+              </Suspense>
             ) : route.workVisuals ? (
-              <VisualsArchivePage
-                initialTab={route.visualsTab}
-                theme={theme}
-                name={personal.name}
-                location={personal.location}
-                interests={interests}
-                albums={favoriteAlbums}
-                books={readingRoom.books}
-                bookmarks={bookmarks}
-                letterboxdUrl={personal.letterboxd}
-                onBack={() => goHome()}
-                onOpenTech={openTechArchive}
-                onOpenWritingPage={openWritingPage}
-                onOpenCaseStudy={openCaseStudy}
-                onChangeTab={changeVisualsTab}
-              />
+              <Suspense fallback={<RouteFallback />}>
+                <VisualsArchivePage
+                  initialTab={route.visualsTab}
+                  theme={theme}
+                  name={personal.name}
+                  location={personal.location}
+                  interests={interests}
+                  albums={favoriteAlbums}
+                  books={readingRoom.books}
+                  bookmarks={bookmarks}
+                  letterboxdUrl={personal.letterboxd}
+                  onBack={() => goHome()}
+                  onOpenTech={openTechArchive}
+                  onOpenWritingPage={openWritingPage}
+                  onOpenCaseStudy={openCaseStudy}
+                  onChangeTab={changeVisualsTab}
+                />
+              </Suspense>
             ) : (
               <>
                 <ArchivalHero name={personal.name} />
@@ -1032,25 +1062,27 @@ export function App() {
 
                 {/* Direct #/folder/:room overlay support preserved */}
                 {activeRoom && (
-                  <FoldersSection
-                    activeRoom={activeRoom}
-                    activePhotoId={activePhotoId}
-                    activeAlbumId={activeAlbumId}
-                    onOpenRoom={openRoom}
-                    onOpenPhoto={openPhoto}
-                    onOpenAlbum={openAlbum}
-                    onStepBack={stepBack}
-                    onCloseAll={closeAllFolders}
-                    about={about}
-                    interests={interests}
-                    books={readingRoom.books}
-                    albums={favoriteAlbums}
-                    letterboxdUrl={personal.letterboxd}
-                    cinemaStudy={BOLLYWOOD_CASE_STUDY}
-                    theme={theme}
-                    soundEnabled={false}
-                    onOpenCaseStudy={openCaseStudy}
-                  />
+                  <Suspense fallback={null}>
+                    <FoldersSection
+                      activeRoom={activeRoom}
+                      activePhotoId={activePhotoId}
+                      activeAlbumId={activeAlbumId}
+                      onOpenRoom={openRoom}
+                      onOpenPhoto={openPhoto}
+                      onOpenAlbum={openAlbum}
+                      onStepBack={stepBack}
+                      onCloseAll={closeAllFolders}
+                      about={about}
+                      interests={interests}
+                      books={readingRoom.books}
+                      albums={favoriteAlbums}
+                      letterboxdUrl={personal.letterboxd}
+                      cinemaStudy={BOLLYWOOD_CASE_STUDY}
+                      theme={theme}
+                      soundEnabled={false}
+                      onOpenCaseStudy={openCaseStudy}
+                    />
+                  </Suspense>
                 )}
               </>
             )}

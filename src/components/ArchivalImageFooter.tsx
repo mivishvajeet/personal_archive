@@ -8,6 +8,8 @@ export interface ArchivalFooterNavLink {
 
 interface ArchivalImageFooterProps {
   imageSrc: string;
+  imageSrcSet?: string;
+  imageSizes?: string;
   imageAlt: string;
   imageWidth: number;
   imageHeight: number;
@@ -25,6 +27,8 @@ interface ArchivalImageFooterProps {
 
 export const ArchivalImageFooter: React.FC<ArchivalImageFooterProps> = ({
   imageSrc,
+  imageSrcSet,
+  imageSizes,
   imageAlt,
   imageWidth,
   imageHeight,
@@ -45,6 +49,8 @@ export const ArchivalImageFooter: React.FC<ArchivalImageFooterProps> = ({
       >
         <img
           src={imageSrc}
+          srcSet={imageSrcSet}
+          sizes={imageSizes}
           alt={imageAlt}
           width={imageWidth}
           height={imageHeight}

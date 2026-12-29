@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { ME_PHOTOS, MePhoto, PhotoChapter } from './FoldersSection';
+import { ME_PHOTOS, MePhoto, PhotoChapter } from '../data/mePhotos';
 import type { BookmarkItem, FavoriteAlbum, InterestItem, ReadingShelfItem } from '../data/portfolioData';
 import { WritingSection } from './WritingSection';
 import { ReadingRoomShelf } from './ReadingRoomShelf';
@@ -315,6 +315,12 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                         <div className="relative aspect-[4/5] w-full overflow-hidden bg-[var(--bg-surface)]">
                           <img
                             src={photo.smSrc || photo.src}
+                            srcSet={
+                              photo.thumb && photo.smSrc
+                                ? `${photo.thumb} 320w, ${photo.smSrc} 640w`
+                                : undefined
+                            }
+                            sizes="(max-width: 640px) 48vw, (max-width: 1024px) 25vw, 220px"
                             alt={`${photo.title} — ${photo.place}`}
                             loading={idx < 10 ? 'eager' : 'lazy'}
                             decoding="async"
@@ -431,6 +437,8 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
       {/* Closing full-bleed merged 4K battle painting footer (fine-tuned framing & contrast) */}
       <ArchivalImageFooter
         imageSrc="/art/battle-hydaspes-4k.webp"
+        imageSrcSet="/art/battle-hydaspes-md.webp 1376w, /art/battle-hydaspes-4k.webp 2752w"
+        imageSizes="100vw"
         imageAlt="Armored war elephants facing a warrior on a rearing black horse with a sweeping crimson cloak and ancient soldiers"
         imageWidth={2752}
         imageHeight={1536}
