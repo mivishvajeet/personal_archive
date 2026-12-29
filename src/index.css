@@ -2253,51 +2253,7 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   filter: brightness(0.92) contrast(1.1) saturate(0.94);
 }
 
-/* Seamless 4K closing artwork fade & theme grading for Dossier 02 footer */
-.dossier-footer-mask {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.22) 8%,
-    rgba(0, 0, 0, 0.72) 15%,
-    #000 22%,
-    #000 84%,
-    rgba(0, 0, 0, 0.56) 92%,
-    rgba(0, 0, 0, 0.14) 98%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.22) 8%,
-    rgba(0, 0, 0, 0.72) 15%,
-    #000 22%,
-    #000 84%,
-    rgba(0, 0, 0, 0.56) 92%,
-    rgba(0, 0, 0, 0.14) 98%,
-    transparent 100%
-  );
-}
-
 .dossier-footer-plate {
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(0, 0, 0, 0.65) 3.5%,
-    #000 8.5%,
-    #000 91.5%,
-    rgba(0, 0, 0, 0.65) 96.5%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(0, 0, 0, 0.65) 3.5%,
-    #000 8.5%,
-    #000 91.5%,
-    rgba(0, 0, 0, 0.65) 96.5%,
-    transparent 100%
-  );
   filter: saturate(0.96) contrast(1.04) brightness(1.01);
   transition: filter 350ms ease;
 }
@@ -2306,79 +2262,18 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   filter: brightness(0.86) contrast(1.08) saturate(0.9);
 }
 
-/* Seamless full-bleed closing artwork fade for Tech Archive footer (mirrors About section rider) */
-.tech-footer-mask {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.25) 18%,
-    #000 44%,
-    #000 78%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.25) 18%,
-    #000 44%,
-    #000 78%,
-    transparent 100%
-  );
-}
-
+/* Full-bleed closing artwork grading for Tech Archive footer */
 .tech-footer-plate {
   filter: sepia(0.06) saturate(0.94) contrast(1.04) brightness(1.01);
+  transition: filter 350ms ease;
 }
 
 .dark .tech-footer-plate {
   filter: brightness(0.86) contrast(1.08) saturate(0.9);
 }
 
-/* Crisp archival lithograph treatment for Writing section closing senate hall plate (zero blur, restrained tone matching canvas) */
-.writing-footer-mask {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.18) 12%,
-    rgba(0, 0, 0, 0.72) 26%,
-    #000 38%,
-    #000 76%,
-    rgba(0, 0, 0, 0.54) 88%,
-    rgba(0, 0, 0, 0.14) 96%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.18) 12%,
-    rgba(0, 0, 0, 0.72) 26%,
-    #000 38%,
-    #000 76%,
-    rgba(0, 0, 0, 0.54) 88%,
-    rgba(0, 0, 0, 0.14) 96%,
-    transparent 100%
-  );
-}
-
+/* Crisp archival lithograph grading for Writing section closing senate hall plate (zero blur, restrained tone matching canvas) */
 .writing-footer-plate {
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(0, 0, 0, 0.62) 4%,
-    #000 10%,
-    #000 90%,
-    rgba(0, 0, 0, 0.62) 96%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(0, 0, 0, 0.62) 4%,
-    #000 10%,
-    #000 90%,
-    rgba(0, 0, 0, 0.62) 96%,
-    transparent 100%
-  );
   filter: sepia(0.22) saturate(0.56) contrast(0.95) brightness(1.04);
   transition: filter 350ms ease;
 }

@@ -1,10 +1,12 @@
-import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { ME_PHOTOS, MePhoto } from './FoldersSection';
+import { ME_PHOTOS, MePhoto, PhotoChapter } from './FoldersSection';
 import type { BookmarkItem, FavoriteAlbum, InterestItem, ReadingShelfItem } from '../data/portfolioData';
 import { WritingSection } from './WritingSection';
 import { ReadingRoomShelf } from './ReadingRoomShelf';
 import { BookmarksSection } from './BookmarksSection';
+import { ArchivalImageFooter } from './ArchivalImageFooter';
 
 const CinemaRoom = lazy(() =>
   import('./CinemaRoom').then((m) => ({ default: m.CinemaRoom }))
@@ -21,6 +23,8 @@ export type VisualsTab = 'cinema' | 'music' | 'books' | 'gallery' | 'bookmarks';
 interface VisualsArchivePageProps {
   initialTab?: VisualsTab;
   theme: 'light' | 'dark';
+  name?: string;
+  location?: string;
   interests: InterestItem[];
   albums: FavoriteAlbum[];
   books: ReadingShelfItem[];
@@ -41,9 +45,18 @@ const TABS: Array<{ id: VisualsTab; num: string; label: string }> = [
   { id: 'bookmarks', num: '05', label: 'Bookmarks' },
 ];
 
+const GALLERY_CHAPTERS: Array<{ id: PhotoChapter; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'roads', label: 'Roads' },
+  { id: 'gatherings', label: 'Gatherings' },
+  { id: 'quiet', label: 'Quiet' },
+];
+
 export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
   initialTab = 'cinema',
   theme,
+  name,
+  location,
   interests,
   albums,
   books,
@@ -56,8 +69,10 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
   onChangeTab,
 }) => {
   const [tab, setTab] = useState<VisualsTab>(initialTab);
+  const [galleryChapter, setGalleryChapter] = useState<PhotoChapter>('all');
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [activeAlbumId, setActiveAlbumId] = useState<string | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
     setTab(initialTab);
@@ -66,6 +81,13 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
   const photosOnly = useMemo<MePhoto[]>(
     () => ME_PHOTOS.filter((item) => item.kind !== 'video'),
     []
+  );
+  const visiblePhotos = useMemo<MePhoto[]>(
+    () =>
+      galleryChapter === 'all'
+        ? photosOnly
+        : photosOnly.filter((item) => item.chapter === galleryChapter),
+    [galleryChapter, photosOnly]
   );
   const cinemaInterest = useMemo(
     () => interests.find((i) => i.id === 'cinema'),
@@ -80,65 +102,93 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
 
   useEffect(() => {
     if (lightboxIdx === null) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLightboxIdx(null);
       else if (e.key === 'ArrowRight') {
         setLightboxIdx((prev) =>
-          prev === null ? null : (prev + 1) % photosOnly.length
+          prev === null ? null : (prev + 1) % visiblePhotos.length
         );
       } else if (e.key === 'ArrowLeft') {
         setLightboxIdx((prev) =>
-          prev === null ? null : (prev - 1 + photosOnly.length) % photosOnly.length
+          prev === null
+            ? null
+            : (prev - 1 + visiblePhotos.length) % visiblePhotos.length
         );
       }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [lightboxIdx, photosOnly.length]);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [lightboxIdx, visiblePhotos.length]);
 
-  const activePhoto = lightboxIdx !== null ? photosOnly[lightboxIdx] : null;
+  const activePhoto = lightboxIdx !== null ? visiblePhotos[lightboxIdx] : null;
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] pt-24">
-      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 lg:px-10 pb-8 sm:pb-12">
-        {/* Top Navigation Breadcrumb */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-8 border-b border-[var(--border-subtle)]">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            <span>Back to Home</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenTech}
-            className="inline-flex items-center gap-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-          >
-            <span>Switch to Tech Archive</span>
-            <ArrowUpRight className="size-3.5" aria-hidden="true" />
-          </button>
+    <div className="min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Full-bleed edge-to-edge header painting merged identically to the footer image */}
+      <div className="relative z-0 w-full overflow-hidden bg-[var(--bg-canvas)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 z-[1] w-full overflow-hidden"
+        >
+          <img
+            src="/art/socrates-wide.webp"
+            alt="The Death of Socrates painting by Jacques-Louis David"
+            width={2160}
+            height={780}
+            loading="eager"
+            decoding="async"
+            style={{ objectPosition: '50% 24%' }}
+            className="block h-full w-full object-cover brightness-[0.98] contrast-[1.05] saturate-[0.95] dark:brightness-[0.82] dark:contrast-[1.08] dark:saturate-[0.88]"
+          />
         </div>
 
-        {/* Creative Gallery Plate Hero for Dossier 02 · Off the Rack — crisp upper detail, dissolving gracefully into the masthead */}
-        <figure className="relative left-1/2 -translate-x-1/2 w-screen pt-4 sm:pt-6">
-          <div className="archival-merge-mask-y relative mx-auto h-[clamp(270px,39vw,540px)] w-full max-w-[1440px] overflow-hidden">
-            <img
-              src="/art/socrates-wide.webp"
-              alt="The Death of Socrates painting by Jacques-Louis David"
-              width={2160}
-              height={780}
-              loading="eager"
-              decoding="async"
-              className="archival-merge-plate block h-full w-full object-cover object-[50%_28%]"
-            />
-          </div>
-        </figure>
+        {/* Soft top dissolve so the fixed navbar sits cleanly above the artwork */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-28 sm:h-32 bg-gradient-to-b from-[var(--bg-canvas)]/88 via-[var(--bg-canvas)]/45 to-transparent"
+        />
 
-        {/* Masthead — rises gracefully into the faded lower edge of the painting */}
-        <header className="relative z-10 -mt-12 sm:-mt-20 md:-mt-28 pb-12 sm:pb-16">
+        {/* Smooth bottom dissolve melting directly into the canvas and masthead */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-[46%] bg-gradient-to-t from-[var(--bg-canvas)] via-[var(--bg-canvas)]/68 to-transparent"
+        />
+
+        {/* Clean breadcrumb positioned inside the top fade */}
+        <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 lg:px-10 pt-20 sm:pt-24">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)]/85 hover:text-[var(--accent)] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              <span>Back to Home</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenTech}
+              className="inline-flex items-center gap-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)]/75 hover:text-[var(--accent)] transition-colors cursor-pointer"
+            >
+              <span>Switch to Tech Archive</span>
+              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Painting stage breathing room */}
+        <div aria-hidden="true" className="relative z-[4] h-[clamp(220px,31vw,430px)] w-full" />
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 lg:px-10 pb-8 sm:pb-12">
+        {/* Masthead — rises gracefully into the bottom dissolve of the header painting */}
+        <header className="relative z-10 -mt-16 sm:-mt-24 md:-mt-32 pb-12 sm:pb-16">
           <div className="max-w-3xl space-y-5">
             <div className="flex items-center gap-2.5">
               <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
@@ -193,68 +243,103 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
         {/* Tab Panels */}
         <div className="pt-10 sm:pt-12">
           {tab === 'gallery' && (
-            <section aria-label="Photography gallery" className="archival-fade-up space-y-8">
-              <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <p className="text-[14px] text-[var(--text-secondary)] max-w-[54ch]">
-                  Select any frame to open the full-screen lightbox. Use arrow keys or Escape to step through.
-                </p>
-                <span className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-faint)] tabular-nums">
-                  {photosOnly.length} photographs
-                </span>
+            <section aria-label="Photography gallery" className="archival-fade-up space-y-10 sm:space-y-12">
+              {/* Quiet Gallery Index Header & Underline Chapter Filters */}
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between border-b border-[var(--border-subtle)] pb-4">
+                <div className="space-y-1.5">
+                  <p className="font-serif-editorial text-[26px] sm:text-[30px] leading-none text-[var(--text-primary)]">
+                    Contact sheet
+                  </p>
+                  <p className="font-sans text-[13px] text-[var(--text-secondary)]">
+                    Pinned frames from the road and home. Tap any print to inspect full-size.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <div
+                    role="tablist"
+                    aria-label="Filter photographs by chapter"
+                    className="flex items-center gap-4 sm:gap-5"
+                  >
+                    {GALLERY_CHAPTERS.map((chap) => {
+                      const active = galleryChapter === chap.id;
+                      const count =
+                        chap.id === 'all'
+                          ? photosOnly.length
+                          : photosOnly.filter((p) => p.chapter === chap.id).length;
+                      return (
+                        <button
+                          key={chap.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => {
+                            setGalleryChapter(chap.id);
+                            setLightboxIdx(null);
+                          }}
+                          className={`relative pb-1 font-sans text-[12px] transition-colors cursor-pointer whitespace-nowrap ${
+                            active
+                              ? 'font-medium text-[var(--text-primary)]'
+                              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          <span>{chap.label}</span>
+                          <span className="ml-1 text-[10px] text-[var(--text-faint)] tabular-nums">
+                            {count}
+                          </span>
+                          {active && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-x-0 -bottom-[1px] h-[1.5px] bg-[var(--accent)]"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
-              {/* Asymmetrical Editorial Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-                {photosOnly.map((photo, idx) => {
-                  const isWide = idx % 5 === 0 && photo.orientation === 'landscape';
-                  return (
-                    <figure
-                      key={photo.id}
-                      className={`group ${isWide ? 'sm:col-span-2' : ''}`}
+              {/* Compact Contact-Sheet Gallery — smaller crisp uniform frames matching reference archive rhythm */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-3.5 gap-y-6 sm:gap-x-4 sm:gap-y-7">
+                {visiblePhotos.map((photo, idx) => (
+                  <figure key={photo.id} className="group">
+                    <button
+                      type="button"
+                      onClick={() => setLightboxIdx(idx)}
+                      data-cursor="Inspect frame"
+                      data-cursor-icon="expand"
+                      className="block w-full text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--accent)]"
                     >
-                      <button
-                        type="button"
-                        onClick={() => setLightboxIdx(idx)}
-                        className="block w-full text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]"
-                      >
-                        <div className="relative overflow-hidden bg-[var(--bg-secondary)] border border-[var(--border-subtle)] p-2">
-                          <div
-                            className={`relative overflow-hidden w-full ${
-                              isWide
-                                ? 'aspect-[16/10]'
-                                : photo.orientation === 'landscape'
-                                  ? 'aspect-[4/3]'
-                                  : 'aspect-[4/5]'
-                            }`}
-                          >
-                            <img
-                              src={photo.smSrc || photo.src}
-                              alt={`${photo.title} — ${photo.place}`}
-                              loading="lazy"
-                              decoding="async"
-                              style={{ objectPosition: photo.objectPosition }}
-                              className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                            />
-                          </div>
+                      <div className="relative overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-1 transition-colors duration-200 group-hover:border-[var(--border-strong)]">
+                        <div className="relative aspect-[4/5] w-full overflow-hidden bg-[var(--bg-surface)]">
+                          <img
+                            src={photo.smSrc || photo.src}
+                            alt={`${photo.title} — ${photo.place}`}
+                            loading={idx < 10 ? 'eager' : 'lazy'}
+                            decoding="async"
+                            style={{ objectPosition: photo.objectPosition }}
+                            className="block h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
+                          />
                         </div>
+                      </div>
 
-                        <figcaption className="mt-3 flex items-baseline justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="font-serif-editorial text-[21px] leading-tight text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors truncate">
-                              {photo.title}
-                            </p>
-                            <p className="text-[12.5px] text-[var(--text-muted)] truncate">
-                              {photo.place}
-                            </p>
-                          </div>
-                          <span className="font-sans text-[10.5px] font-medium tabular-nums text-[var(--text-faint)] shrink-0">
+                      <figcaption className="mt-2 space-y-0.5 px-0.5">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <p className="truncate font-serif-editorial text-[15px] leading-snug text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+                            {photo.title}
+                          </p>
+                          <span className="shrink-0 font-sans text-[9.5px] font-medium tabular-nums text-[var(--text-faint)]">
                             {photo.frame}
                           </span>
-                        </figcaption>
-                      </button>
-                    </figure>
-                  );
-                })}
+                        </div>
+                        <p className="truncate font-sans text-[10.5px] text-[var(--text-faint)]">
+                          {photo.place}
+                        </p>
+                      </figcaption>
+                    </button>
+                  </figure>
+                ))}
               </div>
             </section>
           )}
@@ -343,96 +428,128 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
         </div>
       </div>
 
-      {/* Closing artwork: ultra-sharp 4K-remastered classical battle painting framed seamlessly above the footer */}
-      <figure
-        aria-hidden="true"
-        className="dossier-footer-mask pointer-events-none select-none relative z-0 -mt-2 sm:-mt-4 w-full overflow-hidden"
-      >
-        <div className="mx-auto h-[clamp(230px,44vw,590px)] w-full max-w-[1380px]">
-          <img
-            src="/art/battle-hydaspes-4k.webp"
-            alt="Armored war elephants facing a warrior on a rearing black horse with a sweeping crimson cloak and ancient soldiers"
-            width={2752}
-            height={1536}
-            loading="lazy"
-            decoding="async"
-            className="dossier-footer-plate block h-full w-full object-cover object-[50%_50%]"
-          />
-        </div>
-      </figure>
+      {/* Closing full-bleed merged 4K battle painting footer (fine-tuned framing & contrast) */}
+      <ArchivalImageFooter
+        imageSrc="/art/battle-hydaspes-4k.webp"
+        imageAlt="Armored war elephants facing a warrior on a rearing black horse with a sweeping crimson cloak and ancient soldiers"
+        imageWidth={2752}
+        imageHeight={1536}
+        objectPosition="50% 46%"
+        stageHeightClass="h-[clamp(175px,25vw,320px)]"
+        imageClassName="dossier-footer-plate"
+        name={name}
+        location={location}
+        navItems={[
+          { label: 'Home', onClick: onBack },
+          { label: 'Tech', onClick: onOpenTech },
+          { label: 'Writing', onClick: () => onOpenWritingPage() },
+        ]}
+      />
 
-      {/* Full-Screen Keyboard-Navigable Lightbox */}
-      {activePhoto && lightboxIdx !== null && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={activePhoto.title}
-          onClick={() => setLightboxIdx(null)}
-          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#14110f]/94 text-[#f5efe0] p-4 sm:p-8"
-        >
+      {/* Full-Screen Lightbox — portaled to body above navbar/notch so Close is always visible & clickable */}
+      {activePhoto &&
+        lightboxIdx !== null &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="flex items-center justify-between gap-4 font-sans text-[11px] font-medium uppercase tracking-[0.14em]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <span className="tabular-nums opacity-80">
-              Frame {activePhoto.frame} · {lightboxIdx + 1} / {photosOnly.length}
-            </span>
-            <button
-              type="button"
-              onClick={() => setLightboxIdx(null)}
-              aria-label="Close lightbox"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#f5efe0]/25 hover:bg-[#f5efe0]/10 transition-colors cursor-pointer"
-            >
-              <span>Close</span>
-              <X className="size-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div
-            className="relative flex-1 flex items-center justify-center min-h-0 my-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() =>
-                setLightboxIdx((lightboxIdx - 1 + photosOnly.length) % photosOnly.length)
+            role="dialog"
+            aria-modal="true"
+            aria-label={activePhoto.title}
+            onClick={() => setLightboxIdx(null)}
+            onTouchStart={(e) => {
+              touchStartXRef.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              const startX = touchStartXRef.current;
+              const endX = e.changedTouches[0]?.clientX ?? null;
+              touchStartXRef.current = null;
+              if (startX === null || endX === null) return;
+              const delta = endX - startX;
+              if (Math.abs(delta) > 54) {
+                setLightboxIdx((prev) => {
+                  if (prev === null) return null;
+                  return delta < 0
+                    ? (prev + 1) % visiblePhotos.length
+                    : (prev - 1 + visiblePhotos.length) % visiblePhotos.length;
+                });
               }
-              aria-label="Previous photograph"
-              className="absolute left-1 sm:left-4 z-10 inline-flex size-10 sm:size-12 items-center justify-center border border-[#f5efe0]/25 bg-[#14110f]/60 hover:bg-[#f5efe0]/15 transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="size-5" aria-hidden="true" />
-            </button>
-
-            <img
-              src={activePhoto.src}
-              alt={`${activePhoto.title} — ${activePhoto.place}`}
-              className="max-h-[72vh] max-w-[90vw] sm:max-w-[78vw] object-contain shadow-2xl"
-            />
-
-            <button
-              type="button"
-              onClick={() => setLightboxIdx((lightboxIdx + 1) % photosOnly.length)}
-              aria-label="Next photograph"
-              className="absolute right-1 sm:right-4 z-10 inline-flex size-10 sm:size-12 items-center justify-center border border-[#f5efe0]/25 bg-[#14110f]/60 hover:bg-[#f5efe0]/15 transition-colors cursor-pointer"
-            >
-              <ChevronRight className="size-5" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div
-            className="mx-auto max-w-2xl text-center space-y-1.5"
-            onClick={(e) => e.stopPropagation()}
+            }}
+            className="fixed inset-0 z-[140] flex flex-col justify-between bg-[#120f0d]/96 backdrop-blur-sm text-[#f5efe0] px-4 sm:px-8 pt-[max(1.1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
           >
-            <h2 className="font-serif-editorial text-[26px] sm:text-[30px] leading-tight">
-              {activePhoto.title}
-            </h2>
-            <p className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] opacity-70">
-              {activePhoto.place}
-            </p>
-            <p className="text-[13.5px] opacity-85">{activePhoto.note}</p>
-          </div>
-        </div>
-      )}
+            {/* Top Bar — always pinned above every header & notch */}
+            <div
+              className="flex items-center justify-between gap-4 font-sans text-[11px] font-medium uppercase tracking-[0.14em]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span className="tabular-nums text-[#f5efe0]/75">
+                No. {activePhoto.frame} · {lightboxIdx + 1} / {visiblePhotos.length}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => setLightboxIdx(null)}
+                aria-label="Close photo"
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#f5efe0]/40 bg-[#f5efe0]/14 px-4 text-[11.5px] font-medium tracking-[0.12em] text-[#f5efe0] transition-colors hover:bg-[#f5efe0]/25 active:scale-95 cursor-pointer"
+              >
+                <span>Close</span>
+                <X className="size-4" strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Center Image Stage with Prev/Next */}
+            <div
+              className="relative flex-1 flex items-center justify-center min-h-0 my-3 sm:my-5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  setLightboxIdx(
+                    (lightboxIdx - 1 + visiblePhotos.length) % visiblePhotos.length
+                  )
+                }
+                aria-label="Previous photograph"
+                className="absolute left-0 sm:left-2 z-10 inline-flex size-10 sm:size-12 items-center justify-center rounded-full border border-[#f5efe0]/28 bg-[#120f0d]/70 text-[#f5efe0] transition-colors hover:bg-[#f5efe0]/18 cursor-pointer"
+              >
+                <ChevronLeft className="size-5" aria-hidden="true" />
+              </button>
+
+              <img
+                src={activePhoto.src}
+                alt={`${activePhoto.title} — ${activePhoto.place}`}
+                className="max-h-[70vh] max-w-[84vw] sm:max-w-[78vw] object-contain shadow-[0_28px_70px_rgba(0,0,0,0.65)]"
+              />
+
+              <button
+                type="button"
+                onClick={() =>
+                  setLightboxIdx((lightboxIdx + 1) % visiblePhotos.length)
+                }
+                aria-label="Next photograph"
+                className="absolute right-0 sm:right-2 z-10 inline-flex size-10 sm:size-12 items-center justify-center rounded-full border border-[#f5efe0]/28 bg-[#120f0d]/70 text-[#f5efe0] transition-colors hover:bg-[#f5efe0]/18 cursor-pointer"
+              >
+                <ChevronRight className="size-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Caption & Keyboard Hint */}
+            <div
+              className="mx-auto max-w-2xl text-center space-y-1"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2 className="font-serif-editorial text-[24px] sm:text-[30px] leading-tight text-[#f5efe0]">
+                {activePhoto.title}
+              </h2>
+              <p className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[#f5efe0]/65">
+                {activePhoto.place}
+              </p>
+              <p className="text-[13px] sm:text-[13.5px] text-[#f5efe0]/82">
+                {activePhoto.note}
+              </p>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

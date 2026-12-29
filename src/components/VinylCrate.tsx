@@ -666,16 +666,19 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
     <div className="space-y-8">
       {/* Shelf Controls & Underline Genre Switcher */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
+        <div className="space-y-2 max-w-[58ch]">
           <div className="flex items-baseline gap-2.5">
-            <h4 className="font-serif-editorial text-[28px] leading-tight text-[var(--text-primary)]">
-              Record crate
+            <h4 className="font-serif-editorial not-italic text-[30px] sm:text-[34px] leading-tight text-[var(--text-primary)]">
+              Favourite albums
             </h4>
             <span className="font-sans text-[11px] text-[var(--text-faint)] tabular-nums">
               {filteredAlbums.length} records
             </span>
           </div>
-          <p className="font-sans text-[11.5px] text-[var(--text-faint)]">
+          <p className="font-sans not-italic text-[14.5px] sm:text-[15.5px] leading-[1.65] text-[var(--text-secondary)]">
+            A beautiful thing about music discovery is that you&rsquo;re never late to the party. An album released in 1973 can change your life in 2026.
+          </p>
+          <p className="font-sans not-italic text-[11.5px] text-[var(--text-faint)]">
             Swipe or arrow-flip the stack · tap a sleeve for the full tracklist
           </p>
         </div>
@@ -929,6 +932,11 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
           })}
         </div>
       </div>
+
+      {/* Quiet upright closing statement below the album shelf */}
+      <p className="not-italic pt-2 text-center font-serif-editorial text-[24px] sm:text-[28px] leading-[1.2] tracking-[-0.015em] text-[var(--text-primary)]/85">
+        Music transcends time
+      </p>
     </div>
   );
 };

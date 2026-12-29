@@ -39,7 +39,7 @@ export const ArchivalContactFooter: React.FC<ArchivalContactFooterProps> = ({
       aria-labelledby="footer-heading"
       className="relative w-full overflow-hidden bg-gradient-to-b from-[var(--bg-canvas)] via-[var(--bg-canvas)] to-[#dcd4b4] dark:to-[#171614] text-[var(--text-primary)] scroll-mt-16"
     >
-      <div className="relative z-10 mx-auto w-full max-w-5xl px-5 pt-24 pb-24 sm:pb-32 md:px-12 md:pt-32 md:pb-44 lg:pb-[190px]">
+      <div className="relative z-10 mx-auto w-full max-w-5xl px-5 pt-16 pb-16 sm:pb-20 md:px-12 md:pt-20 md:pb-28 lg:pb-[132px]">
         <div className="grid grid-cols-1 gap-12 md:grid-cols-12 md:items-start md:gap-12">
           {/* Left: Exact Reference Headline & Electronic Mail Ledger */}
           <div className="md:col-span-7">
@@ -173,7 +173,7 @@ export const ArchivalContactFooter: React.FC<ArchivalContactFooterProps> = ({
           height={724}
           loading="lazy"
           decoding="async"
-          className="archival-cloud-art h-[280px] w-full object-cover object-bottom sm:h-[400px] md:h-auto"
+          className="archival-cloud-art h-[200px] w-full object-cover object-bottom sm:h-[260px] md:h-[300px]"
         />
       </div>
 

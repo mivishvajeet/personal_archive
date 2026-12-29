@@ -12,70 +12,93 @@ import {
   TopProjectSlug,
 } from '../data/topProjects';
 import { GitHubContributions } from './GitHubContributions';
+import { ArchivalImageFooter } from './ArchivalImageFooter';
 
 interface TechArchivePageProps {
   liveRepos: Record<string, GithubRepoSnapshot>;
   githubUsername: string;
   githubUrl: string;
   theme: 'light' | 'dark';
+  name?: string;
+  location?: string;
   onBack: () => void;
   onOpenProject: (slug: TopProjectSlug) => void;
   onOpenVisuals: () => void;
+  onOpenWriting?: () => void;
 }
 
-const PLATE_PALETTES: Record<string, { bg: string; fg: string; accent: string }> = {
-  bharatmarg: { bg: '#211c17', fg: '#f5efe0', accent: '#c9a66b' },
-  lokdarpan: { bg: '#570b0b', fg: '#f5efe0', accent: '#e1dcc3' },
-  'nanded-health': { bg: '#1e352f', fg: '#f2ede2', accent: '#d8b46c' },
-  airlytics: { bg: '#1e2530', fg: '#eef2f5', accent: '#9fb8d1' },
-  buildlog: { bg: '#2f2924', fg: '#f2ede2', accent: '#d2c2a8' },
-  commerceguard: { bg: '#292228', fg: '#f3edf0', accent: '#d4a3a3' },
-  'india-state-finance': { bg: '#253129', fg: '#eff2ee', accent: '#c9b37e' },
-  'perfrca-agent': { bg: '#25262e', fg: '#f1f1f4', accent: '#b7a9d4' },
-  'side-b-of-life': { bg: '#382a23', fg: '#f5efe0', accent: '#e1dcc3' },
+const TECH_PLATE_ART: Record<string, { src: string; alt: string; position: string }> = {
+  bharatmarg: {
+    src: '/art/tech-plates/bharatmarg.webp',
+    alt: 'The Consummation of the Empire by Thomas Cole — classical bridges, harbor, and routes',
+    position: '50% 42%',
+  },
+  lokdarpan: {
+    src: '/art/tech-plates/lokdarpan.webp',
+    alt: 'The School of Athens by Raphael — classical Greek civic scholars and debate',
+    position: '50% 48%',
+  },
+  'nanded-health': {
+    src: '/art/tech-plates/nanded-health.webp',
+    alt: 'Erasistratus Discovering the Cause of Antiochus’s Disease by Jacques-Louis David',
+    position: '50% 34%',
+  },
+  airlytics: {
+    src: '/art/tech-plates/airlytics.webp',
+    alt: 'Landscape with the Fall of Icarus by Pieter Bruegel — open sea, ships, and radiant sky',
+    position: '50% 46%',
+  },
 };
 
 function renderPreviewPlate(entry: TechArchiveEntry) {
-  const palette = PLATE_PALETTES[entry.id] ?? {
-    bg: '#211c17',
-    fg: '#f5efe0',
-    accent: '#e1dcc3',
-  };
+  const art = TECH_PLATE_ART[entry.id];
 
   return (
-    <div
-      style={{ backgroundColor: palette.bg, color: palette.fg }}
-      className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden p-5 sm:p-6 border border-[var(--border-subtle)]"
-    >
-      {/* Fine archival rule marks */}
-      <div className="flex items-center justify-between gap-2 font-sans text-[10px] font-medium uppercase tracking-[0.16em] opacity-75">
-        <span className="tabular-nums">Plate {entry.index}</span>
-        <span>{entry.category}</span>
-      </div>
+    <div className="group relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden border border-[var(--border-subtle)] bg-[#1f1a15] text-[#f5efe0]">
+      {art && (
+        <img
+          src={art.src}
+          alt={art.alt}
+          width={1200}
+          height={750}
+          loading="lazy"
+          decoding="async"
+          style={{ objectPosition: art.position }}
+          className="absolute inset-0 block h-full w-full object-cover sepia-[0.08] saturate-[0.9] contrast-[1.03] brightness-[0.95] dark:brightness-[0.82] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+        />
+      )}
 
-      <div className="space-y-1.5 my-auto">
-        {entry.nativeTitle && (
-          <p
-            style={{ color: palette.accent }}
-            className="text-[14px] sm:text-[15px] font-medium tracking-[0.02em]"
-          >
-            {entry.nativeTitle}
-          </p>
-        )}
-        <p className="font-serif-editorial text-[28px] sm:text-[34px] leading-[1.0] tracking-[-0.02em]">
-          {entry.title}
-        </p>
-        <p className="text-[12px] leading-[1.45] opacity-75 line-clamp-2 max-w-[34ch]">
-          {entry.tagline}
-        </p>
-      </div>
-
+      {/* Quiet corner scrims — painting breathes clearly across the center */}
       <div
-        style={{ borderColor: 'rgba(245, 239, 224, 0.2)' }}
-        className="flex items-center justify-between gap-3 border-t pt-3 font-sans text-[10px] font-medium uppercase tracking-[0.14em] opacity-80"
-      >
-        <span>{entry.primaryLanguage}</span>
-        <span className="tabular-nums">{entry.year}</span>
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#17130f]/58 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[56%] bg-gradient-to-t from-[#17130f]/86 via-[#17130f]/36 to-transparent"
+      />
+
+      {/* Minimal top margin metadata */}
+      <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-3.5 sm:px-5 sm:pt-4 font-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[#f5efe0]/88">
+        <span className="tabular-nums">Plate {entry.index}</span>
+        <span>{entry.year}</span>
+      </div>
+
+      {/* Minimal bottom caption inside plate */}
+      <div className="relative z-10 flex items-end justify-between gap-3 px-4 pb-3.5 sm:px-5 sm:pb-4">
+        <div className="min-w-0">
+          {entry.nativeTitle && (
+            <p className="text-[11.5px] font-medium tracking-[0.02em] text-[#e6d6b0]">
+              {entry.nativeTitle}
+            </p>
+          )}
+          <p className="truncate font-serif-editorial text-[24px] sm:text-[28px] leading-[1.02] tracking-[-0.015em] text-[#f5efe0]">
+            {entry.title}
+          </p>
+        </div>
+        <span className="shrink-0 font-sans text-[9.5px] font-medium uppercase tracking-[0.14em] text-[#f5efe0]/80">
+          {entry.primaryLanguage}
+        </span>
       </div>
     </div>
   );
@@ -86,9 +109,12 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
   githubUsername,
   githubUrl,
   theme,
+  name,
+  location,
   onBack,
   onOpenProject,
   onOpenVisuals,
+  onOpenWriting,
 }) => {
   const [category, setCategory] = useState<TechCategory>('All');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -367,21 +393,23 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
         </section>
       </div>
 
-      {/* Closing artwork: full width, tilted, faded seamlessly into the canvas (mirrors About section) */}
-      <figure
-        aria-hidden="true"
-        className="tech-footer-mask pointer-events-none select-none relative z-0 -mt-10 sm:-mt-16 md:-mt-24 h-[clamp(300px,46vw,580px)] w-full overflow-hidden"
-      >
-        <img
-          src="/art/roman-forum-tech.webp"
-          alt="Classical golden forum with sunlit colonnades, temple steps, and bronze equestrian statue"
-          width={1200}
-          height={672}
-          loading="lazy"
-          decoding="async"
-          className="tech-footer-plate absolute left-1/2 top-0 h-full w-auto min-w-[112%] max-w-none -translate-x-1/2 -rotate-2 scale-[1.08] object-cover object-[50%_54%]"
-        />
-      </figure>
+      {/* Closing full-bleed merged footer (mirrors Home page footer architecture) */}
+      <ArchivalImageFooter
+        imageSrc="/art/roman-forum-tech.webp"
+        imageAlt="Classical golden forum with sunlit colonnades, temple steps, and bronze equestrian statue"
+        imageWidth={1200}
+        imageHeight={672}
+        objectPosition="50% 42%"
+        stageHeightClass="h-[clamp(160px,22vw,290px)]"
+        imageClassName="tech-footer-plate"
+        name={name}
+        location={location}
+        navItems={[
+          { label: 'Home', onClick: onBack },
+          { label: 'Off the Rack', onClick: onOpenVisuals },
+          ...(onOpenWriting ? [{ label: 'Writing', onClick: onOpenWriting }] : []),
+        ]}
+      />
     </div>
   );
 };

@@ -395,12 +395,22 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
           </div>
         </div>
 
-        {/* Personal Reflection on Cinema — open on canvas */}
-        <blockquote className="max-w-[62ch] space-y-2.5 pt-1">
-          <p className="font-serif-editorial italic text-[20px] sm:text-[23px] leading-[1.36] text-[var(--text-primary)]">
-            Cinema gave me an escape route—a place to imagine, to see, and to feel.
-          </p>
-          <p className="text-[14px] sm:text-[14.5px] leading-[1.72] text-[var(--text-secondary)]">
+        {/* Personal Reflection on Cinema — upright creative typographic statement */}
+        <blockquote className="max-w-[62ch] space-y-3 pt-1 not-italic">
+          <div className="space-y-1">
+            <span className="block font-sans text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.26em] text-[var(--text-muted)]">
+              Cinema gave me an escape route
+            </span>
+            <p className="font-serif-editorial not-italic text-[24px] sm:text-[30px] leading-[1.14] tracking-[-0.02em] text-[var(--text-primary)]">
+              a place to imagine
+              <span aria-hidden="true" className="mx-2 text-[var(--text-faint)]">·</span>
+              to see
+              <span aria-hidden="true" className="mx-2 text-[var(--text-faint)]">·</span>
+              and to <span className="text-[var(--accent)]">feel</span>
+              <span className="text-[var(--text-faint)]">.</span>
+            </p>
+          </div>
+          <p className="not-italic text-[14px] sm:text-[14.5px] leading-[1.72] text-[var(--text-secondary)]">
             To me, the art of cinema is the same as the art of painting. The artist takes a 2D medium and gives you the illusion of depth. If you look at any of the great paintings, you have the illusion of depth, which is part of the art. It is the same with great movies.
           </p>
         </blockquote>

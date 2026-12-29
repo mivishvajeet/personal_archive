@@ -133,9 +133,17 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
         <button
           type="button"
           onClick={() => handleLink('home')}
-          className="group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 font-sans text-sm font-medium tracking-[-0.015em] md:text-[15px] leading-none text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]"
+          className="group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 font-sans text-[12.7px] font-medium tracking-[-0.015em] md:text-[13.7px] leading-none text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]"
           aria-label="Home"
         >
+          <img
+            src="/art/nav-avatar.webp"
+            alt=""
+            width={192}
+            height={192}
+            decoding="async"
+            className="size-7 sm:size-[29px] shrink-0 rounded-full object-cover ring-1 ring-[var(--border-strong)]/60 shadow-[0_2px_6px_rgba(0,0,0,0.14)] transition-transform duration-200 group-hover:scale-105"
+          />
           <span>{brandName}</span>
         </button>
 
@@ -149,7 +157,7 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
                   <button
                     type="button"
                     onClick={() => handleLink(item.key)}
-                    className={`group relative inline-flex items-center py-1 font-sans text-[12px] font-medium uppercase tracking-[0.16em] whitespace-nowrap transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] ${
+                    className={`group relative inline-flex items-center py-1 font-sans text-[10.7px] font-medium uppercase tracking-[0.16em] whitespace-nowrap transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] ${
                       active
                         ? 'text-[var(--accent)]'
                         : 'text-[var(--text-primary)]/75 hover:text-[var(--text-primary)]'
@@ -230,10 +238,10 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
                     }`}
                   >
                     <span className="flex items-baseline gap-3">
-                      <span className="font-sans text-[11px] font-medium tabular-nums text-[var(--accent)]/75">
+                      <span className="font-sans text-[9.7px] font-medium tabular-nums text-[var(--accent)]/75">
                         {item.num}
                       </span>
-                      <span className="font-serif-editorial text-[26px] leading-none">
+                      <span className="font-serif-editorial text-[24px] leading-none">
                         {item.label}
                       </span>
                     </span>

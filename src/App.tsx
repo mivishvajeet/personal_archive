@@ -895,72 +895,62 @@ export function App() {
                   onOpenWriting={() => openWritingPage()}
                   onOpenOffTheRack={() => openVisualsArchive('cinema')}
                 />
-                <footer className="w-full border-t border-[var(--border-subtle)] bg-[var(--bg-footer)] py-8 px-5 sm:px-8 lg:px-10">
-                  <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] tabular-nums">
-                    <p>&copy; 2026 {personal.name} · {personal.location}</p>
-                    <button
-                      type="button"
-                      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                      className="hover:text-[var(--accent)] transition-colors cursor-pointer"
-                    >
-                      Top &uarr;
-                    </button>
+                <footer className="relative z-10 w-full bg-[var(--bg-canvas)] py-7 px-5 sm:px-8 lg:px-10">
+                  <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 font-sans text-[10.5px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] tabular-nums">
+                    <p>&copy; {personal.name} · {personal.location}</p>
+                    <div className="flex flex-wrap items-center gap-5">
+                      <nav aria-label="Footer navigation" className="flex items-center gap-5 font-serif-editorial text-[16px] normal-case tracking-normal text-[var(--text-primary)]">
+                        <button type="button" onClick={() => goHome()} className="hover:text-[var(--accent)] transition-colors cursor-pointer">
+                          Home
+                        </button>
+                        <button type="button" onClick={openTechArchive} className="hover:text-[var(--accent)] transition-colors cursor-pointer">
+                          Tech
+                        </button>
+                        <button type="button" onClick={() => openVisualsArchive('cinema')} className="hover:text-[var(--accent)] transition-colors cursor-pointer">
+                          Off the Rack
+                        </button>
+                      </nav>
+                      <button
+                        type="button"
+                        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                        className="rounded-full border border-[var(--border-subtle)] px-3 py-1 font-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+                      >
+                        Top &uarr;
+                      </button>
+                    </div>
                   </div>
                 </footer>
               </>
             ) : route.workTech ? (
-              <>
-                <TechArchivePage
-                  liveRepos={liveRepos}
-                  githubUsername={personal.githubUsername}
-                  githubUrl={personal.github}
-                  theme={theme}
-                  onBack={() => goHome()}
-                  onOpenProject={openProjectPage}
-                  onOpenVisuals={() => openVisualsArchive('cinema')}
-                />
-                <footer className="relative z-10 w-full bg-[var(--bg-canvas)] py-8 px-5 sm:px-8 lg:px-10">
-                  <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] tabular-nums">
-                    <p>&copy; 2026 {personal.name} · {personal.location}</p>
-                    <button
-                      type="button"
-                      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                      className="hover:text-[var(--accent)] transition-colors cursor-pointer"
-                    >
-                      Top &uarr;
-                    </button>
-                  </div>
-                </footer>
-              </>
+              <TechArchivePage
+                liveRepos={liveRepos}
+                githubUsername={personal.githubUsername}
+                githubUrl={personal.github}
+                theme={theme}
+                name={personal.name}
+                location={personal.location}
+                onBack={() => goHome()}
+                onOpenProject={openProjectPage}
+                onOpenVisuals={() => openVisualsArchive('cinema')}
+                onOpenWriting={() => openWritingPage()}
+              />
             ) : route.workVisuals ? (
-              <>
-                <VisualsArchivePage
-                  initialTab={route.visualsTab}
-                  theme={theme}
-                  interests={interests}
-                  albums={favoriteAlbums}
-                  books={readingRoom.books}
-                  bookmarks={bookmarks}
-                  letterboxdUrl={personal.letterboxd}
-                  onBack={() => goHome()}
-                  onOpenTech={openTechArchive}
-                  onOpenWritingPage={openWritingPage}
-                  onOpenCaseStudy={openCaseStudy}
-                  onChangeTab={changeVisualsTab}
-                />
-                <footer className="relative z-10 w-full bg-[var(--bg-canvas)] py-8 px-5 sm:px-8 lg:px-10">
-                  <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] tabular-nums">
-                    <p>&copy; 2026 {personal.name} · {personal.location}</p>
-                    <button
-                      type="button"
-                      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                      className="hover:text-[var(--accent)] transition-colors cursor-pointer"
-                    >
-                      Top &uarr;
-                    </button>
-                  </div>
-                </footer>
-              </>
+              <VisualsArchivePage
+                initialTab={route.visualsTab}
+                theme={theme}
+                name={personal.name}
+                location={personal.location}
+                interests={interests}
+                albums={favoriteAlbums}
+                books={readingRoom.books}
+                bookmarks={bookmarks}
+                letterboxdUrl={personal.letterboxd}
+                onBack={() => goHome()}
+                onOpenTech={openTechArchive}
+                onOpenWritingPage={openWritingPage}
+                onOpenCaseStudy={openCaseStudy}
+                onChangeTab={changeVisualsTab}
+              />
             ) : (
               <>
                 <ArchivalHero name={personal.name} />
