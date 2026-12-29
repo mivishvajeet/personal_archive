@@ -376,7 +376,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 sm:px-8 pb-16">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 sm:px-8 pb-8 sm:pb-10">
         {/* Editorial Opening Header */}
         <section className="pt-26 sm:pt-34 pb-10 sm:pb-12 border-b border-[var(--border-subtle)] max-w-2xl">
           <div className="flex items-center gap-2.5">
@@ -506,10 +506,28 @@ export const WritingPage: React.FC<WritingPageProps> = ({
         </section>
       </main>
 
+      <figure
+        aria-hidden="true"
+        className="writing-footer-mask pointer-events-none select-none relative z-0 -mt-2 sm:-mt-4 w-full overflow-hidden"
+      >
+        <div className="mx-auto h-[clamp(220px,31vw,420px)] w-full max-w-[1200px]">
+          <img
+            src="/art/writing-senate.webp"
+            alt="Classical sunlit senate hall with marble columns and robed scholars"
+            width={1200}
+            height={618}
+            loading="lazy"
+            decoding="async"
+            className="writing-footer-plate block h-full w-full object-cover object-[50%_38%]"
+          />
+        </div>
+      </figure>
+
       <CosmicFooter
         maxWidthClass="max-w-4xl"
         tagline="Fear is the mind-killer"
         taglineEmoji="🏜️"
+        className="!border-t-0"
       />
     </div>
   );

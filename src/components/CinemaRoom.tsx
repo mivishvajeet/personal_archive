@@ -494,7 +494,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
         </div>
 
         {watchView === 'posters' ? (
-          <div className="grid grid-cols-3 sm:grid-cols-5 gap-x-2 gap-y-3 sm:gap-x-3 sm:gap-y-4">
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-x-2 gap-y-2.5 sm:gap-x-2.5 sm:gap-y-3.5">
             {feed.watched.map((film) => {
               const stars = renderRatingGlyphs(film.rating);
               const posterBroken = Boolean(brokenPosters[film.link]);
@@ -509,7 +509,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                   rel="noopener noreferrer"
                   data-cursor={film.rating ? `${film.rating} / 5` : 'Open film'}
                   data-cursor-icon="film"
-                  className="group flex flex-col gap-1 sm:gap-1.5"
+                  className="group flex flex-col gap-1"
                 >
                   <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[4px] sm:rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
                     {activePosterSrc && !posterBroken ? (
@@ -535,10 +535,10 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                   </div>
 
                   <div className="space-y-0.5 min-w-0">
-                    <p className="truncate text-[10.5px] sm:text-[11.5px] font-medium leading-snug text-[var(--text-primary)] group-hover:underline underline-offset-2">
+                    <p className="truncate text-[10px] sm:text-[11px] font-medium leading-tight text-[var(--text-primary)] group-hover:underline underline-offset-2">
                       {film.title}
                     </p>
-                    <p className="flex items-center justify-between gap-1 font-sans text-[9.5px] sm:text-[10px] text-[var(--text-muted)] tabular-nums">
+                    <p className="flex items-center justify-between gap-1 font-sans text-[9px] sm:text-[9.5px] text-[var(--text-muted)] tabular-nums">
                       <span className="truncate">
                         {film.watchedDate ? formatWatchedDate(film.watchedDate) : film.year}
                       </span>

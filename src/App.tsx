@@ -919,7 +919,7 @@ export function App() {
                   onOpenProject={openProjectPage}
                   onOpenVisuals={() => openVisualsArchive('cinema')}
                 />
-                <footer className="w-full border-t border-[var(--border-subtle)] bg-[var(--bg-footer)] py-8 px-5 sm:px-8 lg:px-10">
+                <footer className="relative z-10 w-full bg-[var(--bg-canvas)] py-8 px-5 sm:px-8 lg:px-10">
                   <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] tabular-nums">
                     <p>&copy; 2026 {personal.name} · {personal.location}</p>
                     <button

@@ -99,8 +99,8 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
   }, [category]);
 
   return (
-    <div className="min-h-screen w-full bg-[var(--bg-canvas)] text-[var(--text-primary)] pt-24 pb-20 px-5 sm:px-8 lg:px-10">
-      <div className="mx-auto max-w-6xl">
+    <div className="min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] pt-24">
+      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 lg:px-10 pb-8 sm:pb-12">
         {/* Back Breadcrumb */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-8 border-b border-[var(--border-subtle)]">
           <button
@@ -366,6 +366,22 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
           </div>
         </section>
       </div>
+
+      {/* Closing artwork: full width, tilted, faded seamlessly into the canvas (mirrors About section) */}
+      <figure
+        aria-hidden="true"
+        className="tech-footer-mask pointer-events-none select-none relative z-0 -mt-10 sm:-mt-16 md:-mt-24 h-[clamp(300px,46vw,580px)] w-full overflow-hidden"
+      >
+        <img
+          src="/art/roman-forum-tech.webp"
+          alt="Classical golden forum with sunlit colonnades, temple steps, and bronze equestrian statue"
+          width={1200}
+          height={672}
+          loading="lazy"
+          decoding="async"
+          className="tech-footer-plate absolute left-1/2 top-0 h-full w-auto min-w-[112%] max-w-none -translate-x-1/2 -rotate-2 scale-[1.08] object-cover object-[50%_54%]"
+        />
+      </figure>
     </div>
   );
 };

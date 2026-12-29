@@ -127,13 +127,7 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
       folderRef.current.style.transform = `translate3d(0, ${yPct.toFixed(3)}%, 0) scale(${scale.toFixed(4)})`;
     }
 
-    // Back plate shadow deepens softly as the folder opens
-    if (backSvgRef.current) {
-      const blur = lerp(18, 28, liftClamped);
-      const y = lerp(8, 16, liftClamped);
-      const alpha = lerp(0.2, 0.3, liftClamped);
-      backSvgRef.current.style.filter = `drop-shadow(0 ${y.toFixed(1)}px ${blur.toFixed(1)}px rgba(24, 18, 16, ${alpha.toFixed(3)}))`;
-    }
+    // Back plate stays crisp without per-frame SVG filter repaints on mobile WebKit
 
     // Card 02 — Off the Rack (back-left, fans smoothly up-left; yields subtly when card 01 is hovered)
     if (card2Ref.current) {
@@ -171,7 +165,7 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
       card1Ref.current.style.zIndex = h1 > 0.25 ? '14' : '7';
     }
 
-    // Front oxblood flap hinged cleanly on its bottom crease
+    // Front oxblood flap hinged cleanly on its bottom crease (perspective inline prevents mobile preserve-3d clipping)
     if (flapRef.current) {
       const deg = lerp(0, -40, flap);
       const shY = lerp(12, 22, flapClamped);
@@ -179,7 +173,7 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
       const shAlpha = lerp(0.5, 0.58, flapClamped);
       const rimAlpha = lerp(0.14, 0.22, flapClamped);
 
-      flapRef.current.style.transform = `rotateX(${deg.toFixed(3)}deg)`;
+      flapRef.current.style.transform = `perspective(1050px) rotateX(${deg.toFixed(3)}deg)`;
       flapRef.current.style.boxShadow = `0 ${shY.toFixed(1)}px ${shBlur.toFixed(1)}px -12px rgba(24, 10, 10, ${shAlpha.toFixed(3)}), inset 0 1px 0 rgba(255, 255, 255, ${rimAlpha.toFixed(3)})`;
     }
 
@@ -330,12 +324,14 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
     startLoop();
   };
 
-  const handleEnter = () => {
+  const handlePointerEnter = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
     clearCloseTimer();
     setOpenWithSpring(true);
   };
 
-  const handleLeave = () => {
+  const handlePointerLeave = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
     clearCloseTimer();
     setHoverWithSpring(null);
     closeTimerRef.current = window.setTimeout(() => {
@@ -344,7 +340,37 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
     }, 115);
   };
 
-  const handleToggle = () => {
+  const handleCardPointerEnter = (e: React.PointerEvent, card: 'tech' | 'visuals') => {
+    if (e.pointerType !== 'mouse') return;
+    setHoverWithSpring(card);
+  };
+
+  const handleCardPointerLeave = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
+    setHoverWithSpring(null);
+  };
+
+  const handleCardFocus = (e: React.FocusEvent<HTMLButtonElement>, card: 'tech' | 'visuals') => {
+    // Only auto-open/lift for real keyboard focus-visible, never synthetic mobile tap focus
+    if (!e.currentTarget.matches(':focus-visible')) return;
+    clearCloseTimer();
+    setOpenWithSpring(true);
+    setHoverWithSpring(card);
+  };
+
+  const handleCardClick = (card: 'tech' | 'visuals') => {
+    clearCloseTimer();
+    // On touch devices (or whenever the folder is still closed), first tap opens the dossier cleanly
+    if (!isOpenRef.current || springsRef.current.card1.value < 0.35) {
+      setOpenWithSpring(true);
+      return;
+    }
+    if (card === 'tech') onOpenTech();
+    else onOpenVisuals();
+  };
+
+  const handleToggle = (e: React.MouseEvent) => {
+    e.stopPropagation();
     clearCloseTimer();
     setOpenWithSpring(!isOpenRef.current);
   };
@@ -452,8 +478,8 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
         <div
           ref={stageRef}
           className="relative w-[124%] min-w-[490px] sm:w-full sm:min-w-0 sm:max-w-[540px] md:max-w-[660px] lg:max-w-[780px] shrink-0 aspect-[1024/682]"
-          onMouseEnter={handleEnter}
-          onMouseLeave={handleLeave}
+          onPointerEnter={handlePointerEnter}
+          onPointerLeave={handlePointerLeave}
         >
           {/* Layer 0: Full Classical Kneeling Figure (/art/atlas-plinth.webp — 1024x682) */}
           <img
@@ -469,7 +495,7 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
           {/* Layer 10: Deep Oxblood Crimson Folder Gripped Between Both Hands (exact 1.207 reference aspect) */}
           <div
             ref={folderRef}
-            className="absolute left-[50.1%] bottom-[87.2%] z-10 w-[35.8%] -translate-x-1/2 aspect-[210/174] [perspective:1050px] [transform-style:preserve-3d] will-change-transform"
+            className="absolute left-[50.1%] bottom-[87.2%] z-10 w-[35.8%] -translate-x-1/2 aspect-[210/174] will-change-transform"
           >
             {/* Back Plate + Tab ("Work") — Exact Oxblood Crimson */}
             <button
@@ -477,14 +503,15 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
               aria-expanded={folderOpen}
               aria-label={folderOpen ? 'Close work dossier folder' : 'Open work dossier folder'}
               onClick={handleToggle}
-              className="absolute inset-0 z-[4] cursor-pointer bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]"
+              className="absolute inset-0 z-[4] cursor-pointer touch-manipulation bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]"
+              style={{ WebkitTapHighlightColor: 'transparent' }}
             >
               <svg
                 ref={backSvgRef}
                 viewBox="0 0 210 174"
                 className="h-full w-full"
                 style={{
-                  filter: 'drop-shadow(0 8px 18px rgba(24, 18, 16, 0.2))',
+                  filter: 'drop-shadow(0 10px 20px rgba(24, 18, 16, 0.24))',
                 }}
                 aria-hidden="true"
               >
@@ -511,16 +538,13 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
             <button
               ref={card2Ref}
               type="button"
-              onClick={onOpenVisuals}
-              onMouseEnter={() => setHoverWithSpring('visuals')}
-              onMouseLeave={() => setHoverWithSpring(null)}
-              onFocus={() => {
-                handleEnter();
-                setHoverWithSpring('visuals');
-              }}
+              onClick={() => handleCardClick('visuals')}
+              onPointerEnter={(e) => handleCardPointerEnter(e, 'visuals')}
+              onPointerLeave={handleCardPointerLeave}
+              onFocus={(e) => handleCardFocus(e, 'visuals')}
               onBlur={() => setHoverWithSpring(null)}
-              aria-label="Open Off the Rack archive"
-              className={`absolute left-1/2 bottom-[13%] flex h-[71%] w-[54%] flex-col justify-between rounded-[clamp(5px,0.65vw,8px)] border bg-[#f5f1e6] p-[6%] text-left text-[#211c17] cursor-pointer transition-colors duration-200 will-change-transform ${
+              aria-label={folderOpen ? 'Open Off the Rack archive' : 'Open work dossier to view Off the Rack'}
+              className={`absolute left-1/2 bottom-[13%] flex h-[71%] w-[54%] flex-col justify-between rounded-[clamp(5px,0.65vw,8px)] border bg-[#f5f1e6] p-[6%] text-left text-[#211c17] cursor-pointer touch-manipulation transition-colors duration-200 will-change-transform ${
                 hoveredCard === 'visuals'
                   ? 'border-[#570b0b]/45'
                   : 'border-[#211c17]/10'
@@ -529,6 +553,7 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
                 transformOrigin: '65% 90%',
                 transform: 'translate3d(-85%, 0%, 0) rotate(-3deg) scale(1)',
                 zIndex: 6,
+                WebkitTapHighlightColor: 'transparent',
               }}
             >
               <div className="flex items-center justify-between gap-1">
@@ -559,16 +584,13 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
             <button
               ref={card1Ref}
               type="button"
-              onClick={onOpenTech}
-              onMouseEnter={() => setHoverWithSpring('tech')}
-              onMouseLeave={() => setHoverWithSpring(null)}
-              onFocus={() => {
-                handleEnter();
-                setHoverWithSpring('tech');
-              }}
+              onClick={() => handleCardClick('tech')}
+              onPointerEnter={(e) => handleCardPointerEnter(e, 'tech')}
+              onPointerLeave={handleCardPointerLeave}
+              onFocus={(e) => handleCardFocus(e, 'tech')}
               onBlur={() => setHoverWithSpring(null)}
-              aria-label="Open Tech Archive"
-              className={`absolute left-1/2 bottom-[11%] flex h-[68%] w-[54%] flex-col justify-between rounded-[clamp(5px,0.65vw,8px)] border bg-[#f1ede0] p-[6%] text-left text-[#211c17] cursor-pointer transition-colors duration-200 will-change-transform ${
+              aria-label={folderOpen ? 'Open Tech Archive' : 'Open work dossier to view Tech Archive'}
+              className={`absolute left-1/2 bottom-[11%] flex h-[68%] w-[54%] flex-col justify-between rounded-[clamp(5px,0.65vw,8px)] border bg-[#f1ede0] p-[6%] text-left text-[#211c17] cursor-pointer touch-manipulation transition-colors duration-200 will-change-transform ${
                 hoveredCard === 'tech'
                   ? 'border-[#570b0b]/45'
                   : 'border-[#211c17]/10'
@@ -577,6 +599,7 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
                 transformOrigin: '35% 90%',
                 transform: 'translate3d(-15%, 0%, 0) rotate(2.2deg) scale(1)',
                 zIndex: 7,
+                WebkitTapHighlightColor: 'transparent',
               }}
             >
               <div className="flex items-center justify-between gap-1">
@@ -608,13 +631,14 @@ export const AtlasDossierSection: React.FC<AtlasDossierSectionProps> = ({
               aria-hidden="true"
               tabIndex={-1}
               onClick={handleToggle}
-              className="pointer-events-auto absolute inset-x-0 bottom-0 z-[15] h-[63.8%] origin-bottom overflow-hidden rounded-[clamp(7px,1vw,12px)] border border-white/8 cursor-pointer will-change-transform"
+              className="pointer-events-auto absolute inset-x-0 bottom-0 z-[15] h-[63.8%] origin-bottom overflow-hidden rounded-[clamp(7px,1vw,12px)] border border-white/8 cursor-pointer touch-manipulation will-change-transform"
               style={{
                 background:
                   'linear-gradient(180deg, var(--folder-front-top), var(--folder-front-bottom))',
-                transform: 'rotateX(0deg)',
+                transform: 'perspective(1050px) rotateX(0deg)',
                 boxShadow:
                   '0 12px 24px -12px rgba(33, 12, 12, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14)',
+                WebkitTapHighlightColor: 'transparent',
               }}
             >
               {/* Soft specular sheen sliding across the flap as it tilts forward */}

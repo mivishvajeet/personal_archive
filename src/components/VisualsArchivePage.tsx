@@ -122,21 +122,23 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
           </button>
         </div>
 
-        {/* Seamless Full-Width Hero Artwork for Dossier 02 · Off the Rack */}
-        <div className="archival-merge-mask-y relative left-1/2 -translate-x-1/2 w-screen h-[clamp(260px,38vw,540px)] overflow-hidden">
-          <img
-            src="/art/socrates-wide.webp"
-            alt="The Death of Socrates painting by Jacques-Louis David"
-            width={2160}
-            height={780}
-            loading="eager"
-            decoding="async"
-            className="archival-merge-plate block h-full w-full object-cover object-[50%_44%]"
-          />
-        </div>
+        {/* Creative Gallery Plate Hero for Dossier 02 · Off the Rack — crisp upper detail, dissolving gracefully into the masthead */}
+        <figure className="relative left-1/2 -translate-x-1/2 w-screen pt-4 sm:pt-6">
+          <div className="archival-merge-mask-y relative mx-auto h-[clamp(270px,39vw,540px)] w-full max-w-[1440px] overflow-hidden">
+            <img
+              src="/art/socrates-wide.webp"
+              alt="The Death of Socrates painting by Jacques-Louis David"
+              width={2160}
+              height={780}
+              loading="eager"
+              decoding="async"
+              className="archival-merge-plate block h-full w-full object-cover object-[50%_28%]"
+            />
+          </div>
+        </figure>
 
-        {/* Masthead — gently rises into the faded bottom edge with no gap or divider */}
-        <header className="relative z-10 -mt-10 sm:-mt-16 md:-mt-24 pb-12 sm:pb-16">
+        {/* Masthead — rises gracefully into the faded lower edge of the painting */}
+        <header className="relative z-10 -mt-12 sm:-mt-20 md:-mt-28 pb-12 sm:pb-16">
           <div className="max-w-3xl space-y-5">
             <div className="flex items-center gap-2.5">
               <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
@@ -341,20 +343,20 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
         </div>
       </div>
 
-      {/* Closing artwork: crisp natural 2:1 landscape fading seamlessly into the canvas */}
+      {/* Closing artwork: ultra-sharp 4K-remastered classical battle painting framed seamlessly above the footer */}
       <figure
         aria-hidden="true"
         className="dossier-footer-mask pointer-events-none select-none relative z-0 -mt-2 sm:-mt-4 w-full overflow-hidden"
       >
-        <div className="mx-auto w-full max-w-[1200px] aspect-[2/1]">
+        <div className="mx-auto h-[clamp(230px,44vw,590px)] w-full max-w-[1380px]">
           <img
-            src="/assets/aistudio/image_1ebcec43.png"
-            alt="Lone rider crossing a misty golden valley at dusk"
-            width={1000}
-            height={500}
+            src="/art/battle-hydaspes-4k.webp"
+            alt="Armored war elephants facing a warrior on a rearing black horse with a sweeping crimson cloak and ancient soldiers"
+            width={2752}
+            height={1536}
             loading="lazy"
             decoding="async"
-            className="dossier-footer-plate block h-full w-full object-cover object-[50%_58%]"
+            className="dossier-footer-plate block h-full w-full object-cover object-[50%_50%]"
           />
         </div>
       </figure>

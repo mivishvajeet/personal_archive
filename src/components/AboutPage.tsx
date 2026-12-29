@@ -75,10 +75,17 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               ))}
             </div>
 
-            <div className="pt-2 space-y-5 text-center">
-              <p className="font-serif-editorial italic text-[26px] sm:text-[32px] leading-[1.22] text-[var(--text-primary)]">
-                idk man, life lookin like a solo mission
-              </p>
+            <div className="pt-4 space-y-6 text-center">
+              <blockquote className="space-y-1.5 not-italic">
+                <span className="block font-sans text-[11px] sm:text-[12px] font-medium uppercase tracking-[0.28em] text-[var(--text-muted)]">
+                  Until death,
+                </span>
+                <span className="block font-serif-editorial not-italic text-[30px] sm:text-[40px] leading-[1.06] tracking-[-0.02em] text-[var(--text-primary)]">
+                  all defeat is{' '}
+                  <span className="text-[var(--accent)]">psychological</span>
+                  <span className="text-[var(--text-faint)]">.</span>
+                </span>
+              </blockquote>
 
               <div className="flex items-center justify-center font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)]">
                 <button
