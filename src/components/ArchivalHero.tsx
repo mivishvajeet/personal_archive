@@ -94,7 +94,7 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
         </div>
       </div>
 
-      {/* Bottom Renaissance Crowd Frieze — Full uncropped width across every breakpoint */}
+      {/* Bottom Renaissance Crowd Frieze — Framed generously on mobile/tablet, full edge-to-edge on desktop */}
       <div className="pointer-events-none select-none absolute inset-x-0 bottom-0 z-10 flex justify-center">
         <img
           src="/art/hero-crowd.webp"
@@ -104,11 +104,11 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
           loading="eager"
           decoding="async"
           fetchPriority="high"
-          className="archival-ink-art block h-auto w-full object-contain object-bottom opacity-85 dark:opacity-74"
+          className="archival-ink-art block h-[38svh] min-h-[260px] max-h-[340px] w-full object-cover object-[52%_100%] sm:h-[34svh] sm:min-h-[260px] sm:max-h-[360px] sm:object-[50%_100%] lg:h-auto lg:min-h-0 lg:max-h-none lg:object-contain lg:object-bottom opacity-85 dark:opacity-74"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[var(--bg-canvas)]/80 via-[var(--bg-canvas)]/25 to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-10 sm:h-12 md:h-14 bg-gradient-to-t from-[var(--bg-canvas)]/80 via-[var(--bg-canvas)]/25 to-transparent"
         />
       </div>
     </section>
