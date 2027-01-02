@@ -8,6 +8,7 @@ import {
   Search,
 } from 'lucide-react';
 import type { InterestItem } from '../data/portfolioData';
+import { handleSmoothImgLoad, smoothImgRef } from '../utils/imagePreload';
 import {
   LETTERBOXD_SNAPSHOT,
   LetterboxdProfileData,
@@ -524,13 +525,15 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                   <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[4px] sm:rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
                     {activePosterSrc && !posterBroken ? (
                       <img
+                        ref={smoothImgRef}
+                        onLoad={handleSmoothImgLoad}
                         src={activePosterSrc}
                         alt={`${film.title} (${film.year}) poster`}
                         loading="eager"
                         decoding="async"
                         referrerPolicy="no-referrer"
                         onError={() => void handleWatchedPosterError(film)}
-                        className="absolute inset-0 block h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                        className="img-smooth absolute inset-0 block h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
                       />
                     ) : (
                       <div className="flex h-full w-full flex-col justify-between bg-[var(--bg-surface)] p-2 sm:p-2.5 text-left">
@@ -676,15 +679,17 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                 <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[4px] sm:rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)] transition-colors group-hover:border-[var(--border-strong)]">
                   {posterUrl && !isBroken ? (
                     <img
+                      ref={smoothImgRef}
+                      onLoad={handleSmoothImgLoad}
                       src={posterUrl}
                       alt={`${film.title} (${film.year}) poster`}
-                      loading={showAllWatchlist || idx < 24 ? 'eager' : 'lazy'}
+                      loading={idx < 12 ? 'eager' : 'lazy'}
                       decoding="async"
                       referrerPolicy="no-referrer"
                       onError={() =>
                         setBrokenPosters((prev) => ({ ...prev, [`wl:${film.slug}`]: true }))
                       }
-                      className="absolute inset-0 block h-full w-full object-cover transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                      className="img-smooth absolute inset-0 block h-full w-full object-cover transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
                     />
                   ) : (
                     <div className="flex h-full w-full flex-col justify-between bg-[var(--bg-surface)] p-1.5 sm:p-2 text-left">

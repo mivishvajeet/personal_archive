@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowUp, ArrowUpRight, Check, Copy, Mail } from 'lucide-react';
+import { handleSmoothImgLoad, smoothImgRef } from '../utils/imagePreload';
 
 interface ArchivalContactFooterProps {
   name: string;
@@ -8,6 +9,7 @@ interface ArchivalContactFooterProps {
   githubUrl: string;
   linkedinUrl: string;
   letterboxdUrl: string;
+  theme: 'light' | 'dark';
   copiedEmail: boolean;
   onCopyEmail: () => void;
   onGoHome: () => void;
@@ -23,6 +25,7 @@ export const ArchivalContactFooter: React.FC<ArchivalContactFooterProps> = ({
   githubUrl,
   linkedinUrl,
   letterboxdUrl,
+  theme,
   copiedEmail,
   onCopyEmail,
   onGoHome,
@@ -39,35 +42,41 @@ export const ArchivalContactFooter: React.FC<ArchivalContactFooterProps> = ({
       aria-labelledby="footer-heading"
       className="relative w-full overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] scroll-mt-16"
     >
-      {/* DESKTOP (md+): Full-bleed classical golden-pear beacon matched directly to canvas */}
+      {/* DESKTOP (md+): Single active-theme golden-pear beacon matched directly to canvas */}
       <div
         aria-hidden="true"
         className="pointer-events-none select-none hidden md:block absolute inset-0 z-0 overflow-hidden"
       >
-        {/* Light Mode — Calibrated to exact #e1dcc3 parchment */}
-        <img
-          src="/art/home-footer-parchment.webp?v=2"
-          srcSet="/art/home-footer-parchment-md.webp?v=2 1080w, /art/home-footer-parchment.webp?v=2 1376w"
-          sizes="100vw"
-          alt="Classical woman atop a Corinthian marble column raising a glowing golden pear beneath sepia-gold celestial rings as a crowd gazes upward"
-          width={1376}
-          height={768}
-          loading="lazy"
-          decoding="async"
-          className="home-footer-beacon-plate block dark:hidden h-full w-full object-cover object-[72%_0%]"
-        />
-        {/* Dark Mode — Calibrated to exact #0e0e0d obsidian */}
-        <img
-          src="/art/home-footer-obsidian.webp?v=2"
-          srcSet="/art/home-footer-obsidian-md.webp?v=2 1080w, /art/home-footer-obsidian.webp?v=2 1376w"
-          sizes="100vw"
-          alt="Classical woman atop a Corinthian marble column raising a glowing golden pear beneath antique-gold celestial rings as a crowd gazes upward"
-          width={1376}
-          height={768}
-          loading="lazy"
-          decoding="async"
-          className="home-footer-beacon-plate hidden dark:block h-full w-full object-cover object-[72%_0%]"
-        />
+        <picture>
+          <source
+            media="(min-width: 768px)"
+            srcSet={
+              theme === 'dark'
+                ? '/art/home-footer-obsidian-md.webp?v=3 1080w, /art/home-footer-obsidian.webp?v=3 1376w'
+                : '/art/home-footer-parchment-md.webp?v=3 1080w, /art/home-footer-parchment.webp?v=3 1376w'
+            }
+            sizes="100vw"
+          />
+          <img
+            ref={smoothImgRef}
+            onLoad={handleSmoothImgLoad}
+            src={
+              theme === 'dark'
+                ? '/art/home-footer-obsidian.webp?v=3'
+                : '/art/home-footer-parchment.webp?v=3'
+            }
+            alt={
+              theme === 'dark'
+                ? 'Classical woman atop a Corinthian marble column raising a glowing golden pear beneath subtle antique-gold rings as a crowd gazes upward'
+                : 'Classical woman atop a Corinthian marble column raising a glowing golden pear beneath subtle sepia-gold rings as a crowd gazes upward'
+            }
+            width={1376}
+            height={768}
+            loading="eager"
+            decoding="async"
+            className="home-footer-beacon-plate img-smooth block h-full w-full object-cover object-[72%_0%]"
+          />
+        </picture>
       </div>
 
       {/* Feather-soft top dissolve erasing the top edge directly into the page canvas */}
@@ -178,32 +187,29 @@ export const ArchivalContactFooter: React.FC<ArchivalContactFooterProps> = ({
         </div>
       </div>
 
-      {/* MOBILE (<md): Unobstructed full-width 16:9 painting showing pear, woman, rings & crowd with zero text overlap */}
+      {/* MOBILE (<md): Single active-theme unobstructed 16:9 painting with zero text overlap */}
       <div
         aria-hidden="true"
         className="md:hidden relative -mt-4 w-full aspect-[16/10] overflow-hidden home-footer-mobile-mask"
       >
         <img
-          src="/art/home-footer-parchment-md.webp?v=2"
-          srcSet="/art/home-footer-parchment-md.webp?v=2 1080w, /art/home-footer-parchment.webp?v=2 1376w"
-          sizes="100vw"
-          alt="Classical woman atop a Corinthian marble column raising a glowing golden pear beneath sepia-gold celestial rings as a crowd gazes upward"
+          ref={smoothImgRef}
+          onLoad={handleSmoothImgLoad}
+          src={
+            theme === 'dark'
+              ? '/art/home-footer-obsidian-md.webp?v=3'
+              : '/art/home-footer-parchment-md.webp?v=3'
+          }
+          alt={
+            theme === 'dark'
+              ? 'Classical woman atop a Corinthian marble column raising a glowing golden pear beneath subtle antique-gold rings as a crowd gazes upward'
+              : 'Classical woman atop a Corinthian marble column raising a glowing golden pear beneath subtle sepia-gold rings as a crowd gazes upward'
+          }
           width={1080}
           height={603}
-          loading="lazy"
+          loading="eager"
           decoding="async"
-          className="home-footer-beacon-plate block dark:hidden h-full w-full object-cover object-[70%_12%]"
-        />
-        <img
-          src="/art/home-footer-obsidian-md.webp?v=2"
-          srcSet="/art/home-footer-obsidian-md.webp?v=2 1080w, /art/home-footer-obsidian.webp?v=2 1376w"
-          sizes="100vw"
-          alt="Classical woman atop a Corinthian marble column raising a glowing golden pear beneath antique-gold celestial rings as a crowd gazes upward"
-          width={1080}
-          height={603}
-          loading="lazy"
-          decoding="async"
-          className="home-footer-beacon-plate hidden dark:block h-full w-full object-cover object-[70%_12%]"
+          className="home-footer-beacon-plate img-smooth block h-full w-full object-cover object-[70%_12%]"
         />
       </div>
 

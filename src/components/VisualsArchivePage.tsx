@@ -7,6 +7,7 @@ import { WritingSection } from './WritingSection';
 import { ReadingRoomShelf } from './ReadingRoomShelf';
 import { BookmarksSection } from './BookmarksSection';
 import { ArchivalImageFooter } from './ArchivalImageFooter';
+import { handleSmoothImgLoad, preloadImages, smoothImgRef } from '../utils/imagePreload';
 
 const CinemaRoom = lazy(() =>
   import('./CinemaRoom').then((m) => ({ default: m.CinemaRoom }))
@@ -126,6 +127,13 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
   }, [lightboxIdx, visiblePhotos.length]);
 
   const activePhoto = lightboxIdx !== null ? visiblePhotos[lightboxIdx] : null;
+
+  useEffect(() => {
+    if (lightboxIdx === null || visiblePhotos.length < 2) return;
+    const nextPhoto = visiblePhotos[(lightboxIdx + 1) % visiblePhotos.length];
+    const prevPhoto = visiblePhotos[(lightboxIdx - 1 + visiblePhotos.length) % visiblePhotos.length];
+    preloadImages([nextPhoto?.src, prevPhoto?.src]);
+  }, [lightboxIdx, visiblePhotos]);
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
@@ -314,6 +322,8 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                       <div className="relative overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-1 transition-colors duration-200 group-hover:border-[var(--border-strong)]">
                         <div className="relative aspect-[4/5] w-full overflow-hidden bg-[var(--bg-surface)]">
                           <img
+                            ref={smoothImgRef}
+                            onLoad={handleSmoothImgLoad}
                             src={photo.smSrc || photo.src}
                             srcSet={
                               photo.thumb && photo.smSrc
@@ -325,7 +335,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                             loading={idx < 10 ? 'eager' : 'lazy'}
                             decoding="async"
                             style={{ objectPosition: photo.objectPosition }}
-                            className="block h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
+                            className="img-smooth block h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
                           />
                         </div>
                       </div>
@@ -523,9 +533,13 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
               </button>
 
               <img
+                key={activePhoto.id}
+                ref={smoothImgRef}
+                onLoad={handleSmoothImgLoad}
                 src={activePhoto.src}
                 alt={`${activePhoto.title} — ${activePhoto.place}`}
-                className="max-h-[70vh] max-w-[84vw] sm:max-w-[78vw] object-contain shadow-[0_28px_70px_rgba(0,0,0,0.65)]"
+                decoding="async"
+                className="img-smooth max-h-[70vh] max-w-[84vw] sm:max-w-[78vw] object-contain shadow-[0_28px_70px_rgba(0,0,0,0.65)]"
               />
 
               <button

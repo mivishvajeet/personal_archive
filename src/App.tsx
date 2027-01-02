@@ -23,6 +23,7 @@ import type { VisualsTab } from './components/VisualsArchivePage';
 import { ArchiveRoomId, ME_PHOTOS } from './data/mePhotos';
 import { initAnalytics, trackPageView } from './utils/analytics';
 import { loadLiveGithubProjects } from './utils/githubProjectsClient';
+import { warmSiteImagesOnIdle } from './utils/imagePreload';
 
 const AboutPage = lazy(() =>
   import('./components/AboutPage').then((m) => ({ default: m.AboutPage }))
@@ -252,6 +253,7 @@ export function App() {
 
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const themeRef = useRef<'light' | 'dark'>(theme);
+  useEffect(() => warmSiteImagesOnIdle(theme), [theme]);
   const themeTimerRef = useRef<number | null>(null);
   const hasManualThemeRef = useRef<boolean>(getSavedManualTheme() !== null);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -921,7 +923,7 @@ export function App() {
                   onOpenWriting={() => openWritingPage()}
                   onOpenOffTheRack={() => openVisualsArchive('cinema')}
                 />
-                <footer className="relative z-10 w-full bg-[var(--bg-canvas)] py-7 px-5 sm:px-8 lg:px-10">
+                <footer className="relative z-10 w-full border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-7 px-5 sm:px-8 lg:px-10">
                   <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 font-sans text-[10.5px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] tabular-nums">
                     <p>&copy; {personal.name} · {personal.location}</p>
                     <div className="flex flex-wrap items-center gap-5">
@@ -1052,6 +1054,7 @@ export function App() {
                   githubUrl={personal.github}
                   linkedinUrl={personal.linkedin}
                   letterboxdUrl={personal.letterboxd}
+                  theme={theme}
                   copiedEmail={copiedEmail}
                   onCopyEmail={handleCopyEmail}
                   onGoHome={() => goHome()}

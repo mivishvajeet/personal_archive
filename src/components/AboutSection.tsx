@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
+import { WisdomReflection, isWisdomParagraph } from './WisdomReflection';
 
 interface AboutSectionProps {
   greeting: string;
@@ -92,9 +93,13 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
         >
           <div className="overflow-hidden">
             <div className="max-w-[58ch] space-y-3.5 pt-0.5 pb-1 text-[15px] leading-[1.68] text-[var(--text-secondary)]">
-              {paragraphs.map((para, idx) => (
-                <p key={idx}>{para}</p>
-              ))}
+              {paragraphs.map((para, idx) =>
+                isWisdomParagraph(para) ? (
+                  <WisdomReflection key={idx} compact />
+                ) : (
+                  <p key={idx}>{para}</p>
+                )
+              )}
               <p className="pt-1 font-serif-editorial text-[20px] leading-snug text-[var(--text-primary)]">
                 {closingLine}
               </p>

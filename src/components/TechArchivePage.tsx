@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, ChevronDown, GitFork, Star } from 'lucide-react';
+import { handleSmoothImgLoad, smoothImgRef } from '../utils/imagePreload';
 import {
   TECH_ARCHIVE_ENTRIES,
   TECH_CATEGORIES,
@@ -57,6 +58,8 @@ function renderPreviewPlate(entry: TechArchiveEntry) {
     <div className="group relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden border border-[var(--border-subtle)] bg-[#1f1a15] text-[#f5efe0]">
       {art && (
         <img
+          ref={smoothImgRef}
+          onLoad={handleSmoothImgLoad}
           src={art.src}
           alt={art.alt}
           width={960}
@@ -64,7 +67,7 @@ function renderPreviewPlate(entry: TechArchiveEntry) {
           loading={entry.index === '01' ? 'eager' : 'lazy'}
           decoding="async"
           style={{ objectPosition: art.position }}
-          className="absolute inset-0 block h-full w-full object-cover sepia-[0.08] saturate-[0.9] contrast-[1.03] brightness-[0.95] dark:brightness-[0.82] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+          className="img-smooth absolute inset-0 block h-full w-full object-cover sepia-[0.08] saturate-[0.9] contrast-[1.03] brightness-[0.95] dark:brightness-[0.82] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
         />
       )}
 

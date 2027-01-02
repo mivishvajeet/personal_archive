@@ -884,7 +884,7 @@ footer[data-visible='true'] .vd-horizon-stage {
   top: calc(var(--book-h) * -0.5);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  border-radius: 2.5px;
+  border-radius: 1.5px;
   overflow: hidden;
 }
 
@@ -906,19 +906,20 @@ footer[data-visible='true'] .vd-horizon-stage {
   background:
     linear-gradient(
       90deg,
-      rgba(0, 0, 0, 0.24) 0%,
-      rgba(0, 0, 0, 0) 16%,
-      rgba(255, 255, 255, 0.09) 50%,
-      rgba(0, 0, 0, 0) 84%,
-      rgba(0, 0, 0, 0.28) 100%
+      rgba(0, 0, 0, 0.28) 0%,
+      rgba(0, 0, 0, 0) 15%,
+      rgba(255, 255, 255, 0.08) 50%,
+      rgba(0, 0, 0, 0) 85%,
+      rgba(0, 0, 0, 0.34) 100%
     ),
     var(--bg);
   display: flex;
   flex-direction: column;
   align-items: center;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.22);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.24),
+    inset -1px 0 0 rgba(0, 0, 0, 0.22);
 }
 
 .lr-band {
@@ -2572,3 +2573,23 @@ footer[data-dreaming='true'] .star-twinkle-anim {
     display: none !important;
   }
 }
+
+/* Smooth progressive fade-in for freshly fetched images (cached images stay instantly opaque) */
+.img-smooth {
+  opacity: 0;
+  transition:
+    opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.img-smooth[data-loaded='true'] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .img-smooth {
+    opacity: 1;
+    transition: none;
+  }
+}
+

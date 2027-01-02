@@ -1384,6 +1384,18 @@ export async function createApp(options?: { attachVite?: boolean }) {
 
   const attachVite = options?.attachVite ?? !IS_PROD;
   if (attachVite) {
+    // Cache static images/media in preview so route transitions and scroll-backs stay instant
+    app.use((req, res, next) => {
+      if (
+        (req.path.startsWith('/art/') ||
+          req.path.startsWith('/assets/') ||
+          req.path.startsWith('/cinema/')) &&
+        /\.(webp|jpg|jpeg|png|svg|ico|woff2?|mp4)$/i.test(req.path)
+      ) {
+        res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+      }
+      next();
+    });
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },

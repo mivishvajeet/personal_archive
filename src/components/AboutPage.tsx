@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { WisdomReflection, isWisdomParagraph } from './WisdomReflection';
 
 interface AboutPageProps {
   name: string;
@@ -23,31 +24,67 @@ export const AboutPage: React.FC<AboutPageProps> = ({
   onOpenOffTheRack,
 }) => {
   return (
-    <div className="min-h-screen w-full bg-[var(--bg-canvas)] text-[var(--text-primary)] pt-24 overflow-x-clip">
-      <div className="mx-auto max-w-5xl px-5 sm:px-8 lg:px-10">
-        {/* Top Breadcrumb */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-8 border-b border-[var(--border-subtle)]">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-2 py-1.5 sm:py-0 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            <span>Back to Home</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenOffTheRack}
-            className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 py-1.5 sm:py-0 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-          >
-            <span>Off the Rack</span>
-            <ArrowUpRight className="size-3.5" aria-hidden="true" />
-          </button>
+    <div className="min-h-screen w-full bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip">
+      {/* Full-bleed edge-to-edge twilight rider header merged into the canvas */}
+      <div className="relative z-0 w-full overflow-hidden bg-[var(--bg-canvas)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 z-[1] w-full overflow-hidden"
+        >
+          <img
+            src="/art/rider-dusk-wide.webp"
+            alt="Horned samurai riding a flaming white horse across a twilight hillside"
+            width={2160}
+            height={840}
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
+            className="block h-full w-full object-cover object-[50%_50%] brightness-[0.98] contrast-[1.04] dark:brightness-[0.88] dark:contrast-[1.08]"
+          />
         </div>
 
-        {/* Centred story; the artwork closes the section below */}
-        <div className="relative z-10 mx-auto max-w-[58ch] pt-12 sm:pt-16 text-[16.5px]">
+        {/* Soft top dissolve so the fixed navbar and breadcrumbs read cleanly */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-28 sm:h-32 bg-gradient-to-b from-[var(--bg-canvas)]/90 via-[var(--bg-canvas)]/48 to-transparent"
+        />
+
+        {/* Smooth bottom dissolve melting directly into the canvas and masthead */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-[44%] bg-gradient-to-t from-[var(--bg-canvas)] via-[var(--bg-canvas)]/72 to-transparent"
+        />
+
+        {/* Top Breadcrumb tucked inside the top fade */}
+        <div className="relative z-10 mx-auto max-w-5xl px-5 sm:px-8 lg:px-10 pt-20 sm:pt-24">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-2 py-1.5 sm:py-0 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)]/85 hover:text-[var(--accent)] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              <span>Back to Home</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenOffTheRack}
+              className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 py-1.5 sm:py-0 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)]/75 hover:text-[var(--accent)] transition-colors cursor-pointer"
+            >
+              <span>Off the Rack</span>
+              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Breathing room so the rider & flaming horse remain uncropped across viewports */}
+        <div className="relative z-[2] h-[clamp(190px,24vw,330px)]" aria-hidden="true" />
+      </div>
+
+      {/* Centred story rising softly out of the header dissolve */}
+      <div className="mx-auto max-w-5xl px-5 sm:px-8 lg:px-10">
+        <div className="relative z-10 mx-auto max-w-[58ch] -mt-12 sm:-mt-20 md:-mt-24 pb-16 sm:pb-24 text-[16.5px]">
           <div className="space-y-8">
             <header className="space-y-4 text-center">
               <div className="flex items-center justify-center gap-2.5">
@@ -70,9 +107,13 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               {leadParagraphs.map((para, idx) => (
                 <p key={`lead-${idx}`}>{para}</p>
               ))}
-              {paragraphs.map((para, idx) => (
-                <p key={`body-${idx}`}>{para}</p>
-              ))}
+              {paragraphs.map((para, idx) =>
+                isWisdomParagraph(para) ? (
+                  <WisdomReflection key={`body-${idx}`} />
+                ) : (
+                  <p key={`body-${idx}`}>{para}</p>
+                )
+              )}
             </div>
 
             <div className="pt-4 space-y-6 text-center">
@@ -104,23 +145,6 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           </div>
         </div>
       </div>
-
-      {/* Rider: full width, tilted, lifted into the final line's shadow fade */}
-      <figure
-        className="relative z-0 -mt-20 sm:-mt-28 md:-mt-36 h-[clamp(360px,62vw,720px)] overflow-hidden"
-        style={{
-          maskImage: 'linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.25) 18%, #000 46%, #000 78%, transparent)',
-        }}
-      >
-        <img
-          src="/art/rider-dusk-wide.webp"
-          alt="Horned samurai riding a flaming white horse across a twilight hillside"
-          width={2160}
-          height={840}
-          decoding="async"
-          className="absolute left-1/2 top-0 h-full w-auto min-w-[112%] max-w-none -translate-x-1/2 -rotate-3 scale-110 object-cover"
-        />
-      </figure>
     </div>
   );
 };

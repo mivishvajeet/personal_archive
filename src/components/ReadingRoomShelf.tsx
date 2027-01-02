@@ -63,7 +63,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
   const bookH = isCompact ? 206 : 244;
   const spineW = isCompact ? 36 : 42;
   const coverW = Math.round(bookH * 0.67);
-  const spineGap = isCompact ? 6 : 8;
+  const spineGap = 0;
 
   // All mutable physics state in a single ref object — completely detached from React render cycle
   const physRef = useRef({
@@ -208,8 +208,8 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
       const dt = p.lastTime ? Math.min(0.05, (now - p.lastTime) / 1000) : 1 / 60;
       p.lastTime = now;
 
-      // Frame-rate independent exponential spring (matches layoffsandhires.com/engineering)
-      const springRate = p.dragging ? 18 : 6.2;
+      // Frame-rate independent exponential spring for silky, weighted shelf glide
+      const springRate = p.dragging ? 20 : 7.5;
       if (p.reducedMotion) {
         p.pos = p.target;
       } else {
@@ -252,7 +252,8 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
         Math.abs(targetTiltX - p.tiltX) > 0.01 ||
         Math.abs(targetTiltY - p.tiltY) > 0.01;
 
-      const spread = dd - ws + 1.6 * gap;
+      // Exact zero gap between all standing spines and flush alongside the active cover
+      const spread = dd - ws;
       const stepUnit = ws + gap;
       const refs = bookRefs.current;
 
@@ -292,7 +293,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
 
         const open = smoothstep(1 - absD);
         const y = -0.025 * open * H - 0.045 * ref.lift * H;
-        const z = 0.2 * open * H - ws * 0.5;
+        const z = open * (dd * 0.5 - ws * 0.5 + 14) - ws * 0.5;
         const rotZ = -4.5 * open;
         const rotX = p.tiltX * open;
         const rotY = -90 * open + p.tiltY * open;
@@ -409,6 +410,9 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
     p.active = 0;
     p.hoverIdx = -1;
     p.lastTime = 0;
+    if (bookRefs.current.length > visibleBooks.length) {
+      bookRefs.current.length = visibleBooks.length;
+    }
     syncCaptionDom(0);
     stepPhysics(performance.now());
 

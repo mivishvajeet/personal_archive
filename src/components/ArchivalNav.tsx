@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
+import { preloadRouteAssets } from '../utils/imagePreload';
 
 export type ArchivalNavRoute = 'home' | 'about' | 'tech' | 'visuals';
 
@@ -156,6 +157,8 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
                 <li key={item.key}>
                   <button
                     type="button"
+                    onMouseEnter={() => preloadRouteAssets(item.key)}
+                    onPointerDown={() => preloadRouteAssets(item.key)}
                     onClick={() => handleLink(item.key)}
                     className={`group relative inline-flex items-center py-1 font-sans text-[10.7px] font-medium uppercase tracking-[0.16em] whitespace-nowrap transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] ${
                       active
@@ -232,6 +235,7 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
                   <button
                     type="button"
                     tabIndex={mobileOpen ? 0 : -1}
+                    onPointerDown={() => preloadRouteAssets(item.key)}
                     onClick={() => handleLink(item.key)}
                     className={`group flex w-full min-h-[48px] items-center justify-between py-4 text-left transition-colors cursor-pointer ${
                       active ? 'text-[var(--accent)]' : 'text-[var(--text-primary)] hover:text-[var(--accent)]'

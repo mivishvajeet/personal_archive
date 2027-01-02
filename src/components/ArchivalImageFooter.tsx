@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowUp } from 'lucide-react';
+import { handleSmoothImgLoad, smoothImgRef } from '../utils/imagePreload';
 
 export interface ArchivalFooterNavLink {
   label: string;
@@ -48,6 +49,8 @@ export const ArchivalImageFooter: React.FC<ArchivalImageFooterProps> = ({
         className="pointer-events-none select-none absolute inset-0 z-[1] w-full overflow-hidden"
       >
         <img
+          ref={smoothImgRef}
+          onLoad={handleSmoothImgLoad}
           src={imageSrc}
           srcSet={imageSrcSet}
           sizes={imageSizes}
@@ -57,7 +60,7 @@ export const ArchivalImageFooter: React.FC<ArchivalImageFooterProps> = ({
           loading="lazy"
           decoding="async"
           style={{ objectPosition }}
-          className={`block h-full w-full object-cover ${imageClassName}`}
+          className={`img-smooth block h-full w-full object-cover ${imageClassName}`}
         />
       </div>
 
