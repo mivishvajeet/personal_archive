@@ -1017,7 +1017,7 @@ export function App() {
           </a>
 
           <ArchivalNav
-            brandName="U good bruh?"
+            brandName="Vishvajeet"
             activeRoute={navActiveRoute}
             activeSection={activeSection}
             activeVisualsTab={route.workVisuals ? route.visualsTab : ''}

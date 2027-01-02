@@ -47,7 +47,7 @@ const MOBILE_LINKS: Array<{
 ];
 
 export const ArchivalNav: React.FC<ArchivalNavProps> = ({
-  brandName = 'U good bruh?',
+  brandName = 'Vishvajeet',
   activeRoute,
   activeSection = '',
   activeVisualsTab = '',
