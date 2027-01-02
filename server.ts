@@ -19,7 +19,7 @@ const LETTERBOXD_PROFILE_URL = `${LETTERBOXD_ORIGIN}/${LETTERBOXD_USERNAME}/`;
 const IMDB_SUGGEST_ORIGIN = 'https://v3.sg.media-imdb.com';
 const AMAZON_MEDIA_ORIGIN = 'https://m.media-amazon.com';
 const FETCH_TIMEOUT_MS = 8000;
-const CACHE_TTL_MS = 20 * 60 * 1000;
+const CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_POSTER_CACHE_SIZE = 500;
 const API_RATE_WINDOW_MS = 60_000;
 const API_RATE_MAX_REQUESTS = 90;
@@ -82,6 +82,7 @@ interface ImdbSuggestionItem {
 }
 
 let cachedPayload: { data: LetterboxdPayload; expiresAt: number } | null = null;
+let letterboxdInflight: Promise<LetterboxdPayload> | null = null;
 const posterCache = new Map<string, string | null>();
 const posterInflight = new Map<string, Promise<string | null>>();
 
@@ -415,81 +416,156 @@ function parseProfileStats(
   };
 }
 
-async function loadLiveLetterboxd(): Promise<LetterboxdPayload> {
+function readBundledLetterboxdSnapshot(): LetterboxdPayload | null {
+  const candidates = [
+    path.resolve(__dirname, 'dist', 'letterboxd-live.json'),
+    path.resolve(__dirname, 'public', 'letterboxd-live.json'),
+  ];
+  for (const filePath of candidates) {
+    try {
+      if (!fs.existsSync(filePath)) continue;
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as Partial<LetterboxdPayload>;
+      if (!Array.isArray(parsed.watched) || parsed.watched.length === 0) continue;
+      return {
+        source: 'live',
+        updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
+        username: typeof parsed.username === 'string' ? parsed.username : LETTERBOXD_USERNAME,
+        profileUrl:
+          typeof parsed.profileUrl === 'string' && safeLetterboxdUrl(parsed.profileUrl)
+            ? parsed.profileUrl
+            : LETTERBOXD_PROFILE_URL,
+        avatar: typeof parsed.avatar === 'string' ? safeAssetUrl(parsed.avatar) : '',
+        stats: {
+          films: typeof parsed.stats?.films === 'number' ? parsed.stats.films : 565,
+          thisYear: typeof parsed.stats?.thisYear === 'number' ? parsed.stats.thisYear : 0,
+          lists: typeof parsed.stats?.lists === 'number' ? parsed.stats.lists : 0,
+          following: typeof parsed.stats?.following === 'number' ? parsed.stats.following : 0,
+          followers: typeof parsed.stats?.followers === 'number' ? parsed.stats.followers : 0,
+        },
+        watchlistCount: typeof parsed.watchlistCount === 'number' ? parsed.watchlistCount : 0,
+        watched: parsed.watched,
+        watchlist: Array.isArray(parsed.watchlist) ? parsed.watchlist : [],
+        lists: Array.isArray(parsed.lists) ? parsed.lists : [],
+      };
+    } catch {
+      // Try next snapshot candidate
+    }
+  }
+  return null;
+}
+
+async function loadLiveLetterboxd(forceRefresh = false): Promise<LetterboxdPayload> {
   const now = Date.now();
-  if (cachedPayload && cachedPayload.expiresAt > now) {
+  if (!forceRefresh && cachedPayload && cachedPayload.expiresAt > now) {
     return cachedPayload.data;
   }
-
-  const [rssRes, watchlistRes, profileRes] = await Promise.allSettled([
-    fetchTextWithTimeout(`${LETTERBOXD_PROFILE_URL}rss/`),
-    fetchTextWithTimeout(`${LETTERBOXD_PROFILE_URL}watchlist/`),
-    fetchTextWithTimeout(LETTERBOXD_PROFILE_URL),
-  ]);
-
-  if (rssRes.status !== 'fulfilled' || watchlistRes.status !== 'fulfilled') {
-    throw new Error('Upstream Letterboxd feed unavailable');
+  if (letterboxdInflight) {
+    return letterboxdInflight;
   }
 
-  const { watched, lists } = parseRss(rssRes.value);
-  const page1 = parseWatchlistPage(watchlistRes.value);
-  const profileParsed =
-    profileRes.status === 'fulfilled'
-      ? parseProfileStats(profileRes.value, watched, lists)
-      : parseProfileStats('', watched, lists);
+  const job = (async (): Promise<LetterboxdPayload> => {
+    try {
+      const [rssRes, watchlistRes, profileRes] = await Promise.allSettled([
+        fetchTextWithTimeout(`${LETTERBOXD_PROFILE_URL}rss/`),
+        fetchTextWithTimeout(`${LETTERBOXD_PROFILE_URL}watchlist/`),
+        fetchTextWithTimeout(LETTERBOXD_PROFILE_URL),
+      ]);
 
-  const totalCount = page1.totalCount || page1.items.length;
-  const maxPages = Math.min(5, Math.max(1, Math.ceil(totalCount / 28)));
-  const extraPageNumbers: number[] = [];
-  for (let p = 2; p <= maxPages; p += 1) {
-    extraPageNumbers.push(p);
-  }
-
-  const extraResults = await Promise.allSettled(
-    extraPageNumbers.map((page) =>
-      fetchTextWithTimeout(`${LETTERBOXD_PROFILE_URL}watchlist/page/${page}/`).then(
-        parseWatchlistPage
-      )
-    )
-  );
-
-  const seenSlugs = new Set<string>();
-  const watchlist: WatchlistItemPayload[] = [];
-  const pushUnique = (list: WatchlistItemPayload[]) => {
-    for (const item of list) {
-      if (!seenSlugs.has(item.slug)) {
-        seenSlugs.add(item.slug);
-        watchlist.push(item);
+      if (rssRes.status !== 'fulfilled') {
+        throw new Error('Upstream Letterboxd RSS feed unavailable');
       }
+
+      const fallback = cachedPayload?.data ?? readBundledLetterboxdSnapshot();
+      const { watched, lists } = parseRss(rssRes.value);
+      const page1 =
+        watchlistRes.status === 'fulfilled'
+          ? parseWatchlistPage(watchlistRes.value)
+          : {
+              items: fallback?.watchlist ?? [],
+              totalCount: fallback?.watchlistCount ?? 0,
+              avatar: fallback?.avatar ?? '',
+            };
+      const profileParsed =
+        profileRes.status === 'fulfilled'
+          ? parseProfileStats(profileRes.value, watched, lists)
+          : {
+              stats: {
+                films: fallback?.stats.films ?? 565,
+                thisYear: watched.filter((f) =>
+                  f.watchedDate.startsWith(String(new Date().getFullYear()))
+                ).length,
+                lists: fallback?.stats.lists ?? lists.length,
+                following: fallback?.stats.following ?? 6,
+                followers: fallback?.stats.followers ?? 5,
+              },
+              avatar: fallback?.avatar ?? '',
+            };
+
+      let watchlist: WatchlistItemPayload[] = page1.items;
+      let totalCount = page1.totalCount || page1.items.length;
+
+      if (watchlistRes.status === 'fulfilled') {
+        const maxPages = Math.min(5, Math.max(1, Math.ceil(totalCount / 28)));
+        const extraPageNumbers: number[] = [];
+        for (let p = 2; p <= maxPages; p += 1) {
+          extraPageNumbers.push(p);
+        }
+
+        const extraResults = await Promise.allSettled(
+          extraPageNumbers.map((page) =>
+            fetchTextWithTimeout(`${LETTERBOXD_PROFILE_URL}watchlist/page/${page}/`).then(
+              parseWatchlistPage
+            )
+          )
+        );
+
+        const seenSlugs = new Set<string>();
+        const merged: WatchlistItemPayload[] = [];
+        const pushUnique = (list: WatchlistItemPayload[]) => {
+          for (const item of list) {
+            if (!seenSlugs.has(item.slug)) {
+              seenSlugs.add(item.slug);
+              merged.push(item);
+            }
+          }
+        };
+
+        pushUnique(page1.items);
+        for (const result of extraResults) {
+          if (result.status === 'fulfilled') {
+            pushUnique(result.value.items);
+          }
+        }
+        watchlist = merged;
+        totalCount = totalCount || watchlist.length;
+      }
+
+      const payload: LetterboxdPayload = {
+        source: 'live',
+        updatedAt: new Date(now).toISOString(),
+        username: LETTERBOXD_USERNAME,
+        profileUrl: LETTERBOXD_PROFILE_URL,
+        avatar: page1.avatar || profileParsed.avatar || fallback?.avatar || '',
+        stats: profileParsed.stats,
+        watchlistCount: totalCount || watchlist.length,
+        watched,
+        watchlist,
+        lists: lists.length > 0 ? lists : fallback?.lists ?? [],
+      };
+
+      cachedPayload = {
+        data: payload,
+        expiresAt: now + CACHE_TTL_MS,
+      };
+
+      return payload;
+    } finally {
+      letterboxdInflight = null;
     }
-  };
+  })();
 
-  pushUnique(page1.items);
-  for (const result of extraResults) {
-    if (result.status === 'fulfilled') {
-      pushUnique(result.value.items);
-    }
-  }
-
-  const payload: LetterboxdPayload = {
-    source: 'live',
-    updatedAt: new Date(now).toISOString(),
-    username: LETTERBOXD_USERNAME,
-    profileUrl: LETTERBOXD_PROFILE_URL,
-    avatar: page1.avatar || profileParsed.avatar,
-    stats: profileParsed.stats,
-    watchlistCount: totalCount || watchlist.length,
-    watched,
-    watchlist,
-    lists,
-  };
-
-  cachedPayload = {
-    data: payload,
-    expiresAt: now + CACHE_TTL_MS,
-  };
-
-  return payload;
+  letterboxdInflight = job;
+  return job;
 }
 
 async function mapWithConcurrency<T, R>(
@@ -603,15 +679,22 @@ export async function createApp(options?: { attachVite?: boolean }) {
 
   app.use('/api', createApiRateLimiter());
 
-  app.get('/api/letterboxd', async (_req, res) => {
+  app.get('/api/letterboxd', async (req, res) => {
+    const forceRefresh = req.query.refresh === '1';
     try {
-      const data = await loadLiveLetterboxd();
-      res.setHeader('Cache-Control', 'public, max-age=300');
+      const data = await loadLiveLetterboxd(forceRefresh);
+      res.setHeader('Cache-Control', 'no-store');
       res.json(data);
     } catch {
       if (cachedPayload) {
-        res.setHeader('Cache-Control', 'public, max-age=60');
+        res.setHeader('Cache-Control', 'no-store');
         res.json(cachedPayload.data);
+        return;
+      }
+      const bundled = readBundledLetterboxdSnapshot();
+      if (bundled) {
+        res.setHeader('Cache-Control', 'no-store');
+        res.json(bundled);
         return;
       }
       res.status(502).json({
@@ -1408,7 +1491,7 @@ export async function createApp(options?: { attachVite?: boolean }) {
       express.static(distDir, {
         maxAge: '7d',
         setHeaders: (res, filePath) => {
-          if (filePath.endsWith('.html')) {
+          if (filePath.endsWith('.html') || filePath.endsWith('.json')) {
             res.setHeader('Cache-Control', 'no-cache');
           } else if (/-[A-Za-z0-9_-]{8,}\.(js|css|woff2?)$/.test(path.basename(filePath))) {
             res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');

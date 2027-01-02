@@ -235,8 +235,8 @@ function getSavedManualTheme(): 'light' | 'dark' | null {
 }
 
 function getInitialTheme(): 'light' | 'dark' {
-  // Default to archival warm parchment light theme matching index.html
-  return getSavedManualTheme() ?? 'light';
+  // Default to obsidian dark theme matching index.html
+  return getSavedManualTheme() ?? 'dark';
 }
 
 const HOME_SCROLL_SECTIONS = ['credo', 'experience', 'work', 'contact'] as const;

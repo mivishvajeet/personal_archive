@@ -76,10 +76,12 @@
       (function () {
         try {
           var saved = localStorage.getItem('vvd_theme');
-          var isDark = saved === 'dark';
+          var isDark = saved !== 'light';
           document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
         } catch (e) {
-          document.documentElement.classList.toggle('dark', false);
+          document.documentElement.classList.toggle('dark', true);
+          document.documentElement.style.colorScheme = 'dark';
         }
       })();
     </script>

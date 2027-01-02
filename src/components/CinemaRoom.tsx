@@ -184,10 +184,14 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
     return true;
   };
 
-  const fetchLiveLetterboxd = async () => {
+  const fetchLiveLetterboxd = async (forceRefresh = false) => {
     setSyncing(true);
     try {
-      const res = await fetch('/api/letterboxd', { headers: { Accept: 'application/json' } });
+      const apiUrl = forceRefresh ? '/api/letterboxd?refresh=1' : '/api/letterboxd';
+      const res = await fetch(apiUrl, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+      });
       if (res.ok && isJsonResponse(res)) {
         const data = (await res.json()) as Partial<LetterboxdProfileData>;
         if (data.source === 'live' && applyFeedPayload(data)) {
@@ -195,9 +199,10 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
         }
       }
       // Static GitHub Pages fallback: read same-origin snapshot refreshed on build & daily schedule
-      const staticRes = await fetch(`${import.meta.env.BASE_URL}letterboxd-live.json`, {
+      const staticUrl = `${import.meta.env.BASE_URL}letterboxd-live.json${forceRefresh ? `?t=${Date.now()}` : ''}`;
+      const staticRes = await fetch(staticUrl, {
         headers: { Accept: 'application/json' },
-        cache: 'no-cache',
+        cache: 'no-store',
       });
       if (staticRes.ok && isJsonResponse(staticRes)) {
         const staticData = (await staticRes.json()) as Partial<LetterboxdProfileData>;
@@ -371,7 +376,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
 
             <button
               type="button"
-              onClick={() => void fetchLiveLetterboxd()}
+              onClick={() => void fetchLiveLetterboxd(true)}
               disabled={syncing}
               aria-label="Refresh Letterboxd feed"
               title={
