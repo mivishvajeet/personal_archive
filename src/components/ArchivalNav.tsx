@@ -145,7 +145,29 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
             decoding="async"
             className="size-7 sm:size-[29px] shrink-0 rounded-full object-cover ring-1 ring-[var(--border-strong)]/60 shadow-[0_2px_6px_rgba(0,0,0,0.14)] transition-transform duration-200 group-hover:scale-105"
           />
-          <span>{brandName}</span>
+          <span className="relative inline-flex items-baseline leading-none">
+            <span className="relative inline-grid items-center overflow-hidden py-1 leading-[1.2]">
+              <span className="col-start-1 row-start-1 font-serif-editorial text-[20px] sm:text-[21.5px] font-normal leading-[1.1] tracking-[-0.02em] text-[var(--text-primary)] dark:text-[var(--accent)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-[120%] group-hover:opacity-0 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 motion-reduce:group-hover:opacity-100">
+                {brandName}
+              </span>
+              <span
+                aria-hidden="true"
+                className="col-start-1 row-start-1 translate-y-[120%] opacity-0 font-sans text-[15px] sm:text-[16px] font-medium leading-[1.2] tracking-[0.01em] text-[var(--text-primary)] dark:text-[var(--accent-hover)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:hidden"
+              >
+                विश्वजीत
+              </span>
+            </span>
+            <span
+              aria-hidden="true"
+              className="ml-[1px] font-serif-editorial text-[21px] sm:text-[22px] leading-none text-[var(--accent)] dark:text-[var(--text-muted)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-125 dark:group-hover:text-[var(--accent-hover)]"
+            >
+              .
+            </span>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-0.5 left-0 right-1 h-px origin-left scale-x-0 bg-[var(--accent)]/60 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100 motion-reduce:transition-none"
+            />
+          </span>
         </button>
 
         {/* Center/Right: Exact Reference Uppercase Sans Links with Crimson Underline */}
