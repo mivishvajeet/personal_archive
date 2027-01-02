@@ -144,6 +144,8 @@
     scroll-padding-top: 96px;
     letter-spacing: -0.011em;
     overscroll-behavior-x: none;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -151,6 +153,15 @@
 
   body {
     overscroll-behavior-x: none;
+  }
+
+  a,
+  button,
+  [role="button"],
+  [role="tab"],
+  summary {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1,

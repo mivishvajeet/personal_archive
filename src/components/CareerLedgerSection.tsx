@@ -144,7 +144,7 @@ export const CareerLedgerSection: React.FC<CareerLedgerSectionProps> = ({
                             <button
                               type="button"
                               onClick={() => onOpenProject(item.projectSlug!)}
-                              className="inline-flex items-center gap-1 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent)] hover:underline underline-offset-4 cursor-pointer"
+                              className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 py-1.5 sm:py-0 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent)] hover:underline underline-offset-4 cursor-pointer"
                             >
                               <span>Case study</span>
                               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -153,7 +153,7 @@ export const CareerLedgerSection: React.FC<CareerLedgerSectionProps> = ({
                             <button
                               type="button"
                               onClick={onOpenTechArchive}
-                              className="inline-flex items-center gap-1 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent)] hover:underline underline-offset-4 cursor-pointer"
+                              className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 py-1.5 sm:py-0 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent)] hover:underline underline-offset-4 cursor-pointer"
                             >
                               <span>Archive</span>
                               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -164,7 +164,7 @@ export const CareerLedgerSection: React.FC<CareerLedgerSectionProps> = ({
                             href={item.repoUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-primary)]/65 hover:text-[var(--accent)] hover:underline underline-offset-4"
+                            className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 py-1.5 sm:py-0 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-primary)]/65 hover:text-[var(--accent)] hover:underline underline-offset-4"
                           >
                             <span>GitHub</span>
                             <ArrowUpRight className="h-3 w-3" aria-hidden="true" />

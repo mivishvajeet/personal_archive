@@ -926,20 +926,20 @@ export function App() {
                     <p>&copy; {personal.name} · {personal.location}</p>
                     <div className="flex flex-wrap items-center gap-5">
                       <nav aria-label="Footer navigation" className="flex items-center gap-5 font-serif-editorial text-[16px] normal-case tracking-normal text-[var(--text-primary)]">
-                        <button type="button" onClick={() => goHome()} className="hover:text-[var(--accent)] transition-colors cursor-pointer">
+                        <button type="button" onClick={() => goHome()} className="inline-flex min-h-[44px] sm:min-h-0 items-center hover:text-[var(--accent)] transition-colors cursor-pointer">
                           Home
                         </button>
-                        <button type="button" onClick={openTechArchive} className="hover:text-[var(--accent)] transition-colors cursor-pointer">
+                        <button type="button" onClick={openTechArchive} className="inline-flex min-h-[44px] sm:min-h-0 items-center hover:text-[var(--accent)] transition-colors cursor-pointer">
                           Tech
                         </button>
-                        <button type="button" onClick={() => openVisualsArchive('cinema')} className="hover:text-[var(--accent)] transition-colors cursor-pointer">
+                        <button type="button" onClick={() => openVisualsArchive('cinema')} className="inline-flex min-h-[44px] sm:min-h-0 items-center hover:text-[var(--accent)] transition-colors cursor-pointer">
                           Off the Rack
                         </button>
                       </nav>
                       <button
                         type="button"
                         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                        className="rounded-full border border-[var(--border-subtle)] px-3 py-1 font-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+                        className="min-h-[40px] sm:min-h-0 rounded-full border border-[var(--border-subtle)] px-3.5 py-2 sm:px-3 sm:py-1 font-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
                       >
                         Top &uarr;
                       </button>

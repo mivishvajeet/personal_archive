@@ -103,7 +103,7 @@ export const ArchivalImageFooter: React.FC<ArchivalImageFooterProps> = ({
                   key={item.label}
                   type="button"
                   onClick={item.onClick}
-                  className="transition-opacity hover:opacity-65 cursor-pointer"
+                  className="inline-flex min-h-[44px] sm:min-h-0 items-center transition-opacity hover:opacity-65 cursor-pointer"
                 >
                   {item.label}
                 </button>
@@ -114,7 +114,7 @@ export const ArchivalImageFooter: React.FC<ArchivalImageFooterProps> = ({
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               aria-label="Back to top"
-              className="group inline-flex items-center gap-1.5 rounded-full border border-[#f5efe0]/32 bg-[#1a1612]/58 px-3 py-1 font-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[#f5efe0] transition-colors duration-200 hover:border-[#f5efe0]/78 hover:bg-[#1a1612]/80 active:scale-95 cursor-pointer"
+              className="group inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 rounded-full border border-[#f5efe0]/32 bg-[#1a1612]/58 px-3.5 py-2 sm:px-3 sm:py-1 font-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[#f5efe0] transition-colors duration-200 hover:border-[#f5efe0]/78 hover:bg-[#1a1612]/80 active:scale-95 cursor-pointer"
             >
               <span>Top</span>
               <ArrowUp

@@ -631,7 +631,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                 value={watchlistQuery}
                 onChange={(e) => setWatchlistQuery(e.target.value)}
                 placeholder="Filter title or year"
-                className="h-8 w-44 sm:w-48 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-7 pr-3 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:border-[var(--border-strong)] focus:outline-none"
+                className="h-10 sm:h-8 w-44 sm:w-48 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-7 pr-3 text-[16px] sm:text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:border-[var(--border-strong)] focus:outline-none"
               />
             </label>
 
@@ -648,7 +648,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => setDecadeFilter(opt.id)}
-                  className={`cursor-pointer transition-colors whitespace-nowrap ${
+                  className={`inline-flex min-h-[40px] sm:min-h-0 items-center cursor-pointer transition-colors whitespace-nowrap ${
                     decadeFilter === opt.id
                       ? 'text-[var(--text-primary)] underline underline-offset-4'
                       : 'text-[var(--text-faint)] hover:text-[var(--text-secondary)]'
@@ -712,7 +712,7 @@ export const CinemaRoom: React.FC<CinemaRoomProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAllWatchlist((prev) => !prev)}
-                className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 font-sans text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
+                className="inline-flex h-10 sm:h-8 items-center rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 font-sans text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
               >
                 {showAllWatchlist
                   ? 'Show fewer'

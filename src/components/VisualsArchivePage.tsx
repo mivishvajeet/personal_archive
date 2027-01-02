@@ -223,7 +223,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => handleSelectTab(item.id)}
-                className={`inline-flex items-baseline gap-2 pb-1.5 border-b-2 transition-colors cursor-pointer ${
+                className={`inline-flex min-h-[44px] sm:min-h-0 items-baseline gap-2 py-2 sm:py-0 sm:pb-1.5 border-b-2 transition-colors cursor-pointer ${
                   active
                     ? 'border-[var(--accent)] text-[var(--accent)] font-medium'
                     : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -277,7 +277,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                             setGalleryChapter(chap.id);
                             setLightboxIdx(null);
                           }}
-                          className={`relative pb-1 font-sans text-[12px] transition-colors cursor-pointer whitespace-nowrap ${
+                          className={`relative inline-flex min-h-[40px] sm:min-h-0 items-center py-2 sm:py-0 sm:pb-1 font-sans text-[12px] transition-colors cursor-pointer whitespace-nowrap ${
                             active
                               ? 'font-medium text-[var(--text-primary)]'
                               : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -482,7 +482,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                 });
               }
             }}
-            className="fixed inset-0 z-[140] flex flex-col justify-between bg-[#120f0d]/96 backdrop-blur-sm text-[#f5efe0] px-4 sm:px-8 pt-[max(1.1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+            className="fixed inset-0 z-[140] flex flex-col justify-between overscroll-none touch-pan-y bg-[#120f0d]/96 backdrop-blur-sm text-[#f5efe0] px-4 sm:px-8 pt-[max(1.1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
           >
             {/* Top Bar — always pinned above every header & notch */}
             <div
@@ -497,7 +497,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                 type="button"
                 onClick={() => setLightboxIdx(null)}
                 aria-label="Close photo"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#f5efe0]/40 bg-[#f5efe0]/14 px-4 text-[11.5px] font-medium tracking-[0.12em] text-[#f5efe0] transition-colors hover:bg-[#f5efe0]/25 active:scale-95 cursor-pointer"
+                className="inline-flex h-11 items-center gap-2 rounded-full border border-[#f5efe0]/40 bg-[#f5efe0]/14 px-4 text-[11.5px] font-medium tracking-[0.12em] text-[#f5efe0] transition-colors hover:bg-[#f5efe0]/25 active:scale-95 cursor-pointer"
               >
                 <span>Close</span>
                 <X className="size-4" strokeWidth={2} aria-hidden="true" />
@@ -517,7 +517,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                   )
                 }
                 aria-label="Previous photograph"
-                className="absolute left-0 sm:left-2 z-10 inline-flex size-10 sm:size-12 items-center justify-center rounded-full border border-[#f5efe0]/28 bg-[#120f0d]/70 text-[#f5efe0] transition-colors hover:bg-[#f5efe0]/18 cursor-pointer"
+                className="absolute left-0 sm:left-2 z-10 inline-flex size-11 sm:size-12 items-center justify-center rounded-full border border-[#f5efe0]/28 bg-[#120f0d]/70 text-[#f5efe0] transition-colors hover:bg-[#f5efe0]/18 active:scale-95 cursor-pointer"
               >
                 <ChevronLeft className="size-5" aria-hidden="true" />
               </button>
@@ -534,7 +534,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                   setLightboxIdx((lightboxIdx + 1) % visiblePhotos.length)
                 }
                 aria-label="Next photograph"
-                className="absolute right-0 sm:right-2 z-10 inline-flex size-10 sm:size-12 items-center justify-center rounded-full border border-[#f5efe0]/28 bg-[#120f0d]/70 text-[#f5efe0] transition-colors hover:bg-[#f5efe0]/18 cursor-pointer"
+                className="absolute right-0 sm:right-2 z-10 inline-flex size-11 sm:size-12 items-center justify-center rounded-full border border-[#f5efe0]/28 bg-[#120f0d]/70 text-[#f5efe0] transition-colors hover:bg-[#f5efe0]/18 active:scale-95 cursor-pointer"
               >
                 <ChevronRight className="size-5" aria-hidden="true" />
               </button>

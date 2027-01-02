@@ -76,7 +76,7 @@ export const ArchivalContactFooter: React.FC<ArchivalContactFooterProps> = ({
                     </span>
                     <a
                       href={`mailto:${email}`}
-                      className="group inline-flex items-center gap-2 font-serif-editorial text-xl tracking-[-0.01em] text-[var(--text-primary)] transition-colors hover:text-[var(--accent)] sm:text-2xl"
+                      className="group inline-flex min-h-[44px] sm:min-h-0 items-center gap-2 font-serif-editorial text-xl tracking-[-0.01em] text-[var(--text-primary)] transition-colors hover:text-[var(--accent)] sm:text-2xl"
                     >
                       <Mail
                         className="h-4 w-4 shrink-0 text-[var(--text-primary)]/45 transition-colors group-hover:text-[var(--accent)]"
@@ -92,7 +92,7 @@ export const ArchivalContactFooter: React.FC<ArchivalContactFooterProps> = ({
                     type="button"
                     onClick={onCopyEmail}
                     aria-label="Copy email address"
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--text-primary)]/20 bg-[var(--bg-canvas)]/90 px-3 font-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)]/75 transition-colors duration-150 hover:border-[var(--text-primary)]/50 hover:text-[var(--text-primary)] active:scale-95 cursor-pointer"
+                    className="inline-flex h-10 sm:h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--text-primary)]/20 bg-[var(--bg-canvas)]/90 px-3.5 sm:px-3 font-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)]/75 transition-colors duration-150 hover:border-[var(--text-primary)]/50 hover:text-[var(--text-primary)] active:scale-95 cursor-pointer"
                   >
                     {copiedEmail ? (
                       <>
@@ -197,21 +197,21 @@ export const ArchivalContactFooter: React.FC<ArchivalContactFooterProps> = ({
               <button
                 type="button"
                 onClick={onGoHome}
-                className="transition-opacity hover:opacity-65 cursor-pointer"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center transition-opacity hover:opacity-65 cursor-pointer"
               >
                 Home
               </button>
               <button
                 type="button"
                 onClick={() => onJumpToSection('credo')}
-                className="transition-opacity hover:opacity-65 cursor-pointer"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center transition-opacity hover:opacity-65 cursor-pointer"
               >
                 Credo
               </button>
               <button
                 type="button"
                 onClick={() => onJumpToSection('experience')}
-                className="transition-opacity hover:opacity-65 cursor-pointer"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center transition-opacity hover:opacity-65 cursor-pointer"
               >
                 Experience
               </button>
@@ -221,7 +221,7 @@ export const ArchivalContactFooter: React.FC<ArchivalContactFooterProps> = ({
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               aria-label="Back to top"
-              className="group inline-flex items-center gap-1.5 rounded-full border border-[#f5efe0]/30 bg-[#211c17]/55 px-3 py-1 font-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[#f5efe0] transition-colors duration-200 hover:border-[#f5efe0]/75 hover:bg-[#211c17]/75 active:scale-95 cursor-pointer"
+              className="group inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 rounded-full border border-[#f5efe0]/30 bg-[#211c17]/55 px-3.5 py-2 sm:px-3 sm:py-1 font-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[#f5efe0] transition-colors duration-200 hover:border-[#f5efe0]/75 hover:bg-[#211c17]/75 active:scale-95 cursor-pointer"
             >
               <span>Top</span>
               <ArrowUp

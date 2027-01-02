@@ -225,7 +225,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
               <button
                 type="button"
                 onClick={backToIndex}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-[44px] sm:min-h-0 sm:h-8 items-center gap-1.5 rounded-full text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
               >
                 <ArrowLeft className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>All writing</span>
@@ -234,7 +234,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
               <button
                 type="button"
                 onClick={onBack}
-                className="text-[13px] text-[var(--text-faint)] transition-colors hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-[44px] sm:min-h-0 sm:h-8 items-center text-[13px] text-[var(--text-faint)] transition-colors hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
               >
                 Home
               </button>
@@ -244,7 +244,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
               type="button"
               onClick={handleThemeClick}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="inline-flex size-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer touch-manipulation"
+              className="inline-flex size-11 sm:size-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] active:scale-95 cursor-pointer touch-manipulation"
             >
               {theme === 'dark' ? (
                 <Sun className="size-4" strokeWidth={1.7} aria-hidden="true" />
@@ -352,7 +352,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[44px] sm:min-h-0 sm:h-8 items-center gap-1.5 rounded-full text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="size-3.5 shrink-0" aria-hidden="true" />
             <span>Home</span>
@@ -366,7 +366,7 @@ export const WritingPage: React.FC<WritingPageProps> = ({
             type="button"
             onClick={handleThemeClick}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="inline-flex size-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer touch-manipulation"
+            className="inline-flex size-11 sm:size-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] active:scale-95 cursor-pointer touch-manipulation"
           >
             {theme === 'dark' ? (
               <Sun className="size-4" strokeWidth={1.7} aria-hidden="true" />

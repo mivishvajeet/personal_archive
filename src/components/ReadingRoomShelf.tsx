@@ -601,7 +601,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setFilter(tab)}
-                className={`relative z-10 h-8 px-3 sm:px-3.5 rounded-full font-sans text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
+                className={`relative z-10 h-10 sm:h-8 px-3.5 rounded-full font-sans text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
                   isActive
                     ? 'text-[var(--bg-canvas)] font-medium'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -672,7 +672,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
             }
           }}
           style={{ height: `${bookH + 34}px` }}
-          className="lr-shelf touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] rounded-[6px]"
+          className="lr-shelf touch-pan-y overscroll-x-contain cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] rounded-[6px]"
         >
           <div className="lr-stage">
             {visibleBooks.map((book, idx) => {
@@ -839,7 +839,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
                 const current = visibleBooks[physRef.current.active] ?? visibleBooks[0];
                 if (current) setDetailBook(current);
               }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 font-sans text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex h-10 sm:h-8 items-center gap-1.5 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 sm:px-2.5 font-sans text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer whitespace-nowrap"
             >
               <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Notes</span>
@@ -848,7 +848,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
               type="button"
               onClick={() => stepBy(-1)}
               aria-label="Previous book on shelf"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+              className="inline-flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -862,7 +862,7 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
               type="button"
               onClick={() => stepBy(1)}
               aria-label="Next book on shelf"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+              className="inline-flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -895,13 +895,13 @@ export const ReadingRoomShelf: React.FC<ReadingRoomShelfProps> = ({ books, pause
                 type="button"
                 onClick={() => setDetailBook(null)}
                 aria-label="Close book notes"
-                className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[4px] text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                className="inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[4px] text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] active:scale-95 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="overflow-y-auto grid grid-cols-1 sm:grid-cols-[1fr_185px] gap-6 p-5 sm:p-7 items-start">
+            <div className="overflow-y-auto overscroll-contain grid grid-cols-1 sm:grid-cols-[1fr_185px] gap-6 p-5 sm:p-7 items-start">
               <div className="space-y-4">
                 <div>
                   <h3

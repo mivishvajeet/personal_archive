@@ -621,7 +621,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                         aria-label={`Open ${track.name} on Spotify`}
                         title="Open on Spotify"
                         onClick={(e) => e.stopPropagation()}
-                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[var(--text-faint)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-[#1DB954]"
+                        className="inline-flex size-10 sm:size-8 shrink-0 items-center justify-center rounded-full text-[var(--text-faint)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-[#1DB954]"
                       >
                         <ArrowUpRight className="size-3.5" aria-hidden="true" />
                       </a>
@@ -704,7 +704,7 @@ export const VinylCrate: React.FC<VinylCrateProps> = ({
                   setFilter(tab.id);
                   setCrateIndex(0);
                 }}
-                className={`relative shrink-0 py-1.5 text-[12.5px] transition-colors cursor-pointer whitespace-nowrap ${
+                className={`relative inline-flex min-h-[40px] sm:min-h-0 items-center shrink-0 py-2 sm:py-1.5 text-[12.5px] transition-colors cursor-pointer whitespace-nowrap ${
                   active
                     ? 'text-[var(--text-primary)] font-medium'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'

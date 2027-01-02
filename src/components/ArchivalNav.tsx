@@ -133,7 +133,7 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
         <button
           type="button"
           onClick={() => handleLink('home')}
-          className="group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 font-sans text-[12.7px] font-medium tracking-[-0.015em] md:text-[13.7px] leading-none text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]"
+          className="group inline-flex min-h-[44px] md:min-h-0 items-center gap-2.5 whitespace-nowrap shrink-0 font-sans text-[12.7px] font-medium tracking-[-0.015em] md:text-[13.7px] leading-none text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]"
           aria-label="Home"
         >
           <img
@@ -190,7 +190,7 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
             }}
             aria-label={theme === 'dark' ? 'Switch to light parchment mode' : 'Switch to obsidian dark mode'}
             title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            className="inline-flex size-9 items-center justify-center rounded-full text-[var(--text-primary)]/70 hover:text-[var(--accent)] hover:bg-[var(--bg-secondary)]/60 transition-colors cursor-pointer"
+            className="inline-flex size-11 md:size-9 items-center justify-center rounded-full text-[var(--text-primary)]/70 hover:text-[var(--accent)] hover:bg-[var(--bg-secondary)]/60 active:scale-95 transition-colors cursor-pointer"
           >
             {theme === 'dark' ? (
               <Sun className="size-4" strokeWidth={1.7} aria-hidden="true" />
@@ -204,7 +204,7 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-menu"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--text-primary)]/20 text-[var(--text-primary)] transition-all duration-150 hover:border-[var(--accent)]/60 hover:text-[var(--accent)] active:scale-95 md:hidden cursor-pointer"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--text-primary)]/20 text-[var(--text-primary)] transition-all duration-150 hover:border-[var(--accent)]/60 hover:text-[var(--accent)] active:scale-95 md:hidden cursor-pointer"
           >
             {mobileOpen ? (
               <X className="size-4" aria-hidden="true" />
@@ -233,7 +233,7 @@ export const ArchivalNav: React.FC<ArchivalNavProps> = ({
                     type="button"
                     tabIndex={mobileOpen ? 0 : -1}
                     onClick={() => handleLink(item.key)}
-                    className={`group flex w-full items-center justify-between py-3.5 text-left transition-colors cursor-pointer ${
+                    className={`group flex w-full min-h-[48px] items-center justify-between py-4 text-left transition-colors cursor-pointer ${
                       active ? 'text-[var(--accent)]' : 'text-[var(--text-primary)] hover:text-[var(--accent)]'
                     }`}
                   >

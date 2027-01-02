@@ -125,44 +125,108 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
   }, [category]);
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] pt-24">
-      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 lg:px-10 pb-8 sm:pb-12">
-        {/* Back Breadcrumb */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-8 border-b border-[var(--border-subtle)]">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            <span>Back to Home</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenVisuals}
-            className="inline-flex items-center gap-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-          >
-            <span>Switch to Off the Rack</span>
-            <ArrowUpRight className="size-3.5" aria-hidden="true" />
-          </button>
+    <div className="min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Full-bleed Dossier 01 Hero — Renaissance craftsman painted seamlessly onto the canvas */}
+      <div className="relative z-0 w-full overflow-hidden bg-[var(--bg-canvas)]">
+        {/* Artwork layer (full-bleed right-weighted composition) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 z-[1] w-full overflow-hidden"
+        >
+          <img
+            src="/art/tech-golden-pear.webp"
+            srcSet="/art/tech-golden-pear-md.webp 1080w, /art/tech-golden-pear.webp 1920w"
+            sizes="100vw"
+            alt="Renaissance youth in emerald velvet and gold embroidery carefully examining a golden pear with a knife"
+            width={1920}
+            height={1072}
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
+            className="block h-full w-full object-cover object-[76%_16%] sm:object-[72%_20%] lg:object-[78%_22%] sepia-[0.06] saturate-[0.94] contrast-[1.03] brightness-[0.97] dark:brightness-[0.72] dark:contrast-[1.1] dark:saturate-[0.88] dark:sepia-[0.04]"
+          />
         </div>
 
-        {/* Masthead */}
-        <header className="py-12 sm:py-16 max-w-3xl space-y-5">
+        {/* Top dissolve so the fixed navbar sits cleanly above */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-24 sm:h-28 bg-gradient-to-b from-[var(--bg-canvas)]/90 via-[var(--bg-canvas)]/45 to-transparent"
+        />
+
+        {/* Soft left canvas wash (desktop) so masthead typography stays razor-sharp with zero seam */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden md:block absolute inset-y-0 left-0 z-[2] w-[58%] lg:w-[54%] bg-gradient-to-r from-[var(--bg-canvas)] via-[var(--bg-canvas)]/86 to-transparent"
+        />
+
+        {/* Smooth bottom dissolve melting seamlessly into the filter bar and project ledger */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-[44%] md:h-[26%] bg-gradient-to-t from-[var(--bg-canvas)] via-[var(--bg-canvas)]/72 to-transparent"
+        />
+
+        {/* Foreground Breadcrumb + Masthead */}
+        <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 lg:px-10 pt-20 sm:pt-24">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)]/85 hover:text-[var(--accent)] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              <span>Back to Home</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenVisuals}
+              className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)]/75 hover:text-[var(--accent)] transition-colors cursor-pointer"
+            >
+              <span>Switch to Off the Rack</span>
+              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Mobile breathing space showing the portrait clearly above the masthead */}
+          <div aria-hidden="true" className="h-[210px] sm:h-[250px] md:hidden" />
+
+          {/* Desktop left-aligned masthead resting in the open parchment half beside the figure */}
+          <header className="hidden md:block py-14 lg:py-20 xl:py-24 max-w-[33rem] lg:max-w-[36rem] space-y-5">
+            <div className="flex items-center gap-2.5">
+              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+              <span className="font-sans text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-primary)]/68">
+                Dossier 01 · Selected Four
+              </span>
+            </div>
+            <h1 className="font-sans text-[48px] lg:text-[62px] font-bold leading-[0.98] tracking-[-0.04em] text-[var(--text-primary)]">
+              Systems, Atlases &amp;{' '}
+              <span className="font-serif-editorial italic font-normal tracking-[-0.015em] underline decoration-[var(--accent)]/60 decoration-[1.5px] underline-offset-[6px]">
+                Data Craft
+              </span>
+            </h1>
+            <p className="font-sans text-[15.5px] lg:text-[16px] leading-[1.7] text-[var(--text-primary)]/75 max-w-[46ch]">
+              Four focused builds—public-interest spatial atlases, an electoral observatory, and a zero-cost streaming pipeline—each backed by a public repository and honest provenance.
+            </p>
+          </header>
+        </div>
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 lg:px-10 pb-8 sm:pb-12">
+        {/* Mobile masthead rising cleanly into the painting's bottom dissolve */}
+        <header className="md:hidden relative z-10 -mt-12 pb-10 max-w-xl space-y-4">
           <div className="flex items-center gap-2.5">
             <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
-            <span className="font-sans text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-primary)]/60">
+            <span className="font-sans text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-primary)]/65">
               Dossier 01 · Selected Four
             </span>
           </div>
-          <h1 className="font-sans text-[42px] sm:text-[56px] lg:text-[66px] font-bold leading-[0.98] tracking-[-0.04em] text-[var(--text-primary)]">
+          <h1 className="font-sans text-[38px] sm:text-[48px] font-bold leading-[0.98] tracking-[-0.04em] text-[var(--text-primary)]">
             Systems, Atlases &amp;{' '}
             <span className="font-serif-editorial italic font-normal tracking-[-0.015em] underline decoration-[var(--accent)]/60 decoration-[1.5px] underline-offset-[6px]">
               Data Craft
             </span>
           </h1>
-          <p className="font-sans text-[15px] sm:text-[16px] leading-[1.7] text-[var(--text-primary)]/70 max-w-[54ch]">
+          <p className="font-sans text-[14.5px] sm:text-[15px] leading-[1.68] text-[var(--text-primary)]/72">
             Four focused builds—public-interest spatial atlases, an electoral observatory, and a zero-cost streaming pipeline—each backed by a public repository and honest provenance.
           </p>
         </header>
@@ -171,7 +235,7 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
         <div
           role="group"
           aria-label="Filter projects by category"
-          className="flex flex-wrap items-center gap-x-6 gap-y-2 pb-6 border-b border-[var(--border-subtle)] font-sans text-[11px] font-medium uppercase tracking-[0.16em]"
+          className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 md:pt-8 pb-6 border-b border-[var(--border-subtle)] font-sans text-[11px] font-medium uppercase tracking-[0.16em]"
         >
           {TECH_CATEGORIES.map((item) => {
             const active = category === item;
@@ -185,7 +249,7 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setCategory(item)}
-                className={`pb-1 transition-colors cursor-pointer ${
+                className={`inline-flex min-h-[40px] sm:min-h-0 items-center py-2 sm:py-0 sm:pb-1 transition-colors cursor-pointer ${
                   active
                     ? 'text-[var(--accent)] border-b-2 border-[var(--accent)] font-medium'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border-b-2 border-transparent'
