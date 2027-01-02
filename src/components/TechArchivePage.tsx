@@ -126,43 +126,66 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Full-bleed Dossier 01 Hero — Renaissance craftsman painted seamlessly onto the canvas */}
+      {/* Full-bleed Dossier 01 Hero — Renaissance golden pear plate woven into cartographic drafting lines */}
       <div className="relative z-0 w-full overflow-hidden bg-[var(--bg-canvas)]">
-        {/* Artwork layer (full-bleed right-weighted composition) */}
+        {/* Whisper-quiet Renaissance astrolabe / atlas drafting geometry */}
         <div
           aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 z-[1] w-full overflow-hidden"
+          className="pointer-events-none select-none absolute inset-0 z-[1] overflow-hidden text-[var(--text-primary)]/[0.09] dark:text-[var(--accent)]/[0.13]"
         >
-          <img
-            src="/art/tech-golden-pear.webp"
-            srcSet="/art/tech-golden-pear-md.webp 1080w, /art/tech-golden-pear.webp 1920w"
-            sizes="100vw"
-            alt="Renaissance youth in emerald velvet and gold embroidery carefully examining a golden pear with a knife"
-            width={1920}
-            height={1072}
-            loading="eager"
-            decoding="async"
-            fetchPriority="high"
-            className="block h-full w-full object-cover object-[76%_16%] sm:object-[72%_20%] lg:object-[78%_22%] sepia-[0.06] saturate-[0.94] contrast-[1.03] brightness-[0.97] dark:brightness-[0.72] dark:contrast-[1.1] dark:saturate-[0.88] dark:sepia-[0.04]"
-          />
+          <svg
+            viewBox="0 0 1440 620"
+            fill="none"
+            preserveAspectRatio="xMidYMid slice"
+            className="h-full w-full"
+          >
+            {/* Outer celestial meridian orbiting the golden pear */}
+            <circle cx="940" cy="315" r="245" stroke="currentColor" strokeWidth="1" strokeDasharray="3 7" />
+            <circle cx="940" cy="315" r="198" stroke="currentColor" strokeWidth="0.75" />
+            {/* Fine ecliptic diagonal */}
+            <line x1="600" y1="620" x2="1280" y2="10" stroke="currentColor" strokeWidth="0.6" strokeDasharray="2 8" />
+            {/* Horizontal atlas datum rule linking masthead baseline to the pear */}
+            <line x1="0" y1="336" x2="1440" y2="336" stroke="currentColor" strokeWidth="0.6" />
+            {/* Cardinal meridian ticks */}
+            <line x1="940" y1="48" x2="940" y2="86" stroke="currentColor" strokeWidth="0.9" />
+            <line x1="940" y1="544" x2="940" y2="582" stroke="currentColor" strokeWidth="0.9" />
+            <line x1="676" y1="336" x2="704" y2="336" stroke="currentColor" strokeWidth="1.2" />
+            {/* Registration crosshairs */}
+            <path d="M940 307v16M932 315h16" stroke="currentColor" strokeWidth="0.9" />
+            <path d="M134 118v12M128 124h12" stroke="currentColor" strokeWidth="0.8" />
+          </svg>
         </div>
 
-        {/* Top dissolve so the fixed navbar sits cleanly above */}
+        {/* Desktop right-anchored painting stage — unwashed pear, knife & profile fused directly onto canvas */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-24 sm:h-28 bg-gradient-to-b from-[var(--bg-canvas)]/90 via-[var(--bg-canvas)]/45 to-transparent"
-        />
+          className="pointer-events-none select-none hidden md:block absolute inset-y-0 right-0 z-[2] w-[68%] lg:w-[70%] xl:w-[71%] max-w-[1180px] overflow-hidden tech-hero-reveal"
+        >
+          {/* Soft warm halo positioned behind the golden pear */}
+          <div className="tech-hero-pear-glow absolute inset-0 z-[1]" />
 
-        {/* Soft left canvas wash (desktop) so masthead typography stays razor-sharp with zero seam */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none hidden md:block absolute inset-y-0 left-0 z-[2] w-[58%] lg:w-[54%] bg-gradient-to-r from-[var(--bg-canvas)] via-[var(--bg-canvas)]/86 to-transparent"
-        />
+          <div className="tech-hero-mask-desktop relative h-full w-full">
+            <img
+              src="/art/tech-golden-pear.webp"
+              srcSet="/art/tech-golden-pear-md.webp 1080w, /art/tech-golden-pear.webp 1920w"
+              sizes="(min-width: 1280px) 71vw, (min-width: 768px) 70vw, 100vw"
+              alt="Renaissance youth in emerald velvet and gold embroidery carefully examining a golden pear with a knife"
+              width={1920}
+              height={1072}
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
+              className="tech-hero-plate block h-full w-full object-cover object-[70%_20%] lg:object-[74%_22%]"
+            />
+            {/* Dark-mode chiaroscuro vignette transforming cream ground into matte obsidian pool of light */}
+            <div className="tech-hero-chiaroscuro absolute inset-0 z-[2]" />
+          </div>
+        </div>
 
-        {/* Smooth bottom dissolve melting seamlessly into the filter bar and project ledger */}
+        {/* Top atmospheric veil so the fixed navbar remains razor-crisp */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-[44%] md:h-[26%] bg-gradient-to-t from-[var(--bg-canvas)] via-[var(--bg-canvas)]/72 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-24 bg-gradient-to-b from-[var(--bg-canvas)]/88 via-[var(--bg-canvas)]/40 to-transparent"
         />
 
         {/* Foreground Breadcrumb + Masthead */}
@@ -187,48 +210,94 @@ export const TechArchivePage: React.FC<TechArchivePageProps> = ({
             </button>
           </div>
 
-          {/* Mobile breathing space showing the portrait clearly above the masthead */}
-          <div aria-hidden="true" className="h-[210px] sm:h-[250px] md:hidden" />
-
-          {/* Desktop left-aligned masthead resting in the open parchment half beside the figure */}
-          <header className="hidden md:block py-14 lg:py-20 xl:py-24 max-w-[33rem] lg:max-w-[36rem] space-y-5">
-            <div className="flex items-center gap-2.5">
-              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
-              <span className="font-sans text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-primary)]/68">
-                Dossier 01 · Selected Four
-              </span>
+          {/* Mobile dedicated artwork window framing pear, knife & face cleanly */}
+          <div
+            aria-hidden="true"
+            className="md:hidden relative -mx-5 sm:-mx-8 mt-4 aspect-[16/10] w-[calc(100%+2.5rem)] sm:w-[calc(100%+4rem)] overflow-hidden tech-hero-reveal"
+          >
+            <div className="tech-hero-pear-glow absolute inset-0 z-[1]" />
+            <div className="tech-hero-mask-mobile relative h-full w-full">
+              <img
+                src="/art/tech-golden-pear-md.webp"
+                srcSet="/art/tech-golden-pear-md.webp 1080w, /art/tech-golden-pear.webp 1920w"
+                sizes="100vw"
+                alt="Renaissance youth in emerald velvet and gold embroidery carefully examining a golden pear with a knife"
+                width={1080}
+                height={603}
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
+                className="tech-hero-plate block h-full w-full object-cover object-[60%_20%]"
+              />
+              <div className="tech-hero-chiaroscuro absolute inset-0 z-[2]" />
             </div>
-            <h1 className="font-sans text-[48px] lg:text-[62px] font-bold leading-[0.98] tracking-[-0.04em] text-[var(--text-primary)]">
-              Systems, Atlases &amp;{' '}
-              <span className="font-serif-editorial italic font-normal tracking-[-0.015em] underline decoration-[var(--accent)]/60 decoration-[1.5px] underline-offset-[6px]">
-                Data Craft
-              </span>
-            </h1>
-            <p className="font-sans text-[15.5px] lg:text-[16px] leading-[1.7] text-[var(--text-primary)]/75 max-w-[46ch]">
-              Four focused builds—public-interest spatial atlases, an electoral observatory, and a zero-cost streaming pipeline—each backed by a public repository and honest provenance.
-            </p>
-          </header>
+          </div>
+
+          {/* Desktop split editorial masthead with balanced archival colophon */}
+          <div className="hidden md:grid md:grid-cols-12 md:items-end md:min-h-[clamp(410px,38vw,540px)] pb-14 lg:pb-16 pt-8">
+            <header className="md:col-span-7 lg:col-span-6 space-y-5 pr-6">
+              <div className="flex items-center gap-2.5">
+                <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+                <span className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-primary)]/68">
+                  Dossier 01 · Selected Four
+                </span>
+              </div>
+
+              <h1 className="font-sans text-[48px] lg:text-[60px] xl:text-[64px] font-bold leading-[0.96] tracking-[-0.04em] text-[var(--text-primary)]">
+                Systems, Atlases &amp;{' '}
+                <span className="font-serif-editorial italic font-normal tracking-[-0.015em] text-[var(--accent)] underline decoration-[var(--accent)]/45 decoration-[1.5px] underline-offset-[6px]">
+                  Data Craft
+                </span>
+              </h1>
+
+              <p className="font-sans text-[15px] lg:text-[15.5px] leading-[1.7] text-[var(--text-primary)]/78 max-w-[42ch]">
+                Four focused builds—public-interest spatial atlases, an electoral observatory, and a zero-cost streaming pipeline—each backed by a public repository and honest provenance.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3 border-t border-[var(--border-subtle)]/80 font-sans text-[10.5px] font-medium uppercase tracking-[0.15em] text-[var(--text-muted)] tabular-nums max-w-[40ch]">
+                <span>04 Systems</span>
+                <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
+                <span>Open Repos</span>
+                <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
+                <span>Verified Data</span>
+              </div>
+            </header>
+
+            <div className="md:col-span-5 lg:col-span-6 flex justify-end self-end pb-1">
+              <div className="flex items-center gap-2.5 font-sans text-[10px] font-medium uppercase tracking-[0.18em] text-[var(--text-primary)]/55">
+                <span className="h-px w-6 bg-[var(--accent)]/55" aria-hidden="true" />
+                <span>Pl. I · Study in Craft</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
       <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 lg:px-10 pb-8 sm:pb-12">
-        {/* Mobile masthead rising cleanly into the painting's bottom dissolve */}
-        <header className="md:hidden relative z-10 -mt-12 pb-10 max-w-xl space-y-4">
+        {/* Mobile masthead rising cleanly from the painting's bottom feather */}
+        <header className="md:hidden relative z-10 -mt-14 pb-9 max-w-xl space-y-4">
           <div className="flex items-center gap-2.5">
             <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
-            <span className="font-sans text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-primary)]/65">
+            <span className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-primary)]/65">
               Dossier 01 · Selected Four
             </span>
           </div>
           <h1 className="font-sans text-[38px] sm:text-[48px] font-bold leading-[0.98] tracking-[-0.04em] text-[var(--text-primary)]">
             Systems, Atlases &amp;{' '}
-            <span className="font-serif-editorial italic font-normal tracking-[-0.015em] underline decoration-[var(--accent)]/60 decoration-[1.5px] underline-offset-[6px]">
+            <span className="font-serif-editorial italic font-normal tracking-[-0.015em] text-[var(--accent)] underline decoration-[var(--accent)]/45 decoration-[1.5px] underline-offset-[6px]">
               Data Craft
             </span>
           </h1>
-          <p className="font-sans text-[14.5px] sm:text-[15px] leading-[1.68] text-[var(--text-primary)]/72">
+          <p className="font-sans text-[14.5px] sm:text-[15px] leading-[1.68] text-[var(--text-primary)]/74">
             Four focused builds—public-interest spatial atlases, an electoral observatory, and a zero-cost streaming pipeline—each backed by a public repository and honest provenance.
           </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2.5 border-t border-[var(--border-subtle)] font-sans text-[10px] font-medium uppercase tracking-[0.15em] text-[var(--text-muted)] tabular-nums">
+            <span>04 Systems</span>
+            <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
+            <span>Open Repos</span>
+            <span className="text-[var(--text-faint)]" aria-hidden="true">·</span>
+            <span>Pl. I · Craft</span>
+          </div>
         </header>
 
         {/* Category Filters */}

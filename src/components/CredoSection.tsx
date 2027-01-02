@@ -39,10 +39,10 @@ export const CredoSection: React.FC<CredoSectionProps> = ({
             </span>
           </h2>
 
-          <div className="flex items-start gap-4 pt-1">
-            <span className="mt-4 h-px w-6 shrink-0 bg-[var(--accent)]/65" aria-hidden="true" />
+          <div className="flex items-center gap-3 pt-1">
+            <span className="h-px w-6 shrink-0 bg-[var(--accent)]/65" aria-hidden="true" />
             <blockquote className="space-y-3">
-              <p className="font-serif-editorial text-[26px] sm:text-[32px] italic leading-[1.22] tracking-[-0.015em] text-[var(--text-primary)]/90">
+              <p className="font-serif-editorial text-[20px] sm:text-[24px] italic leading-[1.3] tracking-[-0.012em] text-[var(--text-primary)]/90">
                 &ldquo;We are born to create stuff.&rdquo;
               </p>
             </blockquote>

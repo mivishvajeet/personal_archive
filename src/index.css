@@ -2296,6 +2296,128 @@ footer[data-dreaming='true'] .star-twinkle-anim {
   filter: brightness(0.86) contrast(1.08) saturate(0.9);
 }
 
+/* Tech Archive Hero — Renaissance golden pear plate fused seamlessly into parchment & obsidian */
+.tech-hero-plate {
+  mix-blend-mode: multiply;
+  filter: brightness(1.07) contrast(1.06) saturate(1.02) sepia(0.03);
+  transition: filter 380ms ease, opacity 480ms ease;
+}
+
+.dark .tech-hero-plate {
+  mix-blend-mode: normal;
+  filter: brightness(0.86) contrast(1.1) saturate(0.96) sepia(0.04);
+}
+
+.tech-hero-mask-desktop {
+  -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.25) 10%,
+      rgba(0, 0, 0, 0.85) 24%,
+      #000 36%,
+      #000 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 14%,
+      #000 76%,
+      rgba(0, 0, 0, 0.55) 90%,
+      transparent 100%
+    );
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.25) 10%,
+      rgba(0, 0, 0, 0.85) 24%,
+      #000 36%,
+      #000 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 14%,
+      #000 76%,
+      rgba(0, 0, 0, 0.55) 90%,
+      transparent 100%
+    );
+  mask-composite: intersect;
+}
+
+.tech-hero-mask-mobile {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.8) 12%,
+    #000 22%,
+    #000 72%,
+    rgba(0, 0, 0, 0.45) 89%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.8) 12%,
+    #000 22%,
+    #000 72%,
+    rgba(0, 0, 0, 0.45) 89%,
+    transparent 100%
+  );
+}
+
+.tech-hero-chiaroscuro {
+  opacity: 0;
+  transition: opacity 380ms ease;
+  background: radial-gradient(
+      ellipse 46% 66% at 62% 48%,
+      transparent 18%,
+      rgba(14, 14, 13, 0.42) 52%,
+      rgba(14, 14, 13, 0.88) 78%,
+      #0e0e0d 98%
+    ),
+    linear-gradient(
+      to right,
+      #0e0e0d 0%,
+      rgba(14, 14, 13, 0.55) 16%,
+      transparent 38%
+    ),
+    linear-gradient(
+      to top,
+      #0e0e0d 0%,
+      rgba(14, 14, 13, 0.65) 16%,
+      transparent 34%
+    );
+}
+
+.dark .tech-hero-chiaroscuro {
+  opacity: 1;
+}
+
+.tech-hero-pear-glow {
+  background: radial-gradient(
+    circle at 46% 52%,
+    rgba(212, 184, 126, 0.16) 0%,
+    rgba(212, 184, 126, 0.05) 38%,
+    transparent 70%
+  );
+}
+
+.dark .tech-hero-pear-glow {
+  background: radial-gradient(
+    circle at 48% 52%,
+    rgba(212, 184, 126, 0.22) 0%,
+    rgba(212, 184, 126, 0.07) 40%,
+    transparent 70%
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tech-hero-reveal {
+    animation: archival-fade-up 780ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
 /* Crisp archival lithograph grading for Writing section closing senate hall plate (zero blur, restrained tone matching canvas) */
 .writing-footer-plate {
   filter: sepia(0.22) saturate(0.56) contrast(0.95) brightness(1.04);
