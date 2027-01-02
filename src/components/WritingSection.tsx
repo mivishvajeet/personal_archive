@@ -11,7 +11,7 @@ export const WritingSection: React.FC<WritingSectionProps> = ({ onOpenWritingPag
     <section
       id="writing"
       data-bird-perch="true"
-      className="reveal-section scroll-mt-14"
+      className="scroll-mt-14"
       aria-labelledby="writing-heading"
     >
       {/* Section Header */}

@@ -614,31 +614,25 @@ html.theme-transitioning *::after {
   animation: vd-sticker-enter 480ms var(--motion-ease) 160ms both;
 }
 
-/* Scroll reveal sections & staggered items (fast, crisp, zero waiting) */
+/* Scroll reveal sections & staggered items — visible by default so sections never get stuck hidden */
 .reveal-section {
-  opacity: 0;
-  transform: translate3d(0, 8px, 0);
-  transition:
-    opacity 280ms var(--motion-ease),
-    transform 280ms var(--motion-ease);
+  opacity: 1;
+  transform: none;
 }
 
 .reveal-section.is-visible {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: none;
 }
 
 .reveal-stagger {
-  opacity: 0;
-  transform: translate3d(0, 6px, 0);
-  transition:
-    opacity 240ms var(--motion-ease) var(--stagger-delay, 0ms),
-    transform 240ms var(--motion-ease) var(--stagger-delay, 0ms);
+  opacity: 1;
+  transform: none;
 }
 
 .reveal-section.is-visible .reveal-stagger {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: none;
 }
 
 /* Footer Word-by-Word Reveal & Rising Earth Horizon (GPU-only, zero blur lag) */
@@ -2294,6 +2288,43 @@ footer[data-dreaming='true'] .star-twinkle-anim {
 
 .dark .tech-footer-plate {
   filter: brightness(0.86) contrast(1.08) saturate(0.9);
+}
+
+/* Home page closing classical beacon painting — pixel-calibrated directly to #e1dcc3 (light) & #0e0e0d (dark) */
+.home-footer-beacon-plate {
+  mix-blend-mode: normal;
+  filter: none;
+  transition: opacity 320ms ease;
+}
+
+.dark .home-footer-beacon-plate {
+  mix-blend-mode: normal;
+  filter: none;
+}
+
+.home-footer-mobile-mask {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.72) 10%,
+    #000 22%,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.72) 10%,
+    #000 22%,
+    #000 100%
+  );
+}
+
+.home-footer-text-halo {
+  background: radial-gradient(
+    ellipse 42% 48% at 24% 34%,
+    color-mix(in srgb, var(--bg-canvas) 66%, transparent) 0%,
+    transparent 74%
+  );
 }
 
 /* Tech Archive Hero — Renaissance golden pear plate fused seamlessly into parchment & obsidian */

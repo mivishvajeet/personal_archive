@@ -406,6 +406,11 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                 </footer>
               </blockquote>
 
+              {/* Writing Essays Index — minimal open hairline list */}
+              <div className="pt-6 border-t border-[var(--border-subtle)]">
+                <WritingSection onOpenWritingPage={onOpenWritingPage} />
+              </div>
+
               {/* Interactive 3D Reading Shelf — open on parchment */}
               <div className="space-y-4 pt-6 border-t border-[var(--border-subtle)]">
                 <div className="flex items-baseline justify-between gap-3">
@@ -419,11 +424,6 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                 <div className="overflow-hidden pt-2 pb-4">
                   <ReadingRoomShelf books={books} />
                 </div>
-              </div>
-
-              {/* Writing Essays Index — minimal open hairline list */}
-              <div className="pt-6 border-t border-[var(--border-subtle)]">
-                <WritingSection onOpenWritingPage={onOpenWritingPage} />
               </div>
             </section>
           )}
