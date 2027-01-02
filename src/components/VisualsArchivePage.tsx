@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, startTransition, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { ME_PHOTOS, MePhoto, PhotoChapter } from '../data/mePhotos';
@@ -7,16 +7,17 @@ import { WritingSection } from './WritingSection';
 import { ReadingRoomShelf } from './ReadingRoomShelf';
 import { BookmarksSection } from './BookmarksSection';
 import { ArchivalImageFooter } from './ArchivalImageFooter';
+import { CinemaRoom } from './CinemaRoom';
 import { handleSmoothImgLoad, preloadImages, smoothImgRef } from '../utils/imagePreload';
 
-const CinemaRoom = lazy(() =>
-  import('./CinemaRoom').then((m) => ({ default: m.CinemaRoom }))
-);
+const loadVinylCrate = () => import('./VinylCrate');
+const loadPlaylistRack = () => import('./PlaylistRack');
+
 const VinylCrate = lazy(() =>
-  import('./VinylCrate').then((m) => ({ default: m.VinylCrate }))
+  loadVinylCrate().then((m) => ({ default: m.VinylCrate }))
 );
 const PlaylistRack = lazy(() =>
-  import('./PlaylistRack').then((m) => ({ default: m.PlaylistRack }))
+  loadPlaylistRack().then((m) => ({ default: m.PlaylistRack }))
 );
 
 export type VisualsTab = 'cinema' | 'music' | 'books' | 'gallery' | 'bookmarks';
@@ -79,6 +80,15 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
     setTab(initialTab);
   }, [initialTab]);
 
+  // Warm music tab chunks quietly once Off the Rack is mounted
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadVinylCrate();
+      void loadPlaylistRack();
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const photosOnly = useMemo<MePhoto[]>(
     () => ME_PHOTOS.filter((item) => item.kind !== 'video'),
     []
@@ -96,8 +106,10 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
   );
 
   const handleSelectTab = (next: VisualsTab) => {
-    setTab(next);
     setLightboxIdx(null);
+    startTransition(() => {
+      setTab(next);
+    });
     onChangeTab?.(next);
   };
 
@@ -230,6 +242,12 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={active}
+                onMouseEnter={() => {
+                  if (item.id === 'music') {
+                    void loadVinylCrate();
+                    void loadPlaylistRack();
+                  }
+                }}
                 onClick={() => handleSelectTab(item.id)}
                 className={`inline-flex min-h-[44px] sm:min-h-0 items-baseline gap-2 py-2 sm:py-0 sm:pb-1.5 border-b-2 transition-colors cursor-pointer ${
                   active
@@ -366,19 +384,11 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
 
           {tab === 'cinema' && (
             <section aria-label="Cinema room" className="archival-fade-up">
-              <Suspense
-                fallback={
-                  <p className="py-12 font-sans text-[13px] text-[var(--text-muted)]">
-                    Loading cinema room…
-                  </p>
-                }
-              >
-                <CinemaRoom
-                  cinemaInterest={cinemaInterest}
-                  letterboxdUrl={letterboxdUrl}
-                  onOpenCaseStudy={onOpenCaseStudy}
-                />
-              </Suspense>
+              <CinemaRoom
+                cinemaInterest={cinemaInterest}
+                letterboxdUrl={letterboxdUrl}
+                onOpenCaseStudy={onOpenCaseStudy}
+              />
             </section>
           )}
 

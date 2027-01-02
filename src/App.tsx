@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { PORTFOLIO_CONFIG } from './data/portfolioData';
@@ -19,39 +19,46 @@ import { AtlasDossierSection } from './components/AtlasDossierSection';
 import { ArchivalContactFooter } from './components/ArchivalContactFooter';
 import { CursorLabel } from './components/CursorLabel';
 import { ReadingRoomShelf } from './components/ReadingRoomShelf';
-import type { VisualsTab } from './components/VisualsArchivePage';
+import { AboutPage } from './components/AboutPage';
+import { TechArchivePage } from './components/TechArchivePage';
+import { VisualsArchivePage, type VisualsTab } from './components/VisualsArchivePage';
 import { ArchiveRoomId, ME_PHOTOS } from './data/mePhotos';
 import { initAnalytics, trackPageView } from './utils/analytics';
 import { loadLiveGithubProjects } from './utils/githubProjectsClient';
 import { warmSiteImagesOnIdle } from './utils/imagePreload';
 
-const AboutPage = lazy(() =>
-  import('./components/AboutPage').then((m) => ({ default: m.AboutPage }))
-);
-const TechArchivePage = lazy(() =>
-  import('./components/TechArchivePage').then((m) => ({ default: m.TechArchivePage }))
-);
-const VisualsArchivePage = lazy(() =>
-  import('./components/VisualsArchivePage').then((m) => ({ default: m.VisualsArchivePage }))
-);
+const loadWritingPage = () => import('./components/WritingPage');
+const loadProjectBlogPage = () => import('./components/ProjectBlogPage');
+const loadCinemaCaseStudyPage = () => import('./components/CinemaCaseStudyPage');
+const loadCommandPalette = () => import('./components/CommandPalette');
+
 const WritingPage = lazy(() =>
-  import('./components/WritingPage').then((m) => ({ default: m.WritingPage }))
+  loadWritingPage().then((m) => ({ default: m.WritingPage }))
 );
 const ProjectBlogPage = lazy(() =>
-  import('./components/ProjectBlogPage').then((m) => ({ default: m.ProjectBlogPage }))
+  loadProjectBlogPage().then((m) => ({ default: m.ProjectBlogPage }))
 );
 const CinemaCaseStudyPage = lazy(() =>
-  import('./components/CinemaCaseStudyPage').then((m) => ({ default: m.CinemaCaseStudyPage }))
+  loadCinemaCaseStudyPage().then((m) => ({ default: m.CinemaCaseStudyPage }))
 );
 const FoldersSection = lazy(() =>
   import('./components/FoldersSection').then((m) => ({ default: m.FoldersSection }))
 );
 const CommandPalette = lazy(() =>
-  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }))
+  loadCommandPalette().then((m) => ({ default: m.CommandPalette }))
 );
 
 const RouteFallback: React.FC = () => (
-  <div className="min-h-screen w-full bg-[var(--bg-canvas)]" aria-hidden="true" />
+  <div
+    className="flex min-h-screen w-full items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-muted)]"
+    role="status"
+    aria-live="polite"
+  >
+    <div className="flex items-center gap-3 font-sans text-[11px] font-medium uppercase tracking-[0.18em]">
+      <span className="h-px w-8 bg-[var(--accent)]/70 animate-pulse" aria-hidden="true" />
+      <span>Loading</span>
+    </div>
+  </div>
 );
 
 const THEME_STORAGE_KEY = 'vvd_theme';
@@ -260,6 +267,30 @@ export function App() {
   const [activeSection, setActiveSection] = useState<string>('');
   const activeSectionRef = useRef<string>('');
   const pendingScrollIdRef = useRef<string | null>(null);
+  const pendingScrollTopRef = useRef<boolean>(false);
+
+  // Warm secondary lazy route chunks in the background once the browser is idle
+  useEffect(() => {
+    const warmChunks = () => {
+      void loadWritingPage();
+      void loadProjectBlogPage();
+      void loadCinemaCaseStudyPage();
+      void loadCommandPalette();
+    };
+    type IdleWindow = Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const win = window as IdleWindow;
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(warmChunks, { timeout: 1800 });
+      return () => {
+        if (typeof win.cancelIdleCallback === 'function') win.cancelIdleCallback(id);
+      };
+    }
+    const timer = window.setTimeout(warmChunks, 800);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const [route, setRoute] = useState<AppRoute>(() =>
     typeof window === 'undefined' ? EMPTY_ROUTE : parseAppRoute(window.location.hash)
@@ -335,8 +366,6 @@ export function App() {
       window.history.pushState(window.history.state, '', nextUrl);
     }
 
-    setRoute(next);
-
     if (
       next.aboutPage ||
       next.workTech ||
@@ -345,8 +374,12 @@ export function App() {
       next.writingPage ||
       next.caseStudySlug
     ) {
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      pendingScrollTopRef.current = true;
     }
+
+    startTransition(() => {
+      setRoute(next);
+    });
   }, []);
 
   const goHome = useCallback(
@@ -365,8 +398,12 @@ export function App() {
     [applyRoute]
   );
 
-  // Execute pending scroll once Home becomes visible
+  // Execute pending scroll once the target route commits
   useLayoutEffect(() => {
+    if (pendingScrollTopRef.current) {
+      pendingScrollTopRef.current = false;
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
     if (!isHomeVisible) return;
     const targetId = pendingScrollIdRef.current;
     if (targetId) {
@@ -378,7 +415,7 @@ export function App() {
         });
       });
     }
-  }, [isHomeVisible]);
+  }, [isHomeVisible, route]);
 
   const jumpToSection = useCallback(
     (id: string) => {
@@ -912,7 +949,7 @@ export function App() {
 
           <main id="main-content" className="relative z-[1]">
             {route.aboutPage ? (
-              <Suspense fallback={<RouteFallback />}>
+              <>
                 <AboutPage
                   name={personal.name}
                   location={personal.location}
@@ -948,41 +985,37 @@ export function App() {
                     </div>
                   </div>
                 </footer>
-              </Suspense>
+              </>
             ) : route.workTech ? (
-              <Suspense fallback={<RouteFallback />}>
-                <TechArchivePage
-                  liveRepos={liveRepos}
-                  githubUsername={personal.githubUsername}
-                  githubUrl={personal.github}
-                  theme={theme}
-                  name={personal.name}
-                  location={personal.location}
-                  onBack={() => goHome()}
-                  onOpenProject={openProjectPage}
-                  onOpenVisuals={() => openVisualsArchive('cinema')}
-                  onOpenWriting={() => openWritingPage()}
-                />
-              </Suspense>
+              <TechArchivePage
+                liveRepos={liveRepos}
+                githubUsername={personal.githubUsername}
+                githubUrl={personal.github}
+                theme={theme}
+                name={personal.name}
+                location={personal.location}
+                onBack={() => goHome()}
+                onOpenProject={openProjectPage}
+                onOpenVisuals={() => openVisualsArchive('cinema')}
+                onOpenWriting={() => openWritingPage()}
+              />
             ) : route.workVisuals ? (
-              <Suspense fallback={<RouteFallback />}>
-                <VisualsArchivePage
-                  initialTab={route.visualsTab}
-                  theme={theme}
-                  name={personal.name}
-                  location={personal.location}
-                  interests={interests}
-                  albums={favoriteAlbums}
-                  books={readingRoom.books}
-                  bookmarks={bookmarks}
-                  letterboxdUrl={personal.letterboxd}
-                  onBack={() => goHome()}
-                  onOpenTech={openTechArchive}
-                  onOpenWritingPage={openWritingPage}
-                  onOpenCaseStudy={openCaseStudy}
-                  onChangeTab={changeVisualsTab}
-                />
-              </Suspense>
+              <VisualsArchivePage
+                initialTab={route.visualsTab}
+                theme={theme}
+                name={personal.name}
+                location={personal.location}
+                interests={interests}
+                albums={favoriteAlbums}
+                books={readingRoom.books}
+                bookmarks={bookmarks}
+                letterboxdUrl={personal.letterboxd}
+                onBack={() => goHome()}
+                onOpenTech={openTechArchive}
+                onOpenWritingPage={openWritingPage}
+                onOpenCaseStudy={openCaseStudy}
+                onChangeTab={changeVisualsTab}
+              />
             ) : (
               <>
                 <ArchivalHero name={personal.name} />
