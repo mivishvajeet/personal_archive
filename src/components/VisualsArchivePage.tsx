@@ -252,18 +252,22 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
         <div className="pt-10 sm:pt-12">
           {tab === 'gallery' && (
             <section aria-label="Photography gallery" className="archival-fade-up space-y-10 sm:space-y-12">
-              {/* Quiet Gallery Index Header & Underline Chapter Filters */}
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between border-b border-[var(--border-subtle)] pb-4">
-                <div className="space-y-1.5">
-                  <p className="font-serif-editorial text-[26px] sm:text-[30px] leading-none text-[var(--text-primary)]">
-                    Contact sheet
-                  </p>
-                  <p className="font-sans text-[13px] text-[var(--text-secondary)]">
-                    Pinned frames from the road and home. Tap any print to inspect full-size.
-                  </p>
-                </div>
+              {/* Minimal Gallery Epigraph & Underline Chapter Filters */}
+              <div className="space-y-6 border-b border-[var(--border-subtle)] pb-4">
+                <blockquote className="not-italic max-w-[34ch] font-serif-editorial text-[26px] sm:text-[34px] lg:text-[38px] font-normal leading-[1.14] tracking-[-0.02em]">
+                  <span className="text-[var(--text-primary)]">
+                    The hardest thing about life{' '}
+                  </span>
+                  <span className="text-[var(--text-primary)]/72">
+                    is that it keeps becoming{' '}
+                  </span>
+                  <span className="text-[var(--text-primary)]/48 transition-colors duration-500 ease-out hover:text-[var(--text-primary)]">
+                    a memory
+                  </span>
+                  <span className="text-[var(--accent)]">.</span>
+                </blockquote>
 
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
                   <div
                     role="tablist"
                     aria-label="Filter photographs by chapter"

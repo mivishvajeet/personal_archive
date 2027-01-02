@@ -249,7 +249,7 @@ export const ArchivalContactFooter: React.FC<ArchivalContactFooterProps> = ({
                 onClick={() => onJumpToSection('experience')}
                 className="inline-flex min-h-[40px] sm:min-h-0 items-center transition-colors hover:text-[#d4b87e] cursor-pointer"
               >
-                Experience
+                Project
               </button>
             </nav>
 

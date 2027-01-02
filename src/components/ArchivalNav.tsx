@@ -26,7 +26,7 @@ const DESKTOP_LINKS: Array<{
 }> = [
   { label: 'Home', key: 'home' },
   { label: 'About', key: 'about' },
-  { label: 'Experience', key: 'experience' },
+  { label: 'Project', key: 'experience' },
   { label: 'Tech', key: 'tech' },
   { label: 'Off the Rack', key: 'visuals' },
   { label: 'Contact', key: 'contact' },
@@ -39,7 +39,7 @@ const MOBILE_LINKS: Array<{
 }> = [
   { num: '01', label: 'Home', key: 'home' },
   { num: '02', label: 'About', key: 'about' },
-  { num: '03', label: 'Experience', key: 'experience' },
+  { num: '03', label: 'Project', key: 'experience' },
   { num: '04', label: 'Tech', key: 'tech' },
   { num: '05', label: 'Off the Rack', key: 'visuals' },
   { num: '06', label: 'Bookmarks', key: 'bookmarks' },

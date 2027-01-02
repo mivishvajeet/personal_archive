@@ -801,7 +801,7 @@ export function App() {
     () => [
       { id: 'home', label: 'Home', group: 'Sections', hint: '#/', onSelect: () => goHome() },
       { id: 'about', label: 'About', group: 'Sections', hint: '#/about', onSelect: openAboutPage },
-      { id: 'experience', label: 'Experience Ledger', group: 'Sections', hint: '#experience', onSelect: () => jumpToSection('experience') },
+      { id: 'experience', label: 'Project Ledger', group: 'Sections', hint: '#experience', onSelect: () => jumpToSection('experience') },
       { id: 'tech-archive', label: 'Tech Archive (All Projects)', group: 'Sections', hint: '#/work/tech', onSelect: openTechArchive },
       { id: 'visuals-archive', label: 'Off the Rack', group: 'Sections', hint: '#/work/visuals', onSelect: () => openVisualsArchive('cinema') },
       { id: 'contact', label: 'Contact', group: 'Sections', hint: '#contact', onSelect: () => jumpToSection('contact') },
