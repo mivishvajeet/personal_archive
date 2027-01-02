@@ -19,7 +19,7 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
     <section
       id="top"
       aria-label="Introduction"
-      className="relative z-20 h-[100svh] min-h-[600px] max-h-[1440px] w-full overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+      className="relative z-20 h-[100svh] min-h-[600px] max-h-[1440px] w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]"
     >
       {/* Centered Identity — Matched to reference sky position (desktop md+) and lowered close above hands on mobile */}
       <div
@@ -60,13 +60,13 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
         </div>
       </div>
 
-      {/* Single Responsive Reaching Hands Row — Half the DOM & GPU layers, smooth across every breakpoint */}
+      {/* Single Responsive Reaching Hands Row — Full hands visible without negative edge cropping */}
       <div
         aria-hidden="true"
         className="pointer-events-none select-none flex absolute inset-x-0 top-[56%] sm:top-[49%] md:top-[31%] lg:top-[30.5%] xl:top-[30%] z-20 items-center md:items-start justify-between"
       >
         {/* Left Reaching Hand */}
-        <div className="archival-hand-left -ml-[6%] sm:-ml-[4%] md:ml-0 w-[43%] max-w-[215px] sm:w-[32%] sm:max-w-[250px] md:w-[19vw] md:max-w-none lg:w-[21vw] xl:w-[22vw] shrink-0">
+        <div className="archival-hand-left ml-0 w-[40%] max-w-[215px] sm:w-[32%] sm:max-w-[260px] md:w-[19vw] md:max-w-none lg:w-[21vw] xl:w-[22vw] shrink-0">
           <img
             src="/art/hero-hand-left.webp"
             alt=""
@@ -80,7 +80,7 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
         </div>
 
         {/* Right Reaching Hand */}
-        <div className="archival-hand-right -mr-[6%] sm:-mr-[4%] md:mr-0 w-[44%] max-w-[224px] sm:w-[33%] sm:max-w-[260px] md:w-[19vw] md:max-w-none lg:w-[21vw] xl:w-[22vw] shrink-0">
+        <div className="archival-hand-right mr-0 w-[41%] max-w-[224px] sm:w-[33%] sm:max-w-[270px] md:w-[19vw] md:max-w-none lg:w-[21vw] xl:w-[22vw] shrink-0">
           <img
             src="/art/hero-hand-right.webp"
             alt=""
@@ -94,8 +94,8 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
         </div>
       </div>
 
-      {/* Bottom Renaissance Crowd Frieze — Full Figure Presence on Mobile & Edge-to-Edge on Desktop */}
-      <div className="pointer-events-none select-none absolute inset-x-0 bottom-0 z-10 flex justify-center overflow-hidden">
+      {/* Bottom Renaissance Crowd Frieze — Full uncropped width across every breakpoint */}
+      <div className="pointer-events-none select-none absolute inset-x-0 bottom-0 z-10 flex justify-center">
         <img
           src="/art/hero-crowd.webp"
           alt="Renaissance gathering frieze across the lower edge"
@@ -104,7 +104,11 @@ export const ArchivalHero: React.FC<ArchivalHeroProps> = ({ name }) => {
           loading="eager"
           decoding="async"
           fetchPriority="high"
-          className="archival-ink-art block h-auto w-[195%] max-w-none sm:w-[130%] lg:w-full shrink-0 object-contain object-bottom opacity-85 dark:opacity-74 translate-y-[3%] lg:translate-y-[5%]"
+          className="archival-ink-art block h-auto w-full object-contain object-bottom opacity-85 dark:opacity-74"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[var(--bg-canvas)]/80 via-[var(--bg-canvas)]/25 to-transparent"
         />
       </div>
     </section>

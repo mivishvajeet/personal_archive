@@ -269,7 +269,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
         {/* Tab Panels */}
         <div className="pt-10 sm:pt-12">
           {tab === 'gallery' && (
-            <section aria-label="Photography gallery" className="archival-fade-up space-y-10 sm:space-y-12">
+            <section aria-label="Photography gallery" className="tab-stage space-y-10 sm:space-y-12">
               {/* Minimal Gallery Epigraph & Underline Chapter Filters */}
               <div className="space-y-6 border-b border-[var(--border-subtle)] pb-4">
                 <blockquote className="not-italic max-w-[34ch] font-serif-editorial text-[26px] sm:text-[34px] lg:text-[38px] font-normal leading-[1.14] tracking-[-0.02em]">
@@ -383,7 +383,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
           )}
 
           {tab === 'cinema' && (
-            <section aria-label="Cinema room" className="archival-fade-up">
+            <section aria-label="Cinema room" className="tab-stage">
               <CinemaRoom
                 cinemaInterest={cinemaInterest}
                 letterboxdUrl={letterboxdUrl}
@@ -393,7 +393,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
           )}
 
           {tab === 'music' && (
-            <section aria-label="Music and vinyl crate" className="archival-fade-up space-y-16">
+            <section aria-label="Music and vinyl crate" className="tab-stage space-y-16">
               <Suspense
                 fallback={
                   <p className="py-12 font-sans text-[13px] text-[var(--text-muted)]">
@@ -416,7 +416,7 @@ export const VisualsArchivePage: React.FC<VisualsArchivePageProps> = ({
           )}
 
           {tab === 'books' && (
-            <section aria-label="Books, philosophy and writing" className="archival-fade-up space-y-16">
+            <section aria-label="Books, philosophy and writing" className="tab-stage space-y-16">
               {/* Philosophy Quote — open on parchment */}
               <blockquote className="max-w-3xl border-l-2 border-[var(--accent)] pl-5 sm:pl-7 py-1 space-y-4">
                 <p className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent)]">

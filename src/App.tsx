@@ -248,6 +248,87 @@ function getInitialTheme(): 'light' | 'dark' {
 
 const HOME_SCROLL_SECTIONS = ['credo', 'experience', 'work', 'contact'] as const;
 
+let activeScrollCancel: (() => void) | null = null;
+
+function smoothScrollToY(targetY: number, duration = 640): void {
+  if (typeof window === 'undefined') return;
+  if (activeScrollCancel) {
+    activeScrollCancel();
+    activeScrollCancel = null;
+  }
+
+  const reduced =
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const clampedTarget = Math.max(0, Math.min(targetY, maxScroll));
+  const startY = window.scrollY;
+  const delta = clampedTarget - startY;
+
+  if (reduced || Math.abs(delta) < 4) {
+    window.scrollTo({ top: clampedTarget, behavior: 'auto' });
+    return;
+  }
+
+  const startTime = performance.now();
+  let rafId = 0;
+  let cancelled = false;
+
+  const stop = () => {
+    cancelled = true;
+    if (rafId) window.cancelAnimationFrame(rafId);
+    window.removeEventListener('wheel', stop);
+    window.removeEventListener('touchstart', stop);
+    window.removeEventListener('keydown', stopOnKey);
+    if (activeScrollCancel === stop) activeScrollCancel = null;
+  };
+  const stopOnKey = (e: KeyboardEvent) => {
+    if (
+      e.key === 'ArrowDown' ||
+      e.key === 'ArrowUp' ||
+      e.key === 'PageDown' ||
+      e.key === 'PageUp' ||
+      e.key === ' '
+    ) {
+      stop();
+    }
+  };
+
+  window.addEventListener('wheel', stop, { passive: true });
+  window.addEventListener('touchstart', stop, { passive: true });
+  window.addEventListener('keydown', stopOnKey);
+  activeScrollCancel = stop;
+
+  const easeOutQuint = (t: number) => 1 - Math.pow(1 - t, 5);
+
+  const step = (now: number) => {
+    if (cancelled) return;
+    const progress = Math.min(1, (now - startTime) / duration);
+    window.scrollTo(0, startY + delta * easeOutQuint(progress));
+    if (progress < 1) {
+      rafId = window.requestAnimationFrame(step);
+    } else {
+      stop();
+    }
+  };
+
+  rafId = window.requestAnimationFrame(step);
+}
+
+function scrollToSectionWithCue(sectionId: string): void {
+  const el = document.getElementById(sectionId);
+  if (!el) return;
+  const topOffset = 64; // Matches fixed ArchivalNav height
+  const targetY = el.getBoundingClientRect().top + window.scrollY - topOffset;
+  smoothScrollToY(targetY, 680);
+
+  el.classList.remove('section-arrival');
+  void el.offsetWidth;
+  el.classList.add('section-arrival');
+  window.setTimeout(() => {
+    el.classList.remove('section-arrival');
+  }, 560);
+}
+
 export function App() {
   const {
     personal,
@@ -265,6 +346,7 @@ export function App() {
   const hasManualThemeRef = useRef<boolean>(getSavedManualTheme() !== null);
   const [commandOpen, setCommandOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('');
+  const [navPulseId, setNavPulseId] = useState<number>(0);
   const activeSectionRef = useRef<string>('');
   const pendingScrollIdRef = useRef<string | null>(null);
   const pendingScrollTopRef = useRef<boolean>(false);
@@ -379,6 +461,7 @@ export function App() {
 
     startTransition(() => {
       setRoute(next);
+      setNavPulseId((n) => n + 1);
     });
   }, []);
 
@@ -391,7 +474,7 @@ export function App() {
       applyRoute(EMPTY_ROUTE);
       if (!scrollTargetId) {
         window.requestAnimationFrame(() => {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          smoothScrollToY(0, 620);
         });
       }
     },
@@ -409,10 +492,7 @@ export function App() {
     if (targetId) {
       pendingScrollIdRef.current = null;
       window.requestAnimationFrame(() => {
-        document.getElementById(targetId)?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'start',
-        });
+        scrollToSectionWithCue(targetId);
       });
     }
   }, [isHomeVisible, route]);
@@ -420,14 +500,12 @@ export function App() {
   const jumpToSection = useCallback(
     (id: string) => {
       setCommandOpen(false);
+      setNavPulseId((n) => n + 1);
       if (!isHomeVisible) {
         goHome(id);
         return;
       }
-      const el = document.getElementById(id);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      scrollToSectionWithCue(id);
     },
     [goHome, isHomeVisible]
   );
@@ -888,39 +966,46 @@ export function App() {
   return (
     <>
       <CursorLabel />
+      {navPulseId > 0 && <div key={navPulseId} className="route-hairline" aria-hidden="true" />}
 
       {activeWritingPage ? (
         <Suspense fallback={<RouteFallback />}>
-          <WritingPage
-            initialEssayId={activeEssayId}
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onBack={closeWritingPage}
-            onSelectEssay={openWritingPage}
-            onOpenCaseStudy={() => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug)}
-          />
+          <div key={`writing-${activeEssayId ?? 'index'}`} className="route-stage">
+            <WritingPage
+              initialEssayId={activeEssayId}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onBack={closeWritingPage}
+              onSelectEssay={openWritingPage}
+              onOpenCaseStudy={() => openCaseStudy(BOLLYWOOD_CASE_STUDY.slug)}
+            />
+          </div>
         </Suspense>
       ) : activeCaseStudySlug === BOLLYWOOD_CASE_STUDY.slug ? (
         <Suspense fallback={<RouteFallback />}>
-          <CinemaCaseStudyPage
-            study={BOLLYWOOD_CASE_STUDY}
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onBack={closeCaseStudy}
-            personal={personal}
-          />
+          <div key={`case-${activeCaseStudySlug}`} className="route-stage">
+            <CinemaCaseStudyPage
+              study={BOLLYWOOD_CASE_STUDY}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onBack={closeCaseStudy}
+              personal={personal}
+            />
+          </div>
         </Suspense>
       ) : activeProject && activeNextProject ? (
         <Suspense fallback={<RouteFallback />}>
-          <ProjectBlogPage
-            project={activeProject}
-            liveRepo={liveRepos[activeProject.slug]}
-            nextProject={activeNextProject}
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onBack={closeProjectPage}
-            onOpenProject={openProjectPage}
-          />
+          <div key={`project-${activeProject.slug}`} className="route-stage">
+            <ProjectBlogPage
+              project={activeProject}
+              liveRepo={liveRepos[activeProject.slug]}
+              nextProject={activeNextProject}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onBack={closeProjectPage}
+              onOpenProject={openProjectPage}
+            />
+          </div>
         </Suspense>
       ) : (
         <div className="archival-paper-grain relative min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
@@ -949,7 +1034,7 @@ export function App() {
 
           <main id="main-content" className="relative z-[1]">
             {route.aboutPage ? (
-              <>
+              <div key="route-about" className="route-stage">
                 <AboutPage
                   name={personal.name}
                   location={personal.location}
@@ -977,7 +1062,7 @@ export function App() {
                       </nav>
                       <button
                         type="button"
-                        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                        onClick={() => smoothScrollToY(0, 620)}
                         className="min-h-[40px] sm:min-h-0 rounded-full border border-[var(--border-subtle)] px-3.5 py-2 sm:px-3 sm:py-1 font-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
                       >
                         Top &uarr;
@@ -985,39 +1070,43 @@ export function App() {
                     </div>
                   </div>
                 </footer>
-              </>
+              </div>
             ) : route.workTech ? (
-              <TechArchivePage
-                liveRepos={liveRepos}
-                githubUsername={personal.githubUsername}
-                githubUrl={personal.github}
-                theme={theme}
-                name={personal.name}
-                location={personal.location}
-                onBack={() => goHome()}
-                onOpenProject={openProjectPage}
-                onOpenVisuals={() => openVisualsArchive('cinema')}
-                onOpenWriting={() => openWritingPage()}
-              />
+              <div key="route-tech" className="route-stage">
+                <TechArchivePage
+                  liveRepos={liveRepos}
+                  githubUsername={personal.githubUsername}
+                  githubUrl={personal.github}
+                  theme={theme}
+                  name={personal.name}
+                  location={personal.location}
+                  onBack={() => goHome()}
+                  onOpenProject={openProjectPage}
+                  onOpenVisuals={() => openVisualsArchive('cinema')}
+                  onOpenWriting={() => openWritingPage()}
+                />
+              </div>
             ) : route.workVisuals ? (
-              <VisualsArchivePage
-                initialTab={route.visualsTab}
-                theme={theme}
-                name={personal.name}
-                location={personal.location}
-                interests={interests}
-                albums={favoriteAlbums}
-                books={readingRoom.books}
-                bookmarks={bookmarks}
-                letterboxdUrl={personal.letterboxd}
-                onBack={() => goHome()}
-                onOpenTech={openTechArchive}
-                onOpenWritingPage={openWritingPage}
-                onOpenCaseStudy={openCaseStudy}
-                onChangeTab={changeVisualsTab}
-              />
+              <div key="route-visuals" className="route-stage">
+                <VisualsArchivePage
+                  initialTab={route.visualsTab}
+                  theme={theme}
+                  name={personal.name}
+                  location={personal.location}
+                  interests={interests}
+                  albums={favoriteAlbums}
+                  books={readingRoom.books}
+                  bookmarks={bookmarks}
+                  letterboxdUrl={personal.letterboxd}
+                  onBack={() => goHome()}
+                  onOpenTech={openTechArchive}
+                  onOpenWritingPage={openWritingPage}
+                  onOpenCaseStudy={openCaseStudy}
+                  onChangeTab={changeVisualsTab}
+                />
+              </div>
             ) : (
-              <>
+              <div key="route-home" className="route-stage">
                 <ArchivalHero name={personal.name} />
 
                 <CredoSection
@@ -1120,7 +1209,7 @@ export function App() {
                     />
                   </Suspense>
                 )}
-              </>
+              </div>
             )}
           </main>
 
